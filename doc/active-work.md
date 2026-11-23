@@ -8,6 +8,8 @@ Overview of active and planned board work in this repo.
 
 ## Active
 
+- [ ] [BT-102: Agent Chat — a working folder per agent profile](tasks/BT-102-agent-profile-working-folder/README.md)
+
 ## Planned
 
 - [ ] [BT-092: Make the Wake Word detection gate tunable from board settings](tasks/BT-092-wake-gate-settings/README.md)

@@ -53,8 +53,16 @@ app.create({
 //   id: "<generated id>", name: "Example profile", roleTitle: "Reviewer",
 //   instructions: "<synthetic instructions>", summary: "<synthetic summary>",
 //   provider: "claude", model: "opus", effort: "medium",
-//   permissionMode: "read-only", color: ""
+//   permissionMode: "read-only", color: "", cwd: ""
 // }
+```
+
+`cwd` is the invited agent's working folder. Leave it empty to share the chat's folder, or set an
+absolute existing folder to invite an agent that works in another project. That agent opens in its
+own folder, follows that project's `CLAUDE.md` / `AGENTS.md`, and its permission preset applies there:
+
+```js
+app.update("<profile-id>", { cwd: "C:\work\other-project" })
 ```
 
 Update a profile with a partial patch. The returned value is the saved profile object.

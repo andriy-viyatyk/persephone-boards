@@ -1,3 +1,8 @@
+## 1.6.0
+- An agent profile can have its own **Working folder**. Invite that agent from a chat in another project and it works in its own project, with that project's instructions (`CLAUDE.md` / `AGENTS.md`). For example, a chat in your app can invite an agent for a library the app uses, to fix a bug found there. Leave the folder empty and the agent shares the chat's folder, as before. The invite menu and the join notice show the folder.
+- A joined Claude agent whose preset asks before acting (**Ask** or **Auto edit**) now shows its approval request in the main chat. It used to refuse those actions silently (running commands, skills), so the agent could only read. A joined agent's approval card also no longer loses its buttons when the main agent replies.
+- **Agent profiles:** changing a profile after the list refreshed in the background (for example, after opening the invite menu) marked it **Unsaved** but left **Save** disabled.
+
 ## 1.5.1
 - Use profile-scoped board data and add the Agent Chat AI Vision guide.
 - Check for an installed Claude or Codex CLI before showing the Claude SDK consent prompt.

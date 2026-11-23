@@ -579,15 +579,14 @@ function sessionOptions(session) {
 
 async function requestApproval(session, toolName, input, { signal } = {}) {
   if (toolName === "AskUserQuestion") return askUserQuestion(session, input, signal);
-  if (session.groupParticipant) {
-    const decision = policyDecision(session, toolName, input);
-    if (decision.permissionDecision === "allow") return { behavior: "allow", updatedInput: input };
-    return { behavior: "deny", message: decision.message || "This action is outside the joined agent's permission preset." };
-  }
-  if (!session.crossBoard) return pageApproval(session, toolName, input, signal);
+  // A joined agent follows its profile preset like a cross-board session: "ask" decisions become an approval card
+  // in the main chat (askApproval routes participant requests there), not a silent deny.
+  if (!session.crossBoard && !session.groupParticipant) return pageApproval(session, toolName, input, signal);
   const decision = policyDecision(session, toolName, input);
   const scope = `${decision.kind}:${toolName}`;
-  if (decision.permissionDecision === "deny") return { behavior: "deny", message: `Denied by ${session.mode} policy.` };
+  if (decision.permissionDecision === "deny") {
+    return { behavior: "deny", message: decision.message || (session.groupParticipant ? "This action is outside the joined agent's permission preset." : `Denied by ${session.mode} policy.`) };
+  }
   if (decision.permissionDecision === "allow" || session.allowedScopes.has(scope)) return { behavior: "allow", updatedInput: input };
   if (session.mode === "read-only" || session.closed) return { behavior: "deny", message: "Session is no longer available." };
   const summary = summarizeToolInput(toolName, input);

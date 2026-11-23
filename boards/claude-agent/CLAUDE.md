@@ -76,6 +76,13 @@ The chat page renders agent text with vendored marked 15.0.12 and DOMPurify 3.4.
 
 The SDK's `SpawnOptions` and `SpawnedProcess` declarations are from pinned version 0.3.302. Custom spawn replaces SDK default spawning; `ChildProcess` satisfies the declared process interface. `settingSources` is explicitly `user`, `project`, and `local`. The `PreToolUse` hook must remain enabled for every contract mode because native permission settings may auto-allow tools.
 
+Profile working folders (BT-102): a profile's optional `cwd` sets the joined agent's folder; empty means the
+main session's folder. `validateProfile()` normalizes it on every read but checks the disk only for saves and
+invites (`catalog: true`), so a folder deleted later never breaks loading `profiles.json`. The participant row
+snapshots the folder at invite time, and every resume path already uses `participant.cwd`, so saved chats need
+no migration. Because the permission hook classifies against `session.open.cwd`, **auto-edit** for such an
+agent means writes inside its own project, not the main chat's.
+
 ## Authoring and release
 
 Keep browser CSP limited to local assets, use Persephone `--p-*` theme tokens, and localize page text with `i18n.js` and `lang/en.json`. Do not add `node_modules`, SDK code, a bundled package, or a build script. Increase `version` and add a matching `WHATS-NEW.md` heading for release changes. Capture the catalog screenshot in the running development app with synthetic content and no personal paths or data.

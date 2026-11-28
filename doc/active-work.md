@@ -12,6 +12,12 @@ Overview of active and planned board work in this repo.
 
 ## Planned
 
+- **SSH board** — Persephone [EPIC-219](https://github.com/andriy-viyatyk/persephone/blob/upcoming-v5.0.24/doc/epics/EPIC-219.md) (remote trees phase 3); needs Persephone US-2259 (bridge 1.67.0)
+  - [ ] BT-103: SSH board and connections page (connections + secrets in Persephone env vars, host-key trust)
+  - [ ] BT-104: SSH service over SFTP (vendored `ssh2`, `ssh:` tree + content provider, chunked writes)
+  - [ ] BT-105: Watch remote files by polling `stat`
+  - [ ] BT-106: Exec-channel fallback for servers without SFTP
+  - [ ] BT-107: Verification on persephone-vm and release prep
 - [ ] [BT-092: Make the Wake Word detection gate tunable from board settings](tasks/BT-092-wake-gate-settings/README.md)
 - [ ] [BT-096: Wake Word — identify the speaker with a speaker-verification model](tasks/BT-096-wake-speaker-verification/README.md)
 

@@ -1,0 +1,13 @@
+Attribution from the installed basic-ftp 6.2.6 package
+
+The DOS and Unix directory listing parsers are based on Apache Commons Net,
+provided by The Apache Software Foundation under the Apache License, Version 2.0.
+The basic-ftp parser headers state that the parsers were simplified and
+rewritten for JavaScript. The source files identified by those headers are:
+
+https://github.com/apache/commons-net/blob/master/src/main/java/org/apache/commons/net/ftp/parser/NTFTPEntryParser.java
+https://github.com/apache/commons-net/blob/master/src/main/java/org/apache/commons/net/ftp/parser/UnixFTPEntryParser.java
+
+The installed package README refers to an included NOTICE.txt, but no such file
+is present in the installed npm package. This attribution does not reproduce
+that missing upstream notice.

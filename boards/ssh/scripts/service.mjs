@@ -4,6 +4,7 @@ import { acquireSession, retainStaged, releaseStaged, shutdown, MAX_CHUNK_BYTES,
 import * as sftpOps from "./sftp-ops.mjs";
 import { validatePath, parseHref, encodeHref, childPath, basename, parentPath, assertMutablePath, MAX_HREF_LENGTH } from "./paths.mjs";
 import { beginPublishing, resumeConnection, shutdownWatches, subscribe } from "./watch.mjs";
+import { resumeTreeConnection, shutdownTreeWatches, subscribeTree } from "./tree-watch.mjs";
 
 const TREE_TYPE = "ssh/connection";
 const MAX_ITEMS = 5000;
@@ -43,6 +44,7 @@ async function withSession(id, work) {
     try {
         const result = await work(record, lease);
         resumeConnection(id);
+        resumeTreeConnection(id);
         return result;
     }
     finally { lease.release(); }
@@ -121,6 +123,7 @@ async function beginStage(config, signal, maxSessions = 16) {
         stagedWrites.set(token, session);
         retainStaged(lease.entry);
         resumeConnection(connectionId);
+        resumeTreeConnection(connectionId);
         return session;
     } catch (error) {
         if (tempInfo) {
@@ -217,7 +220,7 @@ async function publishStage(session, signal) {
     } finally {
         lease?.release();
         finishPublishing(session.state === "committed");
-        if (session.state === "committed") resumeConnection(session.connectionId);
+        if (session.state === "committed") { resumeConnection(session.connectionId); resumeTreeConnection(session.connectionId); }
     }
 }
 
@@ -295,6 +298,7 @@ async function treeMkdir(config, path, { signal } = {}) {
             await lease.backend.mkdir(path, { signal: operationSignal });
         }, OPERATION_TIMEOUT_MS, signal);
         resumeConnection(config?.connectionId);
+        resumeTreeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
 
@@ -313,6 +317,7 @@ async function treeRename(config, oldPath, newPath, { signal } = {}) {
             await lease.backend.rename(oldPath, newPath, { signal: operationSignal });
         }, OPERATION_TIMEOUT_MS, signal);
         resumeConnection(config?.connectionId);
+        resumeTreeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
 
@@ -327,6 +332,7 @@ async function treeDelete(config, path, { signal } = {}) {
             finally { check.lease.release(); }
         } }), OPERATION_TIMEOUT_MS, signal);
         resumeConnection(config?.connectionId);
+        resumeTreeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
 
@@ -465,6 +471,7 @@ persephone.treeProviders.register(TREE_TYPE, {
     mkdir: treeMkdir,
     rename: treeRename,
     delete: treeDelete,
+    watch(config, path, onChange) { return subscribeTree(config, path, onChange); },
 });
 
 persephone.service.onRequest(async (message) => {
@@ -485,6 +492,7 @@ persephone.service.onRequest(async (message) => {
 });
 
 persephone.service.onShutdown(async () => {
+    shutdownTreeWatches();
     shutdownWatches();
     for (const session of [...stagedWrites.values()]) await abortStage(session).catch(() => {});
     stagedWrites.clear();

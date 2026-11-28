@@ -33,7 +33,9 @@ Passwords and passphrases are stored as separate secret variables and never in t
 - An open file updates when it changes on the server (checked every two seconds). If the file is
   deleted on the server, the page shows it as deleted and keeps your text. Edits made within the
   same second that leave the size unchanged can be missed.
-- Open folders do not refresh by themselves; use the tree's refresh.
+- The open root and expanded folders refresh when files change on the server. Folders are polled
+  only while an active Explorer is watching them; collapsing a folder or closing its page stops
+  that folder's polling.
 - Links have the form `ssh://<connection-id>/<absolute path>`. They identify a saved connection,
   so they only work on a machine where that connection is saved.
 

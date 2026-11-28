@@ -1,0 +1,7 @@
+{
+  "name": "persephone-ftp-board",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node scripts/build-basic-ftp.mjs" },
+  "devDependencies": { "basic-ftp": "6.2.6", "esbuild": "0.28.2" }
+}

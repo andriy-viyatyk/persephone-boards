@@ -5,4 +5,5 @@
 - Remote folders open as Explorer trees; files open, edit and save back with permissions kept.
 - Per-connection "Allow changes" switch, off by default; read-only connections refuse every change.
 - Open remote files update when they change on the server.
+- Open roots and expanded Explorer folders refresh when remote entries change.
 - Servers without SFTP work through standard shell commands.

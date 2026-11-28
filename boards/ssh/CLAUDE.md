@@ -4,7 +4,7 @@ This board keeps saved SSH connection profiles, credentials in Persephone's boar
 
 ## Key files
 
-- `board-manifest.json` declares identity `Persephone/SSH`, bridge 1.67.0, language packs, the service, and its permissions.
+- `board-manifest.json` declares identity `Persephone/SSH`, bridge 1.68.0, language packs, the service, and its permissions.
 - `index.html`, `app.js`, `dialog.css`, and `lang/` implement the connections page.
 - `scripts/service.mjs` registers the `ssh/connection` content and tree providers, handles `op: "test"` and `op: "home"`, and imports only `../lib/ssh2.bundle.cjs` at runtime. `scripts/sessions.mjs` selects one session-bound SFTP or exec backend after authentication; `sftp-ops.mjs` and `exec-ops.mjs` implement its file operations.
 - `scripts/build-ssh2.mjs` bundles the pinned `ssh2` build inputs and audits external runtime imports.
@@ -20,7 +20,17 @@ Tree descriptors use type `ssh/connection` and `{ connectionId }` config; conten
 
 The `ssh/connection` content provider watches open files by polling SFTP metadata every two seconds. Equivalent links share a path watch and one connection lease; the lease keeps the shared SSH/SFTP session open while any file on that connection is watched. After the last listener closes, the normal 60-second idle disconnect resumes. The baseline compares existence, byte size, and SFTP `mtime` (seconds); observed changes, deletion, and recreation emit the provider's `change` event. Transient failures back off to 60 seconds, while host-key and authentication failures pause until a successful foreground operation. Reconnects reload the saved connection and credentials and enforce its current host-key trust.
 
-Both buffered and chunked saves suppress polling for the target during publication, then refresh its metadata baseline after a successful rename. A failed baseline refresh does not fail an already completed save. SFTP v3's one-second timestamp resolution can miss same-size edits or delete/recreate cycles with the same metadata between polls. SSH trees do not have a provider-watch host route, so Explorer folders do not auto-refresh; this board registers no tree watch or folder poller.
+Both buffered and chunked saves suppress polling for the target during publication, then refresh its metadata baseline after a successful rename. A failed baseline refresh does not fail an already completed save. SFTP v3's one-second timestamp resolution can miss same-size edits or delete/recreate cycles with the same metadata between polls.
+
+## Remote folder watches
+
+`scripts/tree-watch.mjs` shares one poller per exact connection id and provider path. It compares
+sorted visible entry names, displayed type, size, and mtime, with explicit unknown markers and the
+5,000-item truncation state. It uses the selected SFTP or exec backend, follows symlink targets as
+`treeList` does, and polls every 10 seconds. Transient failures back off to 60 seconds; host-key and
+authentication failures pause until a successful foreground operation resumes the folder watches.
+Only folders the active Explorer subscribes to are polled. The service stops tree watches before
+session shutdown, invalidating late results and releasing each connection watch reference.
 
 ## Servers without SFTP
 

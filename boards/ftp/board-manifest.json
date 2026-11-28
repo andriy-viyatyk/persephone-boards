@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "name": "FTP",
+  "author": "Persephone",
+  "repository": "https://github.com/andriy-viyatyk/persephone-boards",
+  "version": "1.0.0",
+  "screenshot": "screenshot.png",
+  "description": "Saved FTP and FTPS connection profiles with explicit certificate trust. FTP is unencrypted; writes are off by default.",
+  "minAppVersion": "5.0.24",
+  "minBridgeVersion": "1.68.0",
+  "languages": {
+    "folder": "lang",
+    "default": "en"
+  },
+  "contentProviders": [
+    {
+      "type": "ftp/connection",
+      "schemes": [
+        "ftp"
+      ],
+      "tree": true
+    }
+  ],
+  "permissions": {
+    "execute": false,
+    "service": true,
+    "fileSystem": false,
+    "openExternal": false,
+    "appScripting": false,
+    "network": false,
+    "clipboardRead": false,
+    "camera": false,
+    "microphone": false,
+    "geolocation": false,
+    "notifications": false,
+    "themes": false
+  },
+  "service": "scripts/service.mjs"
+}

@@ -8,11 +8,15 @@ Overview of active and planned board work in this repo.
 
 ## Active
 
+- [ ] [BT-108: FTP board and connections page](tasks/BT-108-ftp-board-connections/README.md) — Persephone EPIC-220; BT-109..BT-111 follow
+- [ ] [BT-109: FTP service — trees and files](tasks/BT-109-ftp-service-trees-files/README.md) — Persephone EPIC-220
+- [ ] [BT-110: Board watches](tasks/BT-110-board-watches/README.md) — Persephone EPIC-220
+- [ ] BT-111: FTP board verification and release prep — Persephone EPIC-220 (VM checks recorded in BT-108..BT-110; README, WHATS-NEW, screenshot done)
 - [ ] [BT-102: Agent Chat — a working folder per agent profile](tasks/BT-102-agent-profile-working-folder/README.md)
 
 ## Planned
 
-- [ ] Publish the `ssh` board 1.0.0 (BT-103..BT-107, see completed.md) once Persephone 5.0.24 with bridge 1.67.0 is released: merge `develop` → `main`.
+- [ ] Publish the `ssh` and `ftp` boards 1.0.0 (BT-103..BT-111) once Persephone 5.0.24 with bridge 1.68.0 is released: merge `develop` → `main`.
 - [ ] [BT-092: Make the Wake Word detection gate tunable from board settings](tasks/BT-092-wake-gate-settings/README.md)
 - [ ] [BT-096: Wake Word — identify the speaker with a speaker-verification model](tasks/BT-096-wake-speaker-verification/README.md)
 

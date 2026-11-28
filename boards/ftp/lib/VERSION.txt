@@ -1,0 +1,9 @@
+basic-ftp 6.2.6 (runtime bundle; MIT, with Apache-2.0-derived listing parsers)
+esbuild 0.28.2 (build dependency)
+
+Exact build inputs are recorded in ../package-lock.json. From boards/ftp, run:
+  npm ci
+  npm run build
+
+The build bundles the unmodified basic-ftp entry into basic-ftp.bundle.cjs and audits external imports. Runtime code imports this bundle and does not resolve node_modules.
+See LICENSE-basic-ftp.txt, LICENSE-Apache-2.0.txt, NOTICE-basic-ftp.txt and ../THIRD-PARTY-NOTICES.md for attribution and the missing upstream notice.

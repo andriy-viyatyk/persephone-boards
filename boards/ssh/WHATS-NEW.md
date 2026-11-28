@@ -1,9 +1,8 @@
-## 1.0.1
-
-- Added an exec-channel fallback for trusted SSH servers that reject the SFTP subsystem; exec filenames cannot contain newlines.
-- Added shared SSH file watches with reconnect recovery and own-save suppression; Explorer folders still do not auto-refresh.
-
 ## 1.0.0
 
-- Added trusted SFTP Explorer trees, remote file reads and staged writes; a crash can leave a stray temporary file.
-- Added saved SSH connections, secure credential storage, explicit host-key trust and one-shot connection tests.
+- First release: saved SSH connections with agent, private key or password authentication, stored in Persephone's variables.
+- Explicit host-key trust: the first test shows the fingerprint; unknown or changed keys are refused.
+- Remote folders open as Explorer trees; files open, edit and save back with permissions kept.
+- Per-connection "Allow changes" switch, off by default; read-only connections refuse every change.
+- Open remote files update when they change on the server.
+- Servers without SFTP work through standard shell commands.

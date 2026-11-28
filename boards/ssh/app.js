@@ -9,7 +9,7 @@ const list = byId("connection-list");
 const notice = byId("notice");
 const STORAGE_KEY = "SSH_CONNECTIONS";
 const TREE_TYPE = "ssh/connection";
-const TREE_PROVIDER_INSTALLED = false; // BT-104 owns the declaration and provider.
+const TREE_PROVIDER_INSTALLED = true;
 
 let connections = [];
 let storageReady = false;
@@ -44,6 +44,12 @@ function errorText(error, fallbackKey = "errors.storage") {
         "agent-unavailable": "errors.agentUnavailable",
         "invalid-connection": "errors.invalidConnection",
         "service-error": "errors.service",
+        "board-vars-declined": "errors.varsDeclined",
+        "board-vars-unavailable": "errors.varsUnavailable",
+        "window-unavailable": "errors.varsUnavailable",
+        "unknown-connection": "errors.unknownConnection",
+        "invalid-path": "errors.invalidRemotePath",
+        "invalid-href": "errors.invalidRemotePath",
     };
     return t(keys[code] || fallbackKey, { code: code || "unknown" });
 }
@@ -169,12 +175,6 @@ function renderConnections() {
         action("a11y.delete", "actions.delete", () => deleteConnection(connection), !hasDeleteApi(), "p-btn p-btn-danger");
         if (refreshPending.has(connection.id)) action("a11y.retryRefresh", "actions.retryRefresh", () => refreshTree(connection));
         card.append(buttons);
-        if (!TREE_PROVIDER_INSTALLED) {
-            const pending = document.createElement("p");
-            pending.className = "connection-meta";
-            pending.textContent = t("states.openUnavailable");
-            card.append(pending);
-        }
         list.append(card);
     }
 }
@@ -440,8 +440,18 @@ async function deleteConnection(connection) {
 async function openTree(connection) {
     if (!TREE_PROVIDER_INSTALLED || !connection.hostKey) return;
     try {
+        let rootPath = connection.startFolder;
+        if (!rootPath) {
+            const home = await persephone.service.request({ op: "home", connectionId: connection.id });
+            if (!home || typeof home.path !== "string" || !home.path.startsWith("/")
+                || home.path.includes("\\") || home.path.includes("\0")
+                || (home.path !== "/" && home.path.slice(1).split("/").some((part) => !part || part === "." || part === ".."))) {
+                throw Object.assign(new Error("invalid-path"), { code: "invalid-path" });
+            }
+            rootPath = home.path;
+        }
         await persephone.openTree({ type: TREE_TYPE, config: { connectionId: connection.id },
-            rootPath: connection.startFolder || "/", title: connection.name });
+            rootPath, title: connection.name });
     } catch (error) { setNotice(errorText(error, "errors.openTree"), "error"); }
 }
 

@@ -12,11 +12,12 @@ Overview of active and planned board work in this repo.
 - **SSH board** — Persephone [EPIC-219](https://github.com/andriy-viyatyk/persephone/blob/upcoming-v5.0.24/doc/epics/EPIC-219.md) (remote trees phase 3); needs Persephone US-2259 (bridge 1.67.0)
   - [ ] [BT-103: SSH board and connections page](tasks/BT-103-ssh-board-connections/README.md) (implemented, unreviewed)
     - Includes `ssh2` vendoring and the service skeleton.
+  - [ ] [BT-104: SSH service over SFTP](tasks/BT-104-ssh-sftp-service/README.md) (implemented, unreviewed)
+    - Claude to run the documented `persephone-vm` verification after US-2260 lands.
 
 ## Planned
 
 - **SSH board follow-up** — stays on `develop` until Persephone bridge 1.67.0 ships
-  - [ ] BT-104: SSH service over SFTP (`ssh:` tree + content provider, chunked writes)
   - [ ] BT-105: Watch remote files by polling `stat`
   - [ ] BT-106: Exec-channel fallback for servers without SFTP
   - [ ] BT-107: Verification on persephone-vm and release prep

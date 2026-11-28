@@ -1,158 +1,473 @@
-import { readFile, access } from "node:fs/promises";
-import { createHash } from "node:crypto";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import ssh2 from "../lib/ssh2.bundle.cjs";
+import { randomUUID } from "node:crypto";
+import { coded, getConnection, loadAuth, readConnections, testConnection, identityOf } from "./connections.mjs";
+import { acquireSession, retainStaged, releaseStaged, shutdown, MAX_CHUNK_BYTES, OPERATION_TIMEOUT_MS } from "./sessions.mjs";
+import * as sftpOps from "./sftp-ops.mjs";
+import { validatePath, parseHref, encodeHref, childPath, basename, parentPath, assertMutablePath, MAX_HREF_LENGTH } from "./paths.mjs";
 
-const { Client, utils } = ssh2;
-const CONNECT_TIMEOUT_MS = 8_000; // below the 10 s page-to-service request deadline
-const clients = new Set();
-let shuttingDown = false;
+const TREE_TYPE = "ssh/connection";
+const MAX_ITEMS = 5000;
+const MAX_BUFFERED_BYTES = 256 * 1024 * 1024;
+const stagedWrites = new Map();
 
-/** Expands a leading `~` (as users type it from ssh config habits) to the OS home folder. */
-function expandHome(path) {
-    return /^~(?=$|[\\/])/.test(path) ? join(homedir(), path.slice(1)) : path;
+function checkSignal(signal) {
+    if (signal?.aborted) throw coded("request-cancelled", "The SSH request was cancelled.");
 }
 
-function coded(code) {
-    const error = new Error(code);
-    error.code = code;
-    return error;
+function operationId() { return randomUUID(); }
+
+async function withSession(id, work) {
+    const record = await getConnection(id);
+    const lease = await acquireSession(record, loadAuth, identityOf(record));
+    try { return await work(record, lease); }
+    finally { lease.release(); }
 }
 
-function validateConnection(value) {
-    if (!value || typeof value !== "object"
-        || typeof value.host !== "string" || !value.host.trim() || value.host.includes("\0")
-        || !Number.isInteger(value.port) || value.port < 1 || value.port > 65535
-        || typeof value.user !== "string" || !value.user.trim()
-        || !["agent", "key", "password"].includes(value.authMethod)) throw coded("invalid-connection");
-    if (value.authMethod === "password" && typeof value.password !== "string") throw coded("invalid-connection");
-    if (value.authMethod === "key" && (typeof value.keyPath !== "string" || !value.keyPath.trim()
-        || (value.passphrase !== undefined && typeof value.passphrase !== "string"))) throw coded("invalid-connection");
-    if (value.hostKey !== null && value.hostKey !== undefined
-        && (typeof value.hostKey.algorithm !== "string" || typeof value.hostKey.sha256 !== "string")) {
-        throw coded("invalid-connection");
+async function authorized(id, expectedEntry = null) {
+    const record = await getConnection(id);
+    if (!record.writable) throw coded("provider-read-only", "Writes are disabled for this SSH connection.");
+    if (expectedEntry) {
+        const identity = identityOf(record);
+        if (identity !== expectedEntry.recordIdentity) throw coded("connection-changed", "The saved connection changed during an operation.");
     }
+    const lease = await acquireSession(record, loadAuth, identityOf(record));
+    return { record, lease };
 }
 
-function fingerprintOf(rawKey) {
-    const keyBytes = Buffer.isBuffer(rawKey) ? rawKey : Buffer.from(rawKey);
-    let algorithm = "unknown";
+function checkTarget(path, homePath) {
+    validatePath(path);
+    assertMutablePath(path, homePath);
+    if (!parentPath(path)) throw coded("protected-path", "The filesystem root cannot be changed.");
+}
+
+async function targetIsDirectory(sftp, path) {
+    try { return sftpOps.isDirectory(await sftpOps.stat(sftp, path)); }
+    catch (error) { if (error.code === "file-not-found") return false; throw error; }
+}
+
+async function openTemp(sftp, target) {
+    const name = basename(target);
+    const directory = parentPath(target);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+        const temp = `${directory === "/" ? "" : directory}/.${name}.persephone-${randomUUID()}.tmp` || "/";
+        // 0o666 lets the server's umask decide a new file's mode, as for any other new file;
+        // publishStage copies an existing target's mode onto the temp before replacing it.
+        try { return { path: temp, handle: await sftpOps.open(sftp, temp, "wx", 0o666) }; }
+        catch (error) {
+            if (error.code === "already-exists") continue;
+            try { await sftpOps.lstat(sftp, temp); }
+            catch (checkError) { if (checkError.code === "file-not-found") throw error; throw checkError; }
+        }
+    }
+    throw coded("temp-create-failed", "Could not create a unique remote temporary file.");
+}
+
+async function cleanupTemp(sftp, temp, primaryError = null) {
+    try { await sftpOps.unlinkIfPresent(sftp, temp); }
+    catch { throw coded("write-cleanup-failed", "The temporary remote file could not be cleaned up."); }
+    if (primaryError) throw primaryError;
+}
+
+async function beginStage(config, signal, maxSessions = 16) {
+    checkSignal(signal);
+    const { connectionId, path } = config || {};
+    validatePath(path);
+    if (stagedWrites.size >= maxSessions) throw coded("write-session-limit", "Too many remote writes are already open.");
+    const { record, lease } = await authorized(connectionId);
+    let tempInfo;
     try {
-        const parsed = utils.parseKey(keyBytes);
-        if (!Array.isArray(parsed) && !(parsed instanceof Error) && typeof parsed?.type === "string") algorithm = parsed.type;
-        else if (Array.isArray(parsed) && typeof parsed[0]?.type === "string") algorithm = parsed[0].type;
-    } catch { /* A malformed or unfamiliar host key still receives a stable raw-byte fingerprint. */ }
-    const digest = createHash("sha256").update(keyBytes).digest("base64").replace(/=+$/u, "");
-    return { algorithm, sha256: `SHA256:${digest}` };
+        checkSignal(signal);
+        checkTarget(path, lease.homePath);
+        const parent = parentPath(path);
+        if (!parent || !sftpOps.isDirectory(await sftpOps.stat(lease.sftp, parent))) throw coded("invalid-path", "The destination folder does not exist.");
+        if (await targetIsDirectory(lease.sftp, path)) throw coded("invalid-path", "A directory cannot be replaced with file content.");
+        checkSignal(signal);
+        tempInfo = await sftpOps.withOperationTimeout(openTemp(lease.sftp, path));
+        checkSignal(signal);
+        const token = operationId();
+        const session = { token, connectionId, identity: identityOf(record), entry: lease.entry, sftp: lease.sftp,
+            target: path, temp: tempInfo.path, handle: tempInfo.handle, offset: 0, state: "open", busy: Promise.resolve(),
+            cleanupPromise: null, leaseReleased: false };
+        stagedWrites.set(token, session);
+        retainStaged(lease.entry);
+        return session;
+    } catch (error) {
+        if (tempInfo) await cleanupTemp(lease.sftp, tempInfo.path).catch(() => {});
+        throw error;
+    } finally { lease.release(); }
 }
 
-function agentPath() {
-    if (process.platform === "win32") return "\\\\.\\pipe\\openssh-ssh-agent";
-    return process.env.SSH_AUTH_SOCK || "";
+function queueSession(session, fn) {
+    const result = session.busy.then(async () => {
+        if (session.state !== "open") throw coded("write-closed", "This remote write session is closed.");
+        return fn();
+    });
+    session.busy = result.catch(() => {});
+    return result;
 }
 
-function classifyError(error) {
-    const code = String(error?.code || "");
-    if (["ETIMEDOUT", "ERR_SOCKET_TIMEOUT", "ERR_CLIENT_HANDSHAKE_TIMEOUT"].includes(code)
-        || /timed?\s*out|timeout/iu.test(String(error?.message || ""))) return "timeout";
-    if (["ECONNREFUSED", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH", "EAI_AGAIN", "ENOTFOUND"].includes(code)) return "host-unreachable";
-    if (code === "client-authentication" || code === "ERR_CLIENT_AUTHENTICATION" || error?.level === "client-authentication") return "auth-failed";
-    if (code.startsWith("ERR_CRYPTO") || code === "ERR_OSSL_PEM_NO_START_LINE") return "invalid-key";
-    return "auth-failed";
+function releaseWrite(session) {
+    if (session.leaseReleased) return;
+    session.leaseReleased = true;
+    stagedWrites.delete(session.token);
+    releaseStaged(session.entry);
 }
 
-async function testConnection(connection) {
-    validateConnection(connection);
-    if (shuttingDown) return { ok: false, code: "service-unavailable" };
+async function abortStage(session, { cleanupFailure = true } = {}) {
+    if (session.cleanupPromise) return session.cleanupPromise;
+    if (session.state === "committed" || session.state === "aborted") return;
+    session.state = "aborting";
+    session.cleanupPromise = (async () => {
+        await session.busy;
+        try { await sftpOps.close(session.sftp, session.handle); } catch { /* may have closed during failed I/O */ }
+        let failure = null;
+        try { await sftpOps.unlinkIfPresent(session.sftp, session.temp); } catch { failure = coded("write-cleanup-failed", "The temporary remote file could not be cleaned up."); }
+        session.state = "aborted";
+        releaseWrite(session);
+        if (failure && cleanupFailure) throw failure;
+    })();
+    return session.cleanupPromise;
+}
 
-    let auth = {};
-    if (connection.authMethod === "agent") {
-        const path = agentPath();
-        if (!path) return { ok: false, code: "agent-unavailable" };
-        try { await access(path); } catch { return { ok: false, code: "agent-unavailable" }; }
-        auth = { agent: path };
-    } else if (connection.authMethod === "key") {
-        let privateKey;
-        try { privateKey = await readFile(expandHome(connection.keyPath)); }
-        catch { return { ok: false, code: "invalid-key" }; }
-        let parsed;
-        try { parsed = utils.parseKey(privateKey, connection.passphrase || undefined); }
-        catch { return { ok: false, code: "invalid-key" }; }
-        if (parsed instanceof Error || (Array.isArray(parsed) && parsed[0] instanceof Error)) return { ok: false, code: "invalid-key" };
-        auth = { privateKey, ...(connection.passphrase ? { passphrase: connection.passphrase } : {}) };
-    } else {
-        auth = { password: connection.password };
-    }
+async function writeChunk(session, bytes, signal) {
+    checkSignal(signal);
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength > MAX_CHUNK_BYTES) throw coded("invalid-write-chunk", "The write chunk must be at most 1 MiB.");
+    await sftpOps.withOperationTimeout(queueSession(session, async () => {
+        checkSignal(signal);
+        await sftpOps.writeAt(session.sftp, session.handle, bytes, session.offset);
+        checkSignal(signal);
+        session.offset += bytes.byteLength;
+    }));
+}
 
-    return await new Promise((resolve) => {
-        const client = new Client();
-        clients.add(client);
-        let observedFingerprint = null;
-        let banner = null;
-        let settled = false;
-        const finish = (result) => {
-            if (settled) return;
-            settled = true;
-            clients.delete(client);
-            try { client.end(); } catch { /* The socket may already have closed. */ }
-            resolve(result);
-        };
+async function ensureAuthorizedStage(session, signal) {
+    checkSignal(signal);
+    const { record, lease } = await authorized(session.connectionId, session.entry);
+    if (identityOf(record) !== session.identity) { lease.release(); throw coded("connection-changed", "The saved connection changed during this write."); }
+    checkSignal(signal);
+    return lease;
+}
 
-        client.on("banner", (value) => {
-            if (typeof value === "string") banner = value.slice(0, 512);
-        });
-        client.on("ready", () => finish({ ok: true, fingerprint: observedFingerprint, ...(banner ? { banner } : {}) }));
-        client.on("timeout", () => finish({ ok: false, code: "timeout", ...(observedFingerprint ? { fingerprint: observedFingerprint } : {}) }));
-        client.on("error", (error) => {
-            if (observedFingerprint && !connection.hostKey) {
-                finish({ ok: false, code: "host-key-untrusted", fingerprint: observedFingerprint });
-                return;
+async function publishStage(session, signal) {
+    const lease = await ensureAuthorizedStage(session, signal);
+    try {
+        await sftpOps.withOperationTimeout(queueSession(session, async () => {
+            checkSignal(signal);
+            await sftpOps.close(session.sftp, session.handle);
+            checkSignal(signal);
+            if (await targetIsDirectory(session.sftp, session.target)) throw coded("invalid-path", "A directory cannot be replaced with file content.");
+            // Replacing a file keeps its permission bits (owner/group cannot be kept over SFTP).
+            let targetAttrs = null;
+            try { targetAttrs = await sftpOps.stat(session.sftp, session.target); }
+            catch (error) { if (error.code !== "file-not-found") throw error; }
+            if (Number.isInteger(targetAttrs?.mode)) await sftpOps.chmod(session.sftp, session.temp, targetAttrs.mode & 0o7777);
+            checkSignal(signal);
+            if (sftpOps.hasPosixRename(session.sftp)) {
+                await sftpOps.publishRename(session.sftp, session.temp, session.target);
+                session.state = "committed";
+                releaseWrite(session);
+            } else {
+                let exists = true;
+                try { await sftpOps.lstat(session.sftp, session.target); }
+                catch (error) { if (error.code === "file-not-found") exists = false; else throw error; }
+                if (!exists) {
+                    await sftpOps.rename(session.sftp, session.temp, session.target);
+                    session.state = "committed";
+                    releaseWrite(session);
+                    return;
+                }
+                const directory = parentPath(session.target);
+                const name = basename(session.target);
+                let backup;
+                for (let attempt = 0; attempt < 5; attempt += 1) {
+                    const candidate = `${directory === "/" ? "" : directory}/.${name}.persephone-${randomUUID()}.bak`;
+                    try { await sftpOps.lstat(session.sftp, candidate); }
+                    catch (checkError) { if (checkError.code === "file-not-found") { backup = candidate; break; } throw checkError; }
+                }
+                if (!backup) throw coded("backup-create-failed", "Could not reserve a safe remote backup name.");
+                await sftpOps.rename(session.sftp, session.target, backup);
+                try {
+                    checkSignal(signal);
+                    await sftpOps.rename(session.sftp, session.temp, session.target);
+                } catch (replaceError) {
+                    try { await sftpOps.rename(session.sftp, backup, session.target); }
+                    catch { throw coded("backup-restore-failed", "The replacement failed and the previous file remains in a .bak file for recovery."); }
+                    throw replaceError;
+                }
+                session.state = "committed";
+                releaseWrite(session);
+                try { await sftpOps.unlink(session.sftp, backup); }
+                catch { throw coded("backup-cleanup-failed", "The new file was saved; the previous version remains in a .bak file."); }
             }
-            if (observedFingerprint && connection.hostKey
-                && (connection.hostKey.sha256 !== observedFingerprint.sha256
-                    || connection.hostKey.algorithm !== observedFingerprint.algorithm)) {
-                finish({ ok: false, code: "host-key-changed", fingerprint: observedFingerprint });
-                return;
-            }
-            finish({ ok: false, code: classifyError(error), ...(observedFingerprint ? { fingerprint: observedFingerprint } : {}) });
-        });
+        }));
+    } catch (error) {
+        if (session.state !== "committed") await abortStage(session).catch(() => {});
+        throw error;
+    } finally { lease.release(); }
+}
 
+async function treeList(config, path, { signal } = {}) {
+    checkSignal(signal);
+    validatePath(path);
+    return withSession(config?.connectionId, async (record, lease) => {
+        const rows = await sftpOps.readdir(lease.sftp, path);
+        checkSignal(signal);
+        const seen = new Set();
+        const items = [];
+        let truncated = false;
+        for (const row of rows) {
+            checkSignal(signal);
+            const name = row.filename;
+            if (!name || name === "." || name === ".." || /[\\/\0]/.test(name) || seen.has(name)) continue;
+            seen.add(name);
+            const itemPath = childPath(path, name);
+            let attrs = row.attrs;
+            let symlink = sftpOps.isSymlink(attrs);
+            if (symlink) {
+                try { attrs = await sftpOps.stat(lease.sftp, itemPath); }
+                catch (error) { if (error.code === "file-not-found") continue; throw error; }
+            }
+            const directory = sftpOps.isDirectory(attrs);
+            const href = encodeHref(record.id, itemPath);
+            if (href.length > MAX_HREF_LENGTH) continue;
+            if (items.length >= MAX_ITEMS) { truncated = true; break; }
+            items.push({ name, path: itemPath, href, isDirectory: directory, ...sftpOps.metadata(attrs) });
+        }
+        return { items, truncated, readOnly: !record.writable };
+    });
+}
+
+async function treeStat(config, path, { signal } = {}) {
+    checkSignal(signal);
+    validatePath(path);
+    return withSession(config?.connectionId, async (record, lease) => {
+        checkSignal(signal);
+        const href = encodeHref(record.id, path);
+        let attrs;
+        let linkKind;
         try {
-            client.connect({
-                host: connection.host,
-                port: connection.port,
-                username: connection.user,
-                readyTimeout: CONNECT_TIMEOUT_MS,
-                tryKeyboard: false,
-                hostVerifier: (rawHostKey) => {
-                    observedFingerprint = fingerprintOf(rawHostKey);
-                    if (!connection.hostKey) return false;
-                    return connection.hostKey.algorithm === observedFingerprint.algorithm
-                        && connection.hostKey.sha256 === observedFingerprint.sha256;
-                },
-                ...auth,
-            });
+            attrs = await sftpOps.lstat(lease.sftp, path);
+            const symlink = sftpOps.isSymlink(attrs);
+            if (symlink) {
+                try {
+                    const followed = await sftpOps.stat(lease.sftp, path);
+                    attrs = followed;
+                    linkKind = sftpOps.isDirectory(followed) ? "directory-symlink" : "file-symlink";
+                } catch (error) {
+                    if (error.code === "file-not-found") return { exists: false, isDirectory: false, href };
+                    throw error;
+                }
+            } else linkKind = sftpOps.isDirectory(attrs) ? "directory" : "file";
+            const directory = linkKind.startsWith("directory");
+            return { exists: true, isDirectory: directory, href, linkKind,
+                ...(directory ? { deleteMode: "recursive" } : {}), ...sftpOps.metadata(attrs) };
         } catch (error) {
-            finish({ ok: false, code: classifyError(error) });
+            if (error.code === "file-not-found") return { exists: false, isDirectory: false, href };
+            throw error;
         }
     });
 }
 
-persephone.service.onRequest(async (message) => {
-    if (message?.op !== "test") return { ok: false, code: "invalid-connection" };
+async function treeMkdir(config, path) {
+    validatePath(path);
+    const { record, lease } = await authorized(config?.connectionId);
     try {
-        return await testConnection(message.connection);
-    } catch (error) {
-        // Never serialize library text: it may contain user or key material.
-        return { ok: false, code: error?.code === "invalid-connection" ? "invalid-connection" : "service-error" };
+        checkTarget(path, lease.homePath);
+        const parent = parentPath(path);
+        if (!parent || !sftpOps.isDirectory(await sftpOps.stat(lease.sftp, parent))) throw coded("invalid-path", "The parent folder does not exist.");
+        await sftpOps.withOperationTimeout(sftpOps.mkdir(lease.sftp, path));
+    } finally { lease.release(); }
+}
+
+async function treeRename(config, oldPath, newPath) {
+    validatePath(oldPath); validatePath(newPath);
+    if (oldPath === newPath) return;
+    const { record, lease } = await authorized(config?.connectionId);
+    try {
+        checkTarget(oldPath, lease.homePath); checkTarget(newPath, lease.homePath);
+        const parent = parentPath(newPath);
+        if (!parent || !sftpOps.isDirectory(await sftpOps.stat(lease.sftp, parent))) throw coded("invalid-path", "The destination folder does not exist.");
+        try { await sftpOps.lstat(lease.sftp, newPath); throw coded("already-exists", "The destination already exists."); }
+        catch (error) { if (error.code !== "file-not-found") throw error; }
+        await sftpOps.withOperationTimeout(sftpOps.rename(lease.sftp, oldPath, newPath));
+    } finally { lease.release(); }
+}
+
+async function recursiveDelete(sftp, path, lease, startedAt, counter, signal) {
+    checkSignal(signal);
+    if (Date.now() - startedAt > OPERATION_TIMEOUT_MS) throw coded("timeout", "The remote delete timed out; some items may already have been removed.");
+    const link = await sftpOps.lstat(sftp, path);
+    if (sftpOps.isSymlink(link) || !sftpOps.isDirectory(link)) {
+        if (++counter.count % 10 === 0) {
+            const check = await authorized(lease.entry.id, lease.entry);
+            check.lease.release();
+            if (Date.now() - startedAt > OPERATION_TIMEOUT_MS) throw coded("timeout", "The remote delete timed out; some items may already have been removed.");
+        }
+        checkSignal(signal);
+        return sftpOps.unlink(sftp, path);
     }
+    const entries = await sftpOps.readdir(sftp, path);
+    for (const entry of entries) {
+        if (entry.filename === "." || entry.filename === "..") continue;
+        await recursiveDelete(sftp, childPath(path, entry.filename), lease, startedAt, counter, signal);
+    }
+    if (++counter.count % 10 === 0) {
+        const check = await authorized(lease.entry.id, lease.entry);
+        check.lease.release();
+    }
+    checkSignal(signal);
+    return sftpOps.rmdir(sftp, path);
+}
+
+async function treeDelete(config, path) {
+    validatePath(path);
+    const { record, lease } = await authorized(config?.connectionId);
+    try {
+        checkTarget(path, lease.homePath);
+        await sftpOps.withOperationTimeout(recursiveDelete(lease.sftp, path, lease, Date.now(), { count: 0 }));
+    } finally { lease.release(); }
+}
+
+async function contentPath(config) {
+    if (!config || typeof config.url !== "string") throw coded("invalid-href", "The SSH content link is missing.");
+    return parseHref(config.url);
+}
+
+async function readWhole(config, options) {
+    const { connectionId, path } = await contentPath(config);
+    checkSignal(options?.signal);
+    return withSession(connectionId, async (_record, lease) => {
+        const attrs = await sftpOps.stat(lease.sftp, path);
+        checkSignal(options?.signal);
+        const size = attrs.size;
+        if (!Number.isSafeInteger(size) || size < 0 || size > MAX_BUFFERED_BYTES) throw coded("file-too-large", "Use ranged reading for files larger than 256 MiB.");
+        const handle = await sftpOps.open(lease.sftp, path, "r");
+        try {
+            const chunks = [];
+            let offset = 0;
+            while (offset < size) {
+                checkSignal(options?.signal);
+                const chunk = await sftpOps.readAt(lease.sftp, handle, offset, Math.min(MAX_CHUNK_BYTES, size - offset));
+                if (!chunk.byteLength) break;
+                chunks.push(chunk); offset += chunk.byteLength;
+            }
+            const output = new Uint8Array(offset);
+            let cursor = 0;
+            for (const chunk of chunks) { output.set(chunk, cursor); cursor += chunk.byteLength; }
+            return output;
+        } finally { await sftpOps.close(lease.sftp, handle).catch(() => {}); }
+    });
+}
+
+async function readRange(config, range, options) {
+    const { connectionId, path } = await contentPath(config);
+    if (!range || !Number.isSafeInteger(range.start) || !Number.isSafeInteger(range.end) || range.start < 0 || range.end < range.start) {
+        throw coded("invalid-range", "The requested byte range is invalid.");
+    }
+    const length = Math.min(range.end - range.start + 1, MAX_CHUNK_BYTES);
+    checkSignal(options?.signal);
+    return withSession(connectionId, async (_record, lease) => {
+        const handle = await sftpOps.open(lease.sftp, path, "r");
+        try {
+            const chunks = [];
+            let offset = range.start;
+            let remaining = length;
+            while (remaining > 0) {
+                checkSignal(options?.signal);
+                const chunk = await sftpOps.readAt(lease.sftp, handle, offset, remaining);
+                if (!chunk.byteLength) break;
+                chunks.push(chunk); offset += chunk.byteLength; remaining -= chunk.byteLength;
+            }
+            const output = new Uint8Array(length - remaining);
+            let cursor = 0;
+            for (const chunk of chunks) { output.set(chunk, cursor); cursor += chunk.byteLength; }
+            return output;
+        } finally { await sftpOps.close(lease.sftp, handle).catch(() => {}); }
+    });
+}
+
+async function contentStat(config, options) {
+    const { connectionId, path } = await contentPath(config);
+    checkSignal(options?.signal);
+    return withSession(connectionId, async (_record, lease) => {
+        checkSignal(options?.signal);
+        const attrs = await sftpOps.stat(lease.sftp, path);
+        if (!Number.isSafeInteger(attrs.size) || attrs.size < 0) throw coded("sftp-unavailable", "The server did not return a valid file size.");
+        return { exists: true, size: attrs.size };
+    });
+}
+
+async function writeBinary(config, data) {
+    if (!(data instanceof Uint8Array) || data.byteLength > MAX_BUFFERED_BYTES) throw coded("invalid-write", "The remote file must be a byte array no larger than 256 MiB.");
+    const { connectionId, path } = await contentPath(config);
+    let session;
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 9_000);
+    deadline.unref?.();
+    try {
+        await sftpOps.withOperationTimeout((async () => {
+            try {
+                session = await beginStage({ connectionId, path }, controller.signal);
+                for (let offset = 0; offset < data.byteLength; offset += MAX_CHUNK_BYTES) {
+                    await writeChunk(session, data.subarray(offset, offset + MAX_CHUNK_BYTES), controller.signal);
+                }
+                await publishStage(session, controller.signal);
+            } catch (error) { if (session) await abortStage(session).catch(() => {}); throw error; }
+        })(), 9_500);
+    } finally { clearTimeout(deadline); }
+}
+
+persephone.providers.register(TREE_TYPE, {
+    writable: true,
+    readBinary: readWhole,
+    readRange,
+    stat: contentStat,
+    writeBinary,
+    async writeBegin(config, { signal } = {}) {
+        // The host passes the content descriptor ({ url }); beginStage takes the parsed target.
+        const session = await sftpOps.withOperationTimeout(beginStage(await contentPath(config), signal));
+        return session;
+    },
+    async writeChunk(session, bytes, { signal } = {}) {
+        if (!session || stagedWrites.get(session.token) !== session) throw coded("write-closed", "This remote write session is closed.");
+        await writeChunk(session, bytes, signal);
+    },
+    async writeCommit(session, { signal } = {}) {
+        if (!session || stagedWrites.get(session.token) !== session) throw coded("write-closed", "This remote write session is closed.");
+        await publishStage(session, signal);
+    },
+    async writeAbort(session) {
+        if (!session || stagedWrites.get(session.token) !== session) return;
+        await sftpOps.withOperationTimeout(abortStage(session));
+    },
+});
+
+persephone.treeProviders.register(TREE_TYPE, {
+    list: treeList,
+    stat: treeStat,
+    mkdir: treeMkdir,
+    rename: treeRename,
+    delete: treeDelete,
+});
+
+persephone.service.onRequest(async (message) => {
+    if (message?.op === "test") {
+        try {
+            const record = message.connection;
+            // Tests intentionally accept unsaved draft records and never persist or reuse a session.
+            if (!record || typeof record.host !== "string" || !record.host.trim() || !Number.isInteger(record.port)
+                || record.port < 1 || record.port > 65535 || typeof record.user !== "string"
+                || !["agent", "key", "password"].includes(record.authMethod)) return { ok: false, code: "invalid-connection" };
+            return await testConnection(record);
+        } catch (error) { return { ok: false, code: error?.code || "service-error" }; }
+    }
+    if (message?.op === "home") {
+        return withSession(message.connectionId, async (_record, lease) => ({ path: validatePath(lease.homePath) }));
+    }
+    return { ok: false, code: "invalid-operation", message: "This SSH service operation is not supported." };
 });
 
 persephone.service.onShutdown(async () => {
-    shuttingDown = true;
-    for (const client of [...clients]) {
-        try { client.end(); } catch { /* Shutdown is best effort for sockets already closed. */ }
-    }
-    clients.clear();
+    for (const session of [...stagedWrites.values()]) await abortStage(session).catch(() => {});
+    stagedWrites.clear();
+    await shutdown();
 });

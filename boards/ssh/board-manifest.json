@@ -8,6 +8,7 @@
   "minAppVersion": "5.0.24",
   "minBridgeVersion": "1.67.0",
   "languages": { "folder": "lang", "default": "en" },
+  "contentProviders": [{ "type": "ssh/connection", "schemes": ["ssh"], "tree": true }],
   "permissions": {
     "execute": false,
     "service": true,

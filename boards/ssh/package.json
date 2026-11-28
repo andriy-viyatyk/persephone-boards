@@ -1,0 +1,12 @@
+{
+  "name": "persephone-ssh-board",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-ssh2.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "ssh2": "1.17.0"
+  }
+}

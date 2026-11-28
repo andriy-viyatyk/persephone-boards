@@ -1,0 +1,10 @@
+ssh2 1.17.0
+asn1 0.2.6
+bcrypt-pbkdf 1.0.2
+safer-buffer 2.1.2
+tweetnacl 0.14.5
+
+Build inputs: esbuild 0.28.2 (dev dependency), with exact transitive versions in package-lock.json.
+Build from boards/ssh with: node scripts/build-ssh2.mjs
+Runtime output: ssh2.bundle.cjs; runtime does not resolve packages from node_modules.
+Optional native cpu-features and *.node files are externalized; ssh2 uses its pure-JavaScript crypto path.

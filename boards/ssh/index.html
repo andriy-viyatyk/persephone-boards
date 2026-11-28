@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SSH</title>
+    <link rel="stylesheet" href="./board-base.css">
+    <link rel="stylesheet" href="./dialog.css">
+</head>
+<body>
+    <main class="shell">
+        <header class="page-header">
+            <div>
+                <p class="eyebrow" data-i18n="app.eyebrow"></p>
+                <h1 data-i18n="app.title"></h1>
+                <p class="intro" data-i18n="app.intro"></p>
+            </div>
+            <button class="p-btn p-btn-primary" id="add-button" type="button" data-i18n="actions.add"></button>
+        </header>
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <section aria-labelledby="connections-heading">
+            <div class="section-heading">
+                <h2 id="connections-heading" data-i18n="connections.heading"></h2>
+                <button class="p-btn p-btn-quiet" id="retry-load" type="button" data-i18n="actions.retry" hidden></button>
+            </div>
+            <div id="connection-list" class="connection-list" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <dialog id="connection-dialog" aria-labelledby="dialog-title">
+        <form id="connection-form" method="dialog" novalidate>
+            <header class="dialog-header">
+                <h2 id="dialog-title"></h2>
+                <button class="icon-button" type="button" id="close-dialog" aria-label="Close">×</button>
+            </header>
+            <div class="form-grid">
+                <label class="field field-wide"><span data-i18n="fields.name"></span><input name="name" autocomplete="off" required></label>
+                <label class="field"><span data-i18n="fields.host"></span><input name="host" autocomplete="off" required></label>
+                <label class="field"><span data-i18n="fields.port"></span><input name="port" type="number" min="1" max="65535" step="1" value="22" required></label>
+                <label class="field"><span data-i18n="fields.user"></span><input name="user" autocomplete="username" required></label>
+                <label class="field"><span data-i18n="fields.auth"></span>
+                    <select name="authMethod">
+                        <option value="agent" data-i18n="auth.agent"></option>
+                        <option value="key" data-i18n="auth.key"></option>
+                        <option value="password" data-i18n="auth.password"></option>
+                    </select>
+                </label>
+                <label class="field field-wide auth-key"><span data-i18n="fields.keyPath"></span><input name="keyPath" autocomplete="off" spellcheck="false"></label>
+                <label class="field field-wide auth-key"><span data-i18n="fields.passphrase"></span><input name="passphrase" type="password" autocomplete="new-password"></label>
+                <label class="field field-wide auth-password"><span data-i18n="fields.password"></span><input name="password" type="password" autocomplete="current-password"></label>
+                <div class="field field-wide auth-key secret-clear"><label><input type="checkbox" name="clearPassphrase"><span data-i18n="fields.clearPassphrase"></span></label></div>
+                <div class="field field-wide auth-password secret-clear"><label><input type="checkbox" name="clearPassword"><span data-i18n="fields.clearPassword"></span></label></div>
+                <label class="field field-wide"><span data-i18n="fields.startFolder"></span><input name="startFolder" autocomplete="off" spellcheck="false" placeholder="/"></label>
+                <label class="switch-field field-wide"><input name="writable" type="checkbox"><span data-i18n="fields.writable"></span></label>
+            </div>
+            <p id="form-error" class="inline-error" role="alert" hidden></p>
+            <div id="test-result" class="test-result" aria-live="polite" hidden></div>
+            <footer class="dialog-actions">
+                <button class="p-btn p-btn-quiet" id="test-button" type="button" data-i18n="actions.test"></button>
+                <button class="p-btn p-btn-quiet" id="trust-button" type="button" data-i18n="actions.trust" hidden></button>
+                <span class="spacer"></span>
+                <button class="p-btn p-btn-quiet" id="cancel-button" type="button" data-i18n="actions.cancel"></button>
+                <button class="p-btn p-btn-primary" id="save-button" type="submit" data-i18n="actions.save"></button>
+            </footer>
+        </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+        <form method="dialog">
+            <h2 id="confirm-title"></h2>
+            <p id="confirm-message"></p>
+            <footer class="dialog-actions">
+                <button class="p-btn p-btn-quiet" value="cancel" data-i18n="actions.cancel"></button>
+                <button class="p-btn p-btn-danger" id="confirm-accept" value="accept"></button>
+            </footer>
+        </form>
+    </dialog>
+    <script src="./app.js"></script>
+</body>
+</html>

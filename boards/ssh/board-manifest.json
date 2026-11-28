@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "name": "SSH",
+  "author": "Persephone",
+  "repository": "https://github.com/andriy-viyatyk/persephone-boards",
+  "version": "1.0.0",
+  "description": "Save SSH connections, verify host keys and test authentication.",
+  "minAppVersion": "5.0.24",
+  "minBridgeVersion": "1.67.0",
+  "languages": { "folder": "lang", "default": "en" },
+  "permissions": {
+    "execute": false,
+    "service": true,
+    "fileSystem": false,
+    "openExternal": false,
+    "appScripting": false,
+    "network": false,
+    "clipboardRead": false,
+    "camera": false,
+    "microphone": false,
+    "geolocation": false,
+    "notifications": false,
+    "themes": false
+  },
+  "service": "scripts/service.mjs"
+}

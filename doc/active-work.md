@@ -8,10 +8,6 @@ Overview of active and planned board work in this repo.
 
 ## Active
 
-- [ ] [BT-108: FTP board and connections page](tasks/BT-108-ftp-board-connections/README.md) — Persephone EPIC-220; BT-109..BT-111 follow
-- [ ] [BT-109: FTP service — trees and files](tasks/BT-109-ftp-service-trees-files/README.md) — Persephone EPIC-220
-- [ ] [BT-110: Board watches](tasks/BT-110-board-watches/README.md) — Persephone EPIC-220
-- [ ] BT-111: FTP board verification and release prep — Persephone EPIC-220 (VM checks recorded in BT-108..BT-110; README, WHATS-NEW, screenshot done)
 - [ ] [BT-102: Agent Chat — a working folder per agent profile](tasks/BT-102-agent-profile-working-folder/README.md)
 
 ## Planned

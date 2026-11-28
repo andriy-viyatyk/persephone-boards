@@ -1,3 +1,7 @@
+## 1.0.1
+
+- Added shared SSH file watches with reconnect recovery and own-save suppression; Explorer folders still do not auto-refresh.
+
 ## 1.0.0
 
 - Added trusted SFTP Explorer trees, remote file reads and staged writes; a crash can leave a stray temporary file.

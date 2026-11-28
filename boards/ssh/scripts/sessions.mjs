@@ -6,9 +6,11 @@ import ssh2 from "../lib/ssh2.bundle.cjs";
 
 const { Client, utils } = ssh2;
 
-// Connection and lifetime tuning: operation leases prevent idle close while work is active.
+// Connection and lifetime tuning: leases prevent idle close while operations or watches are active.
 export const CONNECT_TIMEOUT_MS = 8_000;
 export const IDLE_DISCONNECT_MS = 60_000;
+export const KEEPALIVE_INTERVAL_MS = 15_000;
+export const KEEPALIVE_COUNT_MAX = 3;
 export const MAX_CHUNK_BYTES = 1024 * 1024;
 export const OPERATION_TIMEOUT_MS = 7_500;
 const sessions = new Map();
@@ -81,19 +83,46 @@ function dispose(entry) {
     clearTimeout(entry.idleTimer);
     entry.idleTimer = null;
     entry.closed = true;
+    entry.transportGeneration += 1;
     sessions.delete(entry.id);
     if (entry.sftp) { try { entry.sftp.end(); } catch { /* best effort */ } entry.sftp = null; }
     if (entry.client) { clients.delete(entry.client); try { entry.client.end(); } catch { /* best effort */ } entry.client = null; }
 }
 
+function resetTransport(entry) {
+    clearTimeout(entry.idleTimer);
+    entry.idleTimer = null;
+    entry.transportGeneration += 1;
+    if (entry.sftp) { try { entry.sftp.end(); } catch { /* best effort */ } }
+    entry.sftp = null;
+    if (entry.client) { clients.delete(entry.client); try { entry.client.end(); } catch { /* best effort */ } }
+    entry.client = null;
+    entry.homePath = null;
+    entry.recordIdentity = null;
+    entry.requestedIdentity = null;
+    entry.connectPromise = null;
+    entry.closed = false;
+}
+
 async function connect(entry, record, getAuth) {
-    if (entry.connectPromise) return entry.connectPromise;
+    const identity = JSON.stringify([record.host, record.port, record.user, record.authMethod, record.keyPath,
+        record.hostKey?.algorithm || null, record.hostKey?.sha256 || null]);
+    if (entry.connectPromise) {
+        if (entry.requestedIdentity !== identity) throw coded("connection-changed", "The saved connection changed during reconnect.");
+        return entry.connectPromise;
+    }
+    entry.requestedIdentity = identity;
+    const generation = entry.transportGeneration;
+    const hasLease = () => entry.active > 0 || entry.staged > 0 || entry.watches > 0;
+    let connectingClient = null;
     entry.connectPromise = (async () => {
         // getAuth supplies the stored secrets; authFor turns them into ssh2 options
         // (reads the key file, checks the agent), the same path the Test op uses.
         const auth = await authFor(record, await getAuth(record));
+        if (!hasLease() || entry.transportGeneration !== generation) throw coded("watch-removed", "The SSH session is no longer needed.");
         if (shuttingDown) throw coded("service-unavailable", "The SSH service is shutting down.");
         const client = new Client();
+        connectingClient = client;
         entry.client = client;
         clients.add(client);
         client.on("close", () => {
@@ -105,7 +134,8 @@ async function connect(entry, record, getAuth) {
             entry.homePath = null;
             entry.recordIdentity = null;
             entry.connectPromise = null;
-            if (!entry.active && !entry.staged) sessions.delete(entry.id);
+            entry.transportGeneration += 1;
+            if (!entry.active && !entry.staged && !entry.watches) sessions.delete(entry.id);
         });
         let observed = null;
         await new Promise((resolve, reject) => {
@@ -117,32 +147,53 @@ async function connect(entry, record, getAuth) {
             try {
                 client.connect({ host: record.host, port: record.port, username: record.user,
                     readyTimeout: CONNECT_TIMEOUT_MS, tryKeyboard: false,
+                    keepaliveInterval: KEEPALIVE_INTERVAL_MS, keepaliveCountMax: KEEPALIVE_COUNT_MAX,
                     hostVerifier: (rawKey) => {
                         observed = fingerprintOf(rawKey);
                         return sameHostKey(record.hostKey, observed);
                     }, ...auth });
             } catch (error) { finish(coded(classifyError(error), "The SSH connection failed.")); }
         });
+        if (!hasLease() || entry.client !== client || entry.transportGeneration !== generation) {
+            throw coded("host-unreachable", "The SSH connection closed during setup.");
+        }
         const sftp = await new Promise((resolve, reject) => {
             client.sftp((error, channel) => error ? reject(coded("sftp-unavailable", "SFTP is unavailable on this server.")) : resolve(channel));
         });
+        if (!hasLease() || entry.client !== client || entry.transportGeneration !== generation) {
+            try { sftp.end(); } catch { /* best effort */ }
+            throw coded("host-unreachable", "The SSH connection closed during setup.");
+        }
         entry.sftp = sftp;
         entry.recordIdentity = JSON.stringify([record.host, record.port, record.user, record.authMethod, record.keyPath,
             record.hostKey?.algorithm || null, record.hostKey?.sha256 || null]);
-        entry.homePath = await new Promise((resolve, reject) => {
+        entry.requestedIdentity = null;
+        const homePath = await new Promise((resolve, reject) => {
             sftp.realpath(".", (error, path) => error ? reject(coded("sftp-unavailable", "Could not resolve the remote home folder.")) : resolve(path));
         });
-        if (typeof entry.homePath !== "string" || !entry.homePath.startsWith("/") || entry.homePath.includes("\\")
-            || entry.homePath.includes("\0") || (entry.homePath !== "/" && entry.homePath.slice(1).split("/").some((part) => !part || part === "." || part === ".."))) {
+        if (!hasLease() || entry.client !== client || entry.transportGeneration !== generation || entry.sftp !== sftp) {
+            throw coded("host-unreachable", "The SSH connection closed during setup.");
+        }
+        if (typeof homePath !== "string" || !homePath.startsWith("/") || homePath.includes("\\")
+            || homePath.includes("\0") || (homePath !== "/" && homePath.slice(1).split("/").some((part) => !part || part === "." || part === ".."))) {
             throw coded("invalid-path", "The server returned an invalid remote home path.");
         }
+        entry.homePath = homePath;
         return entry;
     })().catch((error) => {
-        if (entry.client) { clients.delete(entry.client); try { entry.client.end(); } catch { /* best effort */ } }
-        entry.client = null;
-        entry.sftp = null;
-        entry.homePath = null;
-        entry.connectPromise = null;
+        if (entry.transportGeneration === generation) {
+            if (entry.client === connectingClient && connectingClient) {
+                clients.delete(connectingClient);
+                try { connectingClient.end(); } catch { /* best effort */ }
+                entry.client = null;
+                entry.sftp = null;
+                entry.homePath = null;
+            }
+            if (entry.requestedIdentity === identity) {
+                entry.connectPromise = null;
+                entry.requestedIdentity = null;
+            }
+        }
         throw error?.code ? error : coded(classifyError(error), "The SSH connection failed.");
     });
     return entry.connectPromise;
@@ -154,11 +205,11 @@ export async function acquireSession(record, getAuth, expectedIdentity) {
     let entry = sessions.get(record.id);
     if (entry && expectedIdentity && entry.recordIdentity && entry.recordIdentity !== expectedIdentity) {
         if (entry.active || entry.staged) throw coded("connection-changed", "The saved connection changed during an operation.");
-        dispose(entry);
-        entry = null;
+        if (entry.watches) resetTransport(entry);
+        else { dispose(entry); entry = null; }
     }
     if (!entry) {
-        entry = { id: record.id, active: 0, staged: 0, idleTimer: null, connectPromise: null,
+        entry = { id: record.id, active: 0, staged: 0, watches: 0, transportGeneration: 0, idleTimer: null, connectPromise: null,
             client: null, sftp: null, homePath: null, closed: false, recordIdentity: null };
         sessions.set(record.id, entry);
     }
@@ -168,9 +219,7 @@ export async function acquireSession(record, getAuth, expectedIdentity) {
         record.hostKey?.algorithm || null, record.hostKey?.sha256 || null]);
     if (entry.recordIdentity && entry.recordIdentity !== identity) {
         if (entry.active || entry.staged) throw coded("connection-changed", "The saved connection changed during an operation.");
-        dispose(entry);
-        sessions.set(record.id, entry = { id: record.id, active: 0, staged: 0, idleTimer: null,
-            connectPromise: null, client: null, sftp: null, homePath: null, closed: false, recordIdentity: null });
+        resetTransport(entry);
     }
     entry.active += 1;
     try {
@@ -184,8 +233,8 @@ export async function acquireSession(record, getAuth, expectedIdentity) {
             if (released) return;
             released = true;
             entry.active = Math.max(0, entry.active - 1);
-            if (!entry.active && !entry.staged && !shuttingDown) {
-                entry.idleTimer = setTimeout(() => { if (!entry.active && !entry.staged) dispose(entry); }, IDLE_DISCONNECT_MS);
+            if (!entry.active && !entry.staged && !entry.watches && !shuttingDown) {
+                entry.idleTimer = setTimeout(() => { if (!entry.active && !entry.staged && !entry.watches) dispose(entry); }, IDLE_DISCONNECT_MS);
                 entry.idleTimer.unref?.();
             }
         },
@@ -195,10 +244,57 @@ export async function acquireSession(record, getAuth, expectedIdentity) {
 export function retainStaged(entry) { entry.staged += 1; clearTimeout(entry.idleTimer); entry.idleTimer = null; }
 export function releaseStaged(entry) {
     entry.staged = Math.max(0, entry.staged - 1);
-    if (!entry.staged && !entry.active && !shuttingDown) {
-        entry.idleTimer = setTimeout(() => { if (!entry.active && !entry.staged) dispose(entry); }, IDLE_DISCONNECT_MS);
+    if (!entry.staged && !entry.active && !entry.watches && !shuttingDown) {
+        entry.idleTimer = setTimeout(() => { if (!entry.active && !entry.staged && !entry.watches) dispose(entry); }, IDLE_DISCONNECT_MS);
         entry.idleTimer.unref?.();
     }
+}
+
+export function retainWatch(connectionId) {
+    if (shuttingDown) throw coded("service-unavailable", "The SSH service is shutting down.");
+    let entry = sessions.get(connectionId);
+    if (!entry) {
+        entry = { id: connectionId, active: 0, staged: 0, watches: 0, transportGeneration: 0,
+            idleTimer: null, connectPromise: null, client: null, sftp: null, homePath: null,
+            closed: false, recordIdentity: null };
+        sessions.set(connectionId, entry);
+    }
+    clearTimeout(entry.idleTimer);
+    entry.idleTimer = null;
+    entry.watches += 1;
+    let released = false;
+    return {
+        entry,
+        release() {
+            if (released) return;
+            released = true;
+            entry.watches = Math.max(0, entry.watches - 1);
+            if (!entry.watches && !entry.active && !entry.staged && !shuttingDown) {
+                entry.idleTimer = setTimeout(() => {
+                    if (!entry.watches && !entry.active && !entry.staged) dispose(entry);
+                }, IDLE_DISCONNECT_MS);
+                entry.idleTimer.unref?.();
+            }
+        },
+    };
+}
+
+export async function ensureWatchSession(record, getAuth, expectedIdentity) {
+    if (shuttingDown) throw coded("service-unavailable", "The SSH service is shutting down.");
+    if (!record.hostKey) throw hostKeyFailure(record, null);
+    let entry = sessions.get(record.id);
+    if (!entry || !entry.watches) throw coded("watch-removed", "The SSH watch lease ended.");
+    clearTimeout(entry.idleTimer);
+    entry.idleTimer = null;
+    const identity = expectedIdentity || JSON.stringify([record.host, record.port, record.user, record.authMethod, record.keyPath,
+        record.hostKey?.algorithm || null, record.hostKey?.sha256 || null]);
+    if (entry.recordIdentity && entry.recordIdentity !== identity) {
+        if (entry.active || entry.staged) throw coded("connection-changed", "The saved connection changed during an operation.");
+        resetTransport(entry);
+    }
+    if (!entry.sftp) await connect(entry, record, getAuth);
+    if (entry.closed || !entry.sftp) throw coded("host-unreachable", "The SSH session is unavailable.");
+    return { entry, sftp: entry.sftp, homePath: entry.homePath, transportGeneration: entry.transportGeneration };
 }
 
 export async function testConnection(connection) {
@@ -228,6 +324,7 @@ export async function testConnection(connection) {
         try {
             client.connect({ host: connection.host, port: connection.port, username: connection.user,
                 readyTimeout: CONNECT_TIMEOUT_MS, tryKeyboard: false,
+                keepaliveInterval: KEEPALIVE_INTERVAL_MS, keepaliveCountMax: KEEPALIVE_COUNT_MAX,
                 hostVerifier: (rawHostKey) => {
                     observedFingerprint = fingerprintOf(rawHostKey);
                     return connection.hostKey ? sameHostKey(connection.hostKey, observedFingerprint) : false;

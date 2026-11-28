@@ -14,12 +14,12 @@ Overview of active and planned board work in this repo.
     - Includes `ssh2` vendoring and the service skeleton.
   - [ ] [BT-104: SSH service over SFTP](tasks/BT-104-ssh-sftp-service/README.md) (implemented, unreviewed)
     - Claude to run the documented `persephone-vm` verification after US-2260 lands.
+- [ ] [BT-105: Watch remote files by polling `stat`](tasks/BT-105-ssh-watch/README.md) (implementation complete; awaiting VM verification)
 
 ## Planned
 
 - **SSH board follow-up** — stays on `develop` until Persephone bridge 1.67.0 ships
-  - [ ] BT-105: Watch remote files by polling `stat`
-  - [ ] BT-106: Exec-channel fallback for servers without SFTP
+  - [ ] [BT-106: Exec-channel fallback for servers without SFTP](tasks/BT-106-ssh-exec-fallback/README.md)
   - [ ] BT-107: Verification on persephone-vm and release prep
 - [ ] [BT-092: Make the Wake Word detection gate tunable from board settings](tasks/BT-092-wake-gate-settings/README.md)
 - [ ] [BT-096: Wake Word — identify the speaker with a speaker-verification model](tasks/BT-096-wake-speaker-verification/README.md)

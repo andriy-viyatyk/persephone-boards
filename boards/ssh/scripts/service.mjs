@@ -3,6 +3,7 @@ import { coded, getConnection, loadAuth, readConnections, testConnection, identi
 import { acquireSession, retainStaged, releaseStaged, shutdown, MAX_CHUNK_BYTES, OPERATION_TIMEOUT_MS } from "./sessions.mjs";
 import * as sftpOps from "./sftp-ops.mjs";
 import { validatePath, parseHref, encodeHref, childPath, basename, parentPath, assertMutablePath, MAX_HREF_LENGTH } from "./paths.mjs";
+import { beginPublishing, resumeConnection, shutdownWatches, subscribe } from "./watch.mjs";
 
 const TREE_TYPE = "ssh/connection";
 const MAX_ITEMS = 5000;
@@ -18,7 +19,11 @@ function operationId() { return randomUUID(); }
 async function withSession(id, work) {
     const record = await getConnection(id);
     const lease = await acquireSession(record, loadAuth, identityOf(record));
-    try { return await work(record, lease); }
+    try {
+        const result = await work(record, lease);
+        resumeConnection(id);
+        return result;
+    }
     finally { lease.release(); }
 }
 
@@ -89,6 +94,7 @@ async function beginStage(config, signal, maxSessions = 16) {
             cleanupPromise: null, leaseReleased: false };
         stagedWrites.set(token, session);
         retainStaged(lease.entry);
+        resumeConnection(connectionId);
         return session;
     } catch (error) {
         if (tempInfo) await cleanupTemp(lease.sftp, tempInfo.path).catch(() => {});
@@ -148,8 +154,10 @@ async function ensureAuthorizedStage(session, signal) {
 }
 
 async function publishStage(session, signal) {
-    const lease = await ensureAuthorizedStage(session, signal);
+    const finishPublishing = beginPublishing(session.connectionId, session.target);
+    let lease;
     try {
+        lease = await ensureAuthorizedStage(session, signal);
         await sftpOps.withOperationTimeout(queueSession(session, async () => {
             checkSignal(signal);
             await sftpOps.close(session.sftp, session.handle);
@@ -202,7 +210,11 @@ async function publishStage(session, signal) {
     } catch (error) {
         if (session.state !== "committed") await abortStage(session).catch(() => {});
         throw error;
-    } finally { lease.release(); }
+    } finally {
+        lease?.release();
+        finishPublishing(session.state === "committed");
+        if (session.state === "committed") resumeConnection(session.connectionId);
+    }
 }
 
 async function treeList(config, path, { signal } = {}) {
@@ -275,6 +287,7 @@ async function treeMkdir(config, path) {
         const parent = parentPath(path);
         if (!parent || !sftpOps.isDirectory(await sftpOps.stat(lease.sftp, parent))) throw coded("invalid-path", "The parent folder does not exist.");
         await sftpOps.withOperationTimeout(sftpOps.mkdir(lease.sftp, path));
+        resumeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
 
@@ -289,6 +302,7 @@ async function treeRename(config, oldPath, newPath) {
         try { await sftpOps.lstat(lease.sftp, newPath); throw coded("already-exists", "The destination already exists."); }
         catch (error) { if (error.code !== "file-not-found") throw error; }
         await sftpOps.withOperationTimeout(sftpOps.rename(lease.sftp, oldPath, newPath));
+        resumeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
 
@@ -324,6 +338,7 @@ async function treeDelete(config, path) {
     try {
         checkTarget(path, lease.homePath);
         await sftpOps.withOperationTimeout(recursiveDelete(lease.sftp, path, lease, Date.now(), { count: 0 }));
+        resumeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
 
@@ -390,9 +405,13 @@ async function contentStat(config, options) {
     checkSignal(options?.signal);
     return withSession(connectionId, async (_record, lease) => {
         checkSignal(options?.signal);
-        const attrs = await sftpOps.stat(lease.sftp, path);
-        if (!Number.isSafeInteger(attrs.size) || attrs.size < 0) throw coded("sftp-unavailable", "The server did not return a valid file size.");
-        return { exists: true, size: attrs.size };
+        let attrs;
+        try { attrs = await sftpOps.stat(lease.sftp, path); }
+        catch (error) { if (error.code === "file-not-found") return { exists: false }; throw error; }
+        if (!Number.isSafeInteger(attrs.size) || attrs.size < 0 || !Number.isFinite(attrs.mtime) || attrs.mtime < 0) {
+            throw coded("sftp-unavailable", "The server did not return valid file metadata.");
+        }
+        return { exists: true, ...sftpOps.metadata(attrs) };
     });
 }
 
@@ -421,6 +440,11 @@ persephone.providers.register(TREE_TYPE, {
     readBinary: readWhole,
     readRange,
     stat: contentStat,
+    watch(config, onChange) {
+        if (typeof onChange !== "function") throw coded("invalid-watch", "The SSH watch callback is invalid.");
+        const parsed = parseHref(config?.url);
+        return subscribe(parsed, onChange);
+    },
     writeBinary,
     async writeBegin(config, { signal } = {}) {
         // The host passes the content descriptor ({ url }); beginStage takes the parsed target.
@@ -467,6 +491,7 @@ persephone.service.onRequest(async (message) => {
 });
 
 persephone.service.onShutdown(async () => {
+    shutdownWatches();
     for (const session of [...stagedWrites.values()]) await abortStage(session).catch(() => {});
     stagedWrites.clear();
     await shutdown();

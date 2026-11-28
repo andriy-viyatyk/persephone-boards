@@ -14,6 +14,27 @@ function checkSignal(signal) {
     if (signal?.aborted) throw coded("request-cancelled", "The SSH request was cancelled.");
 }
 
+async function withBackendTimeout(backend, work, timeout = OPERATION_TIMEOUT_MS, externalSignal) {
+    checkSignal(externalSignal);
+    const deadlineAt = Date.now() + timeout;
+    if (!backend.abortable) return sftpOps.withOperationTimeout(work(externalSignal, deadlineAt), timeout);
+    const controller = new AbortController();
+    const relayAbort = () => controller.abort();
+    externalSignal?.addEventListener("abort", relayAbort, { once: true });
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeout);
+    timer.unref?.();
+    try {
+        return await sftpOps.withOperationTimeout(work(controller.signal, deadlineAt), timeout + 1500);
+    } catch (error) {
+        if (timedOut) throw coded("timeout", "The remote SSH operation timed out; its outcome may be uncertain.");
+        throw error;
+    } finally {
+        clearTimeout(timer);
+        externalSignal?.removeEventListener("abort", relayAbort);
+    }
+}
+
 function operationId() { return randomUUID(); }
 
 async function withSession(id, work) {
@@ -44,30 +65,30 @@ function checkTarget(path, homePath) {
     if (!parentPath(path)) throw coded("protected-path", "The filesystem root cannot be changed.");
 }
 
-async function targetIsDirectory(sftp, path) {
-    try { return sftpOps.isDirectory(await sftpOps.stat(sftp, path)); }
+async function targetIsDirectory(backend, path, signal) {
+    try { return backend.isDirectory(await backend.stat(path, { signal })); }
     catch (error) { if (error.code === "file-not-found") return false; throw error; }
 }
 
-async function openTemp(sftp, target) {
+async function openTemp(backend, target, signal) {
     const name = basename(target);
     const directory = parentPath(target);
     for (let attempt = 0; attempt < 5; attempt += 1) {
         const temp = `${directory === "/" ? "" : directory}/.${name}.persephone-${randomUUID()}.tmp` || "/";
         // 0o666 lets the server's umask decide a new file's mode, as for any other new file;
         // publishStage copies an existing target's mode onto the temp before replacing it.
-        try { return { path: temp, handle: await sftpOps.open(sftp, temp, "wx", 0o666) }; }
+        try { return { path: temp, handle: await backend.open(temp, "wx", 0o666, { signal }) }; }
         catch (error) {
             if (error.code === "already-exists") continue;
-            try { await sftpOps.lstat(sftp, temp); }
+            try { await backend.lstat(temp); }
             catch (checkError) { if (checkError.code === "file-not-found") throw error; throw checkError; }
         }
     }
     throw coded("temp-create-failed", "Could not create a unique remote temporary file.");
 }
 
-async function cleanupTemp(sftp, temp, primaryError = null) {
-    try { await sftpOps.unlinkIfPresent(sftp, temp); }
+async function cleanupTemp(backend, temp, primaryError = null, signal) {
+    try { await backend.unlinkIfPresent(temp, { signal }); }
     catch { throw coded("write-cleanup-failed", "The temporary remote file could not be cleaned up."); }
     if (primaryError) throw primaryError;
 }
@@ -79,17 +100,22 @@ async function beginStage(config, signal, maxSessions = 16) {
     if (stagedWrites.size >= maxSessions) throw coded("write-session-limit", "Too many remote writes are already open.");
     const { record, lease } = await authorized(connectionId);
     let tempInfo;
+    let deadlineAt = Date.now() + OPERATION_TIMEOUT_MS;
     try {
         checkSignal(signal);
         checkTarget(path, lease.homePath);
-        const parent = parentPath(path);
-        if (!parent || !sftpOps.isDirectory(await sftpOps.stat(lease.sftp, parent))) throw coded("invalid-path", "The destination folder does not exist.");
-        if (await targetIsDirectory(lease.sftp, path)) throw coded("invalid-path", "A directory cannot be replaced with file content.");
-        checkSignal(signal);
-        tempInfo = await sftpOps.withOperationTimeout(openTemp(lease.sftp, path));
+        tempInfo = await withBackendTimeout(lease.backend, async (operationSignal, operationDeadline) => {
+            deadlineAt = operationDeadline;
+            checkSignal(operationSignal);
+            const parent = parentPath(path);
+            if (!parent || !lease.backend.isDirectory(await lease.backend.stat(parent, { signal: operationSignal }))) throw coded("invalid-path", "The destination folder does not exist.");
+            if (await targetIsDirectory(lease.backend, path, operationSignal)) throw coded("invalid-path", "A directory cannot be replaced with file content.");
+            checkSignal(operationSignal);
+            return openTemp(lease.backend, path, operationSignal);
+        }, OPERATION_TIMEOUT_MS, signal);
         checkSignal(signal);
         const token = operationId();
-        const session = { token, connectionId, identity: identityOf(record), entry: lease.entry, sftp: lease.sftp,
+        const session = { token, connectionId, identity: identityOf(record), entry: lease.entry, backend: lease.backend,
             target: path, temp: tempInfo.path, handle: tempInfo.handle, offset: 0, state: "open", busy: Promise.resolve(),
             cleanupPromise: null, leaseReleased: false };
         stagedWrites.set(token, session);
@@ -97,7 +123,10 @@ async function beginStage(config, signal, maxSessions = 16) {
         resumeConnection(connectionId);
         return session;
     } catch (error) {
-        if (tempInfo) await cleanupTemp(lease.sftp, tempInfo.path).catch(() => {});
+        if (tempInfo) {
+            const remaining = Math.max(1, deadlineAt - Date.now());
+            await withBackendTimeout(lease.backend, (operationSignal) => cleanupTemp(lease.backend, tempInfo.path, null, operationSignal), remaining).catch(() => {});
+        }
         throw error;
     } finally { lease.release(); }
 }
@@ -118,15 +147,20 @@ function releaseWrite(session) {
     releaseStaged(session.entry);
 }
 
-async function abortStage(session, { cleanupFailure = true } = {}) {
+async function abortStage(session, { cleanupFailure = true, deadlineAt = Date.now() + OPERATION_TIMEOUT_MS } = {}) {
     if (session.cleanupPromise) return session.cleanupPromise;
     if (session.state === "committed" || session.state === "aborted") return;
     session.state = "aborting";
     session.cleanupPromise = (async () => {
         await session.busy;
-        try { await sftpOps.close(session.sftp, session.handle); } catch { /* may have closed during failed I/O */ }
         let failure = null;
-        try { await sftpOps.unlinkIfPresent(session.sftp, session.temp); } catch { failure = coded("write-cleanup-failed", "The temporary remote file could not be cleaned up."); }
+        try {
+            const remaining = Math.max(1, deadlineAt - Date.now());
+            await withBackendTimeout(session.backend, async (signal) => {
+                try { await session.backend.close(session.handle, { signal }); } catch { /* may have closed during failed I/O */ }
+                await session.backend.unlinkIfPresent(session.temp, { signal });
+            }, remaining);
+        } catch { failure = coded("write-cleanup-failed", "The temporary remote file could not be cleaned up."); }
         session.state = "aborted";
         releaseWrite(session);
         if (failure && cleanupFailure) throw failure;
@@ -137,12 +171,12 @@ async function abortStage(session, { cleanupFailure = true } = {}) {
 async function writeChunk(session, bytes, signal) {
     checkSignal(signal);
     if (!(bytes instanceof Uint8Array) || bytes.byteLength > MAX_CHUNK_BYTES) throw coded("invalid-write-chunk", "The write chunk must be at most 1 MiB.");
-    await sftpOps.withOperationTimeout(queueSession(session, async () => {
-        checkSignal(signal);
-        await sftpOps.writeAt(session.sftp, session.handle, bytes, session.offset);
-        checkSignal(signal);
+    await withBackendTimeout(session.backend, (operationSignal) => queueSession(session, async () => {
+        checkSignal(operationSignal);
+        await session.backend.writeAt(session.handle, bytes, session.offset, { signal: operationSignal });
+        checkSignal(operationSignal);
         session.offset += bytes.byteLength;
-    }));
+    }), OPERATION_TIMEOUT_MS, signal);
 }
 
 async function ensureAuthorizedStage(session, signal) {
@@ -156,59 +190,29 @@ async function ensureAuthorizedStage(session, signal) {
 async function publishStage(session, signal) {
     const finishPublishing = beginPublishing(session.connectionId, session.target);
     let lease;
+    let deadlineAt = Date.now() + OPERATION_TIMEOUT_MS;
     try {
-        lease = await ensureAuthorizedStage(session, signal);
-        await sftpOps.withOperationTimeout(queueSession(session, async () => {
-            checkSignal(signal);
-            await sftpOps.close(session.sftp, session.handle);
-            checkSignal(signal);
-            if (await targetIsDirectory(session.sftp, session.target)) throw coded("invalid-path", "A directory cannot be replaced with file content.");
-            // Replacing a file keeps its permission bits (owner/group cannot be kept over SFTP).
-            let targetAttrs = null;
-            try { targetAttrs = await sftpOps.stat(session.sftp, session.target); }
-            catch (error) { if (error.code !== "file-not-found") throw error; }
-            if (Number.isInteger(targetAttrs?.mode)) await sftpOps.chmod(session.sftp, session.temp, targetAttrs.mode & 0o7777);
-            checkSignal(signal);
-            if (sftpOps.hasPosixRename(session.sftp)) {
-                await sftpOps.publishRename(session.sftp, session.temp, session.target);
+        await withBackendTimeout(session.backend, async (operationSignal, operationDeadline) => {
+            deadlineAt = operationDeadline;
+            lease = await ensureAuthorizedStage(session, operationSignal);
+            await queueSession(session, async () => {
+                checkSignal(operationSignal);
+                await session.backend.close(session.handle, { signal: operationSignal });
+                checkSignal(operationSignal);
+                if (await targetIsDirectory(session.backend, session.target, operationSignal)) throw coded("invalid-path", "A directory cannot be replaced with file content.");
+                // Replacing a file keeps its permission bits (owner/group cannot be kept over SFTP).
+                let targetAttrs = null;
+                try { targetAttrs = await session.backend.stat(session.target, { signal: operationSignal }); }
+                catch (error) { if (error.code !== "file-not-found") throw error; }
+                if (Number.isInteger(targetAttrs?.mode)) await session.backend.chmod(session.temp, targetAttrs.mode & 0o7777, { signal: operationSignal });
+                checkSignal(operationSignal);
+                await session.backend.publishRename(session.temp, session.target, { signal: operationSignal });
                 session.state = "committed";
                 releaseWrite(session);
-            } else {
-                let exists = true;
-                try { await sftpOps.lstat(session.sftp, session.target); }
-                catch (error) { if (error.code === "file-not-found") exists = false; else throw error; }
-                if (!exists) {
-                    await sftpOps.rename(session.sftp, session.temp, session.target);
-                    session.state = "committed";
-                    releaseWrite(session);
-                    return;
-                }
-                const directory = parentPath(session.target);
-                const name = basename(session.target);
-                let backup;
-                for (let attempt = 0; attempt < 5; attempt += 1) {
-                    const candidate = `${directory === "/" ? "" : directory}/.${name}.persephone-${randomUUID()}.bak`;
-                    try { await sftpOps.lstat(session.sftp, candidate); }
-                    catch (checkError) { if (checkError.code === "file-not-found") { backup = candidate; break; } throw checkError; }
-                }
-                if (!backup) throw coded("backup-create-failed", "Could not reserve a safe remote backup name.");
-                await sftpOps.rename(session.sftp, session.target, backup);
-                try {
-                    checkSignal(signal);
-                    await sftpOps.rename(session.sftp, session.temp, session.target);
-                } catch (replaceError) {
-                    try { await sftpOps.rename(session.sftp, backup, session.target); }
-                    catch { throw coded("backup-restore-failed", "The replacement failed and the previous file remains in a .bak file for recovery."); }
-                    throw replaceError;
-                }
-                session.state = "committed";
-                releaseWrite(session);
-                try { await sftpOps.unlink(session.sftp, backup); }
-                catch { throw coded("backup-cleanup-failed", "The new file was saved; the previous version remains in a .bak file."); }
-            }
-        }));
+            });
+        }, OPERATION_TIMEOUT_MS, signal);
     } catch (error) {
-        if (session.state !== "committed") await abortStage(session).catch(() => {});
+        if (session.state !== "committed") await abortStage(session, { deadlineAt }).catch(() => {});
         throw error;
     } finally {
         lease?.release();
@@ -221,11 +225,11 @@ async function treeList(config, path, { signal } = {}) {
     checkSignal(signal);
     validatePath(path);
     return withSession(config?.connectionId, async (record, lease) => {
-        const rows = await sftpOps.readdir(lease.sftp, path);
+        const rows = await lease.backend.readdir(path, { signal });
         checkSignal(signal);
         const seen = new Set();
         const items = [];
-        let truncated = false;
+        let truncated = Boolean(rows.truncated);
         for (const row of rows) {
             checkSignal(signal);
             const name = row.filename;
@@ -233,16 +237,16 @@ async function treeList(config, path, { signal } = {}) {
             seen.add(name);
             const itemPath = childPath(path, name);
             let attrs = row.attrs;
-            let symlink = sftpOps.isSymlink(attrs);
+            let symlink = lease.backend.isSymlink(attrs);
             if (symlink) {
-                try { attrs = await sftpOps.stat(lease.sftp, itemPath); }
+                try { attrs = await lease.backend.stat(itemPath, { signal }); }
                 catch (error) { if (error.code === "file-not-found") continue; throw error; }
             }
-            const directory = sftpOps.isDirectory(attrs);
+            const directory = lease.backend.isDirectory(attrs);
             const href = encodeHref(record.id, itemPath);
             if (href.length > MAX_HREF_LENGTH) continue;
             if (items.length >= MAX_ITEMS) { truncated = true; break; }
-            items.push({ name, path: itemPath, href, isDirectory: directory, ...sftpOps.metadata(attrs) });
+            items.push({ name, path: itemPath, href, isDirectory: directory, ...lease.backend.metadata(attrs) });
         }
         return { items, truncated, readOnly: !record.writable };
     });
@@ -257,21 +261,21 @@ async function treeStat(config, path, { signal } = {}) {
         let attrs;
         let linkKind;
         try {
-            attrs = await sftpOps.lstat(lease.sftp, path);
-            const symlink = sftpOps.isSymlink(attrs);
+            attrs = await lease.backend.lstat(path, { signal });
+            const symlink = lease.backend.isSymlink(attrs);
             if (symlink) {
                 try {
-                    const followed = await sftpOps.stat(lease.sftp, path);
+                    const followed = await lease.backend.stat(path, { signal });
                     attrs = followed;
-                    linkKind = sftpOps.isDirectory(followed) ? "directory-symlink" : "file-symlink";
+                    linkKind = lease.backend.isDirectory(followed) ? "directory-symlink" : "file-symlink";
                 } catch (error) {
                     if (error.code === "file-not-found") return { exists: false, isDirectory: false, href };
                     throw error;
                 }
-            } else linkKind = sftpOps.isDirectory(attrs) ? "directory" : "file";
+            } else linkKind = lease.backend.isDirectory(attrs) ? "directory" : "file";
             const directory = linkKind.startsWith("directory");
             return { exists: true, isDirectory: directory, href, linkKind,
-                ...(directory ? { deleteMode: "recursive" } : {}), ...sftpOps.metadata(attrs) };
+                ...(directory ? { deleteMode: "recursive" } : {}), ...lease.backend.metadata(attrs) };
         } catch (error) {
             if (error.code === "file-not-found") return { exists: false, isDirectory: false, href };
             throw error;
@@ -279,65 +283,49 @@ async function treeStat(config, path, { signal } = {}) {
     });
 }
 
-async function treeMkdir(config, path) {
+async function treeMkdir(config, path, { signal } = {}) {
+    checkSignal(signal);
     validatePath(path);
     const { record, lease } = await authorized(config?.connectionId);
     try {
         checkTarget(path, lease.homePath);
-        const parent = parentPath(path);
-        if (!parent || !sftpOps.isDirectory(await sftpOps.stat(lease.sftp, parent))) throw coded("invalid-path", "The parent folder does not exist.");
-        await sftpOps.withOperationTimeout(sftpOps.mkdir(lease.sftp, path));
+        await withBackendTimeout(lease.backend, async (operationSignal) => {
+            const parent = parentPath(path);
+            if (!parent || !lease.backend.isDirectory(await lease.backend.stat(parent, { signal: operationSignal }))) throw coded("invalid-path", "The parent folder does not exist.");
+            await lease.backend.mkdir(path, { signal: operationSignal });
+        }, OPERATION_TIMEOUT_MS, signal);
         resumeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
 
-async function treeRename(config, oldPath, newPath) {
+async function treeRename(config, oldPath, newPath, { signal } = {}) {
+    checkSignal(signal);
     validatePath(oldPath); validatePath(newPath);
     if (oldPath === newPath) return;
     const { record, lease } = await authorized(config?.connectionId);
     try {
         checkTarget(oldPath, lease.homePath); checkTarget(newPath, lease.homePath);
-        const parent = parentPath(newPath);
-        if (!parent || !sftpOps.isDirectory(await sftpOps.stat(lease.sftp, parent))) throw coded("invalid-path", "The destination folder does not exist.");
-        try { await sftpOps.lstat(lease.sftp, newPath); throw coded("already-exists", "The destination already exists."); }
-        catch (error) { if (error.code !== "file-not-found") throw error; }
-        await sftpOps.withOperationTimeout(sftpOps.rename(lease.sftp, oldPath, newPath));
+        await withBackendTimeout(lease.backend, async (operationSignal) => {
+            const parent = parentPath(newPath);
+            if (!parent || !lease.backend.isDirectory(await lease.backend.stat(parent, { signal: operationSignal }))) throw coded("invalid-path", "The destination folder does not exist.");
+            try { await lease.backend.lstat(newPath, { signal: operationSignal }); throw coded("already-exists", "The destination already exists."); }
+            catch (error) { if (error.code !== "file-not-found") throw error; }
+            await lease.backend.rename(oldPath, newPath, { signal: operationSignal });
+        }, OPERATION_TIMEOUT_MS, signal);
         resumeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
 
-async function recursiveDelete(sftp, path, lease, startedAt, counter, signal) {
-    checkSignal(signal);
-    if (Date.now() - startedAt > OPERATION_TIMEOUT_MS) throw coded("timeout", "The remote delete timed out; some items may already have been removed.");
-    const link = await sftpOps.lstat(sftp, path);
-    if (sftpOps.isSymlink(link) || !sftpOps.isDirectory(link)) {
-        if (++counter.count % 10 === 0) {
-            const check = await authorized(lease.entry.id, lease.entry);
-            check.lease.release();
-            if (Date.now() - startedAt > OPERATION_TIMEOUT_MS) throw coded("timeout", "The remote delete timed out; some items may already have been removed.");
-        }
-        checkSignal(signal);
-        return sftpOps.unlink(sftp, path);
-    }
-    const entries = await sftpOps.readdir(sftp, path);
-    for (const entry of entries) {
-        if (entry.filename === "." || entry.filename === "..") continue;
-        await recursiveDelete(sftp, childPath(path, entry.filename), lease, startedAt, counter, signal);
-    }
-    if (++counter.count % 10 === 0) {
-        const check = await authorized(lease.entry.id, lease.entry);
-        check.lease.release();
-    }
-    checkSignal(signal);
-    return sftpOps.rmdir(sftp, path);
-}
-
-async function treeDelete(config, path) {
+async function treeDelete(config, path, { signal } = {}) {
     validatePath(path);
     const { record, lease } = await authorized(config?.connectionId);
     try {
         checkTarget(path, lease.homePath);
-        await sftpOps.withOperationTimeout(recursiveDelete(lease.sftp, path, lease, Date.now(), { count: 0 }));
+        await withBackendTimeout(lease.backend, (operationSignal) => lease.backend.deleteTree(path, { signal: operationSignal, recheckWritable: async () => {
+            const check = await authorized(lease.entry.id, lease.entry);
+            try { checkTarget(path, check.lease.homePath); }
+            finally { check.lease.release(); }
+        } }), OPERATION_TIMEOUT_MS, signal);
         resumeConnection(config?.connectionId);
     } finally { lease.release(); }
 }
@@ -351,17 +339,23 @@ async function readWhole(config, options) {
     const { connectionId, path } = await contentPath(config);
     checkSignal(options?.signal);
     return withSession(connectionId, async (_record, lease) => {
-        const attrs = await sftpOps.stat(lease.sftp, path);
+        if (typeof lease.backend.readBinary === "function") {
+            const bytes = await lease.backend.readBinary(path, { signal: options?.signal });
+            checkSignal(options?.signal);
+            if (!(bytes instanceof Uint8Array) || bytes.byteLength > MAX_BUFFERED_BYTES) throw coded("sftp-unavailable", "The remote file response was invalid.");
+            return bytes;
+        }
+        const attrs = await lease.backend.stat(path, { signal: options?.signal });
         checkSignal(options?.signal);
         const size = attrs.size;
         if (!Number.isSafeInteger(size) || size < 0 || size > MAX_BUFFERED_BYTES) throw coded("file-too-large", "Use ranged reading for files larger than 256 MiB.");
-        const handle = await sftpOps.open(lease.sftp, path, "r");
+        const handle = await lease.backend.open(path, "r", undefined, { signal: options?.signal });
         try {
             const chunks = [];
             let offset = 0;
             while (offset < size) {
                 checkSignal(options?.signal);
-                const chunk = await sftpOps.readAt(lease.sftp, handle, offset, Math.min(MAX_CHUNK_BYTES, size - offset));
+                const chunk = await lease.backend.readAt(handle, offset, Math.min(MAX_CHUNK_BYTES, size - offset), { signal: options?.signal });
                 if (!chunk.byteLength) break;
                 chunks.push(chunk); offset += chunk.byteLength;
             }
@@ -369,7 +363,7 @@ async function readWhole(config, options) {
             let cursor = 0;
             for (const chunk of chunks) { output.set(chunk, cursor); cursor += chunk.byteLength; }
             return output;
-        } finally { await sftpOps.close(lease.sftp, handle).catch(() => {}); }
+        } finally { await lease.backend.close(handle).catch(() => {}); }
     });
 }
 
@@ -381,14 +375,14 @@ async function readRange(config, range, options) {
     const length = Math.min(range.end - range.start + 1, MAX_CHUNK_BYTES);
     checkSignal(options?.signal);
     return withSession(connectionId, async (_record, lease) => {
-        const handle = await sftpOps.open(lease.sftp, path, "r");
+        const handle = await lease.backend.open(path, "r", undefined, { signal: options?.signal });
         try {
             const chunks = [];
             let offset = range.start;
             let remaining = length;
             while (remaining > 0) {
                 checkSignal(options?.signal);
-                const chunk = await sftpOps.readAt(lease.sftp, handle, offset, remaining);
+                const chunk = await lease.backend.readAt(handle, offset, remaining, { signal: options?.signal });
                 if (!chunk.byteLength) break;
                 chunks.push(chunk); offset += chunk.byteLength; remaining -= chunk.byteLength;
             }
@@ -396,7 +390,7 @@ async function readRange(config, range, options) {
             let cursor = 0;
             for (const chunk of chunks) { output.set(chunk, cursor); cursor += chunk.byteLength; }
             return output;
-        } finally { await sftpOps.close(lease.sftp, handle).catch(() => {}); }
+        } finally { await lease.backend.close(handle).catch(() => {}); }
     });
 }
 
@@ -406,12 +400,12 @@ async function contentStat(config, options) {
     return withSession(connectionId, async (_record, lease) => {
         checkSignal(options?.signal);
         let attrs;
-        try { attrs = await sftpOps.stat(lease.sftp, path); }
+        try { attrs = await lease.backend.stat(path, { signal: options?.signal }); }
         catch (error) { if (error.code === "file-not-found") return { exists: false }; throw error; }
         if (!Number.isSafeInteger(attrs.size) || attrs.size < 0 || !Number.isFinite(attrs.mtime) || attrs.mtime < 0) {
             throw coded("sftp-unavailable", "The server did not return valid file metadata.");
         }
-        return { exists: true, ...sftpOps.metadata(attrs) };
+        return { exists: true, ...lease.backend.metadata(attrs) };
     });
 }
 

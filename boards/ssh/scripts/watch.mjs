@@ -1,7 +1,6 @@
 import { getConnection, identityOf, loadAuth } from "./connections.mjs";
 import { ensureWatchSession, retainWatch } from "./sessions.mjs";
 import { validatePath } from "./paths.mjs";
-import * as sftpOps from "./sftp-ops.mjs";
 
 // Watch cadence and recovery tuning. Keep these values together for operational review.
 export const WATCH_INTERVAL_MS = 2_000;
@@ -106,7 +105,7 @@ function dropConnection(entry) {
 
 async function getSession(entry) {
     if (entry.session && entry.session.entry.transportGeneration === entry.session.transportGeneration
-        && entry.session.entry.sftp === entry.session.sftp) return entry.session;
+        && entry.session.entry.backend === entry.session.backend) return entry.session;
     const record = await getConnection(entry.id);
     if (connections.get(entry.id) !== entry) throw Object.assign(new Error("Watch ended."), { code: "watch-removed" });
     const session = await ensureWatchSession(record, loadAuth, identityOf(record));
@@ -129,13 +128,13 @@ async function statOnce(pathEntry) {
         if (!pathEntry.active) return null;
         const transportGeneration = session.transportGeneration;
         let result;
-        try { result = snapshot(await sftpOps.stat(session.sftp, pathEntry.path)); }
+        try { result = snapshot(await session.backend.stat(pathEntry.path)); }
         catch (error) {
             if (error?.code === "file-not-found") result = { exists: false };
             else throw error;
         }
         if (!pathEntry.active || token !== pathEntry.generation
-            || session.entry.transportGeneration !== transportGeneration || session.entry.sftp !== session.sftp) return null;
+            || session.entry.transportGeneration !== transportGeneration || session.entry.backend !== session.backend) return null;
         return result;
     })();
     pathEntry.inFlight = request;

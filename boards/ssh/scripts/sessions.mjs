@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import ssh2 from "../lib/ssh2.bundle.cjs";
+import * as sftpOps from "./sftp-ops.mjs";
+import { createBackend as createExecBackend } from "./exec-ops.mjs";
 
 const { Client, utils } = ssh2;
 
@@ -86,6 +88,7 @@ function dispose(entry) {
     entry.transportGeneration += 1;
     sessions.delete(entry.id);
     if (entry.sftp) { try { entry.sftp.end(); } catch { /* best effort */ } entry.sftp = null; }
+    entry.backend = null;
     if (entry.client) { clients.delete(entry.client); try { entry.client.end(); } catch { /* best effort */ } entry.client = null; }
 }
 
@@ -95,6 +98,7 @@ function resetTransport(entry) {
     entry.transportGeneration += 1;
     if (entry.sftp) { try { entry.sftp.end(); } catch { /* best effort */ } }
     entry.sftp = null;
+    entry.backend = null;
     if (entry.client) { clients.delete(entry.client); try { entry.client.end(); } catch { /* best effort */ } }
     entry.client = null;
     entry.homePath = null;
@@ -131,6 +135,7 @@ async function connect(entry, record, getAuth) {
             entry.client = null;
             if (entry.sftp) { try { entry.sftp.end(); } catch { /* best effort */ } }
             entry.sftp = null;
+            entry.backend = null;
             entry.homePath = null;
             entry.recordIdentity = null;
             entry.connectPromise = null;
@@ -157,29 +162,59 @@ async function connect(entry, record, getAuth) {
         if (!hasLease() || entry.client !== client || entry.transportGeneration !== generation) {
             throw coded("host-unreachable", "The SSH connection closed during setup.");
         }
-        const sftp = await new Promise((resolve, reject) => {
-            client.sftp((error, channel) => error ? reject(coded("sftp-unavailable", "SFTP is unavailable on this server.")) : resolve(channel));
-        });
-        if (!hasLease() || entry.client !== client || entry.transportGeneration !== generation) {
-            try { sftp.end(); } catch { /* best effort */ }
-            throw coded("host-unreachable", "The SSH connection closed during setup.");
-        }
-        entry.sftp = sftp;
+        let backend;
+        let sftp = null;
+        try {
+            sftp = await new Promise((resolve, reject) => {
+                try {
+                    client.sftp((error, channel) => {
+                        if (!error) return resolve(channel);
+                        const earlyExit = /^Received exit code (\d+) while establishing SFTP session$/u.exec(String(error.message || ""));
+                        if (error.message === "Unable to start subsystem: sftp"
+                            || (earlyExit && Number.isInteger(error.code) && error.code === Number(earlyExit[1]))) {
+                            return resolve({ execFallback: true });
+                        }
+                        reject(coded(error?.code === "ERR_CLIENT_HANDSHAKE_TIMEOUT" ? "timeout" : "sftp-unavailable",
+                            "SFTP is unavailable on this server."));
+                    });
+                } catch { reject(coded("sftp-unavailable", "SFTP is unavailable on this server.")); }
+            });
+            if (!hasLease() || entry.client !== client || entry.transportGeneration !== generation) {
+                if (sftp && !sftp.execFallback) { try { sftp.end(); } catch { /* best effort */ } }
+                throw coded("host-unreachable", "The SSH connection closed during setup.");
+            }
+            let homePath;
+            if (sftp?.execFallback) {
+                if (entry.client !== client || client._sock?.destroyed || !client._sock?.writable) throw coded("host-unreachable", "The SSH connection closed during setup.");
+                backend = await createExecBackend(client);
+                homePath = backend.homePath;
+            } else {
+                entry.sftp = sftp;
+                homePath = await new Promise((resolve, reject) => {
+                    sftp.realpath(".", (error, path) => error ? reject(coded("sftp-unavailable", "Could not resolve the remote home folder.")) : resolve(path));
+                });
+                backend = sftpOps.createBackend(sftp, homePath);
+            }
+            if (!hasLease() || entry.client !== client || entry.transportGeneration !== generation
+                || (sftp && !sftp.execFallback && entry.sftp !== sftp)) {
+                if (sftp && !sftp.execFallback) { try { sftp.end(); } catch { /* best effort */ } }
+                throw coded("host-unreachable", "The SSH connection closed during setup.");
+            }
+            if (typeof homePath !== "string" || !homePath.startsWith("/") || homePath.includes("\\")
+                || homePath.includes("\0") || (homePath !== "/" && homePath.slice(1).split("/").some((part) => !part || part === "." || part === ".."))) {
+                throw coded("invalid-path", "The server returned an invalid remote home path.");
+            }
+            entry.sftp = sftp?.execFallback ? null : sftp;
+            entry.backend = backend;
+            entry.homePath = homePath;
         entry.recordIdentity = JSON.stringify([record.host, record.port, record.user, record.authMethod, record.keyPath,
             record.hostKey?.algorithm || null, record.hostKey?.sha256 || null]);
         entry.requestedIdentity = null;
-        const homePath = await new Promise((resolve, reject) => {
-            sftp.realpath(".", (error, path) => error ? reject(coded("sftp-unavailable", "Could not resolve the remote home folder.")) : resolve(path));
-        });
-        if (!hasLease() || entry.client !== client || entry.transportGeneration !== generation || entry.sftp !== sftp) {
-            throw coded("host-unreachable", "The SSH connection closed during setup.");
-        }
-        if (typeof homePath !== "string" || !homePath.startsWith("/") || homePath.includes("\\")
-            || homePath.includes("\0") || (homePath !== "/" && homePath.slice(1).split("/").some((part) => !part || part === "." || part === ".."))) {
-            throw coded("invalid-path", "The server returned an invalid remote home path.");
-        }
-        entry.homePath = homePath;
         return entry;
+        } catch (error) {
+            if (sftp && !sftp.execFallback) { try { sftp.end(); } catch { /* best effort */ } }
+            throw error;
+        }
     })().catch((error) => {
         if (entry.transportGeneration === generation) {
             if (entry.client === connectingClient && connectingClient) {
@@ -187,6 +222,7 @@ async function connect(entry, record, getAuth) {
                 try { connectingClient.end(); } catch { /* best effort */ }
                 entry.client = null;
                 entry.sftp = null;
+                entry.backend = null;
                 entry.homePath = null;
             }
             if (entry.requestedIdentity === identity) {
@@ -210,7 +246,7 @@ export async function acquireSession(record, getAuth, expectedIdentity) {
     }
     if (!entry) {
         entry = { id: record.id, active: 0, staged: 0, watches: 0, transportGeneration: 0, idleTimer: null, connectPromise: null,
-            client: null, sftp: null, homePath: null, closed: false, recordIdentity: null };
+            client: null, sftp: null, backend: null, homePath: null, closed: false, recordIdentity: null };
         sessions.set(record.id, entry);
     }
     clearTimeout(entry.idleTimer);
@@ -223,12 +259,12 @@ export async function acquireSession(record, getAuth, expectedIdentity) {
     }
     entry.active += 1;
     try {
-        if (!entry.sftp) await connect(entry, record, getAuth);
+        if (!entry.backend) await connect(entry, record, getAuth);
         if (entry.closed) throw coded("service-unavailable", "The SSH session closed.");
     } catch (error) { entry.active -= 1; throw error; }
     let released = false;
     return {
-        sftp: entry.sftp, homePath: entry.homePath, entry,
+        backend: entry.backend, homePath: entry.homePath, entry,
         release() {
             if (released) return;
             released = true;
@@ -255,7 +291,7 @@ export function retainWatch(connectionId) {
     let entry = sessions.get(connectionId);
     if (!entry) {
         entry = { id: connectionId, active: 0, staged: 0, watches: 0, transportGeneration: 0,
-            idleTimer: null, connectPromise: null, client: null, sftp: null, homePath: null,
+            idleTimer: null, connectPromise: null, client: null, sftp: null, backend: null, homePath: null,
             closed: false, recordIdentity: null };
         sessions.set(connectionId, entry);
     }
@@ -292,9 +328,9 @@ export async function ensureWatchSession(record, getAuth, expectedIdentity) {
         if (entry.active || entry.staged) throw coded("connection-changed", "The saved connection changed during an operation.");
         resetTransport(entry);
     }
-    if (!entry.sftp) await connect(entry, record, getAuth);
-    if (entry.closed || !entry.sftp) throw coded("host-unreachable", "The SSH session is unavailable.");
-    return { entry, sftp: entry.sftp, homePath: entry.homePath, transportGeneration: entry.transportGeneration };
+    if (!entry.backend) await connect(entry, record, getAuth);
+    if (entry.closed || !entry.backend) throw coded("host-unreachable", "The SSH session is unavailable.");
+    return { entry, backend: entry.backend, homePath: entry.homePath, transportGeneration: entry.transportGeneration };
 }
 
 export async function testConnection(connection) {

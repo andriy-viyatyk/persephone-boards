@@ -1,5 +1,6 @@
 ## 1.0.1
 
+- Added an exec-channel fallback for trusted SSH servers that reject the SFTP subsystem; exec filenames cannot contain newlines.
 - Added shared SSH file watches with reconnect recovery and own-save suppression; Explorer folders still do not auto-refresh.
 
 ## 1.0.0

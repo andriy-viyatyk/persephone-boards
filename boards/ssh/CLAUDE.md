@@ -6,7 +6,7 @@ This board keeps saved SSH connection profiles, credentials in Persephone's boar
 
 - `board-manifest.json` declares identity `Persephone/SSH`, bridge 1.67.0, language packs, the service, and its permissions.
 - `index.html`, `app.js`, `dialog.css`, and `lang/` implement the connections page.
-- `scripts/service.mjs` registers the `ssh/connection` content and tree providers, handles `op: "test"` and `op: "home"`, and imports only `../lib/ssh2.bundle.cjs` at runtime. Focused sibling modules own connection variables, paths, sessions and SFTP calls.
+- `scripts/service.mjs` registers the `ssh/connection` content and tree providers, handles `op: "test"` and `op: "home"`, and imports only `../lib/ssh2.bundle.cjs` at runtime. `scripts/sessions.mjs` selects one session-bound SFTP or exec backend after authentication; `sftp-ops.mjs` and `exec-ops.mjs` implement its file operations.
 - `scripts/build-ssh2.mjs` bundles the pinned `ssh2` build inputs and audits external runtime imports.
 - `lib/` contains the generated self-contained runtime, version information, and third-party licenses.
 
@@ -21,6 +21,12 @@ Tree descriptors use type `ssh/connection` and `{ connectionId }` config; conten
 The `ssh/connection` content provider watches open files by polling SFTP metadata every two seconds. Equivalent links share a path watch and one connection lease; the lease keeps the shared SSH/SFTP session open while any file on that connection is watched. After the last listener closes, the normal 60-second idle disconnect resumes. The baseline compares existence, byte size, and SFTP `mtime` (seconds); observed changes, deletion, and recreation emit the provider's `change` event. Transient failures back off to 60 seconds, while host-key and authentication failures pause until a successful foreground operation. Reconnects reload the saved connection and credentials and enforce its current host-key trust.
 
 Both buffered and chunked saves suppress polling for the target during publication, then refresh its metadata baseline after a successful rename. A failed baseline refresh does not fail an already completed save. SFTP v3's one-second timestamp resolution can miss same-size edits or delete/recreate cycles with the same metadata between polls. SSH trees do not have a provider-watch host route, so Explorer folders do not auto-refresh; this board registers no tree watch or folder poller.
+
+## Servers without SFTP
+
+After SSH authentication and trusted host-key verification, the service selects the exec backend only when ssh2 reports the exact SFTP subsystem rejection or a numeric exit while establishing SFTP. Other connection and SFTP setup failures stay failures. The fallback needs a POSIX `sh`, `cat`, `find` with NUL-capable `-printf` or shell globbing, a supported `stat` flavor, `dd` with byte offsets or `tail -c`/`head -c` plus `mkfifo`, and `mv`, `rm`, `mkdir`, `rmdir`, and `chmod`. The service probes the metadata, range, and move options it uses and fails safely when a required operation is unsupported.
+
+Exec paths must be absolute and cannot contain NUL, CR, or LF. Listing skips names that cannot be represented; SFTP keeps its existing path rules. Staged writes use exclusive sibling `.tmp` files and raw stdin bytes. A process crash can leave a temporary file, and closing an exec channel during cancellation cannot guarantee the remote process stopped or undo an already completed rename. Without `mv -T`, replacement checks that the target is not a directory before `mv`; a concurrent directory creation can still race that check. Recursive deletion uses one `rm -rf`, so cancellation or failure can leave a partial deletion and writable revocation cannot interrupt a running remote delete. Never retry an uncertain mutation automatically. BusyBox and BSD utility combinations remain unverified until separately exercised.
 
 ## Build and live check
 

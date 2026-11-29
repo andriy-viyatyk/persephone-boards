@@ -3,6 +3,16 @@
   "id": "cert-viewer",
   "versions": [
     {
+      "version": "1.1.2",
+      "date": "2026-11-29",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/cert-viewer-v1.1.2/cert-viewer.zip",
+        "size": 205352,
+        "sha256": "a88e6cc7a23820cc15e4493d7b010ba68934f84a73070b9400cbfb05c06bc4b9"
+      },
+      "minAppVersion": "5.0.18"
+    },
+    {
       "version": "1.1.1",
       "date": "2026-11-08",
       "archive": {

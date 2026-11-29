@@ -3,6 +3,16 @@
   "id": "aivision-explorer",
   "versions": [
     {
+      "version": "1.1.2",
+      "date": "2026-11-29",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/aivision-explorer-v1.1.2/aivision-explorer.zip",
+        "size": 66578,
+        "sha256": "f216d241a041ea4cd4ee2037c9e1a55ed19da247fc32ae1f7d51ccf7949984a7"
+      },
+      "minAppVersion": "5.0.10"
+    },
+    {
       "version": "1.1.1",
       "date": "2026-11-19",
       "archive": {

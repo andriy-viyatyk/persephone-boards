@@ -1,5 +1,8 @@
 # What's new — Agent Chess
 
+## 1.2.2
+- The game is restored when the board reopens in the Persephone Boards VS Code extension (saved with persephone.pageState there).
+
 ## 1.2.1
 - Added verified examples for the model's result shapes.
 

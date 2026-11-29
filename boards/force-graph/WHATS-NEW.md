@@ -1,5 +1,8 @@
 # What's new
 
+## 1.1.3
+- Fixed: in VS Code the legend panel was hidden under the status footer.
+
 ## 1.1.2
 - Added verified model result examples and indexed-node access guidance.
 

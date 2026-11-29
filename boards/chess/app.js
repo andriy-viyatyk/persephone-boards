@@ -41,9 +41,18 @@
         saved.moves = kept;
     }
 
+    // Persephone keeps the game in the restorable `persephone.state` key `game`. Hosts without
+    // `persephone.state` (the Persephone Boards VS Code extension) use the page-scoped
+    // `persephone.pageState` string store instead, under the same key, as JSON.
+    const PAGE_STATE_KEY = "game";
+
     function persist() {
         if (P && P.state) {
             try { P.state.merge({ game: saved }); } catch { /* standalone */ }
+        } else if (P && P.pageState) {
+            try {
+                Promise.resolve(P.pageState.set(PAGE_STATE_KEY, JSON.stringify(saved))).catch(() => { /* not saved */ });
+            } catch { /* standalone */ }
         }
     }
 
@@ -854,19 +863,27 @@
         } catch { /* pieces will be missing; the board still works */ }
     }
 
+    function restoreGame(game) {
+        if (!game || !Array.isArray(game.moves)) return;
+        saved = Object.assign({}, saved, game);
+        if (!Array.isArray(saved.chat)) saved.chat = [];
+        saved.agentColor = saved.agentColor === "w" ? "w" : "b";
+        rebuild();
+    }
+
     async function boot() {
         await loadSprite();
         if (P && P.state) {
             try {
                 P.state.init({ game: null }, { restorableKeys: ["game"] });
                 const s = await P.state.get();
-                if (s && s.game && Array.isArray(s.game.moves)) {
-                    saved = Object.assign({}, saved, s.game);
-                    if (!Array.isArray(saved.chat)) saved.chat = [];
-                    saved.agentColor = saved.agentColor === "w" ? "w" : "b";
-                    rebuild();
-                }
+                restoreGame(s && s.game);
             } catch { /* standalone */ }
+        } else if (P && P.pageState) {
+            try {
+                const raw = await P.pageState.get(PAGE_STATE_KEY);
+                if (typeof raw === "string") restoreGame(JSON.parse(raw));
+            } catch { /* nothing saved, or unreadable: start a new game */ }
         }
         fit();
         render();

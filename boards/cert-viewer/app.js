@@ -768,11 +768,15 @@ P.toolbar.onAction(({ id }) => {
     if (id === "reload") load();
 });
 
-const unsubscribeIntent = P.intent.onRequest((request) => {
-    void handleIntent(request);
-});
-const initialIntent = P.intent.get();
-if (initialIntent) void handleIntent(initialIntent);
-window.addEventListener("pagehide", unsubscribeIntent, { once: true });
+// `persephone.intent` is absent outside Persephone (the Persephone Boards VS Code extension has no
+// capability intents): the board then opens its hosted file only.
+if (P.intent) {
+    const unsubscribeIntent = P.intent.onRequest((request) => {
+        void handleIntent(request);
+    });
+    const initialIntent = P.intent.get();
+    if (initialIntent) void handleIntent(initialIntent);
+    window.addEventListener("pagehide", unsubscribeIntent, { once: true });
+}
 
 loadFileOrRestore();

@@ -26,7 +26,8 @@ For `certificate.view`, `app.js` validates the request, decodes each base64 cert
 the DER entries to the ordered chain parser without the file parser's best-effort ordering. It saves
 the title, original base64 strings, and optional source URL as JSON under `persephone.pageState` key
 `certificate-chain` before rendering and resolving the request. On startup, source precedence is
-intent, hosted file path, saved page state, then the empty state. Reload reads and parses the saved
+intent, hosted file path, saved page state, then the empty state. Where `persephone.intent` is absent
+(the Persephone Boards VS Code extension) the intent hook is skipped and the board opens its hosted file. Reload reads and parses the saved
 chain again for capability pages; ordinary file pages keep the existing hosted-file reload path.
 
 The PFX adapter walks the original PFX AuthenticatedSafe ASN.1. It verifies the PKCS#12 MAC with

@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Vues détaillées",
     "aiExplorer.details.aria": "Détails du nœud sélectionné",
     "aiExplorer.collapse": "Tout réduire",
-    "aiExplorer.path.root": "Racine de Persephone",
+    "aiExplorer.path.root": "Racine de {host}",
     "aiExplorer.ready": "Prêt",
     "aiExplorer.refresh": "Actualiser",
     "aiExplorer.tab.agent": "Agent",
@@ -97,7 +97,7 @@
     "aiExplorer.member.writable": "modifiable",
     "aiExplorer.member.restricted": "restreint",
     "aiExplorer.member.caution": "Attention : {caution}",
-    "aiExplorer.root.noLeaf": "La racine de Persephone n’a pas de valeur terminale ; utilisez l’arborescence et les commandes de membre ci-dessous.",
+    "aiExplorer.root.noLeaf": "La racine de {host} n’a pas de valeur terminale ; utilisez l’arborescence et les commandes de membre ci-dessous.",
     "manifest.name": "Explorateur AiVision",
     "manifest.description": "Explorez le modèle AiVision en direct de Persephone grâce à la navigation dans l’arborescence des descripteurs, à l’aide, aux événements et aux opérations explicites sur les membres."
   }

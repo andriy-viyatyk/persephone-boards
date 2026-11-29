@@ -132,7 +132,13 @@ function addAuthorBadge(node, author, provider = "") {
   node.append(badge);
 }
 // A join notice names the agent's model and effort, e.g. "gpt-6-luna · high".
-const noticeDetail = (agent) => [agent?.model, agent?.effort].filter(Boolean).join(" · ");
+const FOLDER_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4a1 1 0 0 1 1-1h3.6l1.5 1.5h5.9a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>';
+// A joined agent with its own working folder (BT-102) also shows where it works.
+const ownAgentFolder = (agent, mainCwd) => agent?.cwd && folderKey(agent.cwd) !== folderKey(mainCwd || "") ? agent.cwd : "";
+const noticeDetail = (agent, mainCwd) => {
+  const folder = ownAgentFolder(agent, mainCwd);
+  return [agent?.model, agent?.effort, folder ? t("profiles.worksIn", { folder: folderName(folder) }) : ""].filter(Boolean).join(" · ");
+};
 async function removeParticipant(view, participant) {
   const answer = await askDialog({ title: t("group.removeTitle"), message: t("group.removeConfirm", { name: participant.name }), confirmLabel: t("group.remove"), danger: true });
   if (answer !== null) { await channelSend(view.channel, { type: "group", action: "remove", participantId: participant.id }); await refreshSessions(); }
@@ -591,7 +597,9 @@ async function openInviteMenu() {
     const duplicate = participants.some((item) => item.profileId === profile.id || item.name.toLowerCase() === profile.name.toLowerCase());
     const availability = profileAvailability(profile);
     const reason = duplicate ? t("profiles.alreadyJoined") : availability.reason;
-    return { label: `${profile.name} (${profile.roleTitle})`, desc: reason, disabled: Boolean(reason), reason, run: () => inviteProfile(view, profile) };
+    const folder = ownAgentFolder(profile, view.cwd || $("#cwd").value.trim());
+    const desc = reason || (folder ? t("profiles.worksIn", { folder: folderName(folder) }) : "");
+    return { label: `${profile.name} (${profile.roleTitle})`, desc, disabled: Boolean(reason), reason, run: () => inviteProfile(view, profile) };
   });
   items.push({ label: t("profiles.editAgents"), run: () => openConfig("profiles") });
   openChoiceMenu($("#group-invite"), items);
@@ -723,7 +731,7 @@ $("#effort-chip").addEventListener("click", () => void showEffortMenu().catch((e
 $("#cwd").addEventListener("change", () => { if (current && !current.id) void refreshDefaults(current).catch(() => {}); });
 // Persephone's own Select Folder dialog, reached through the app scripting the board already holds. The dialog waits
 // for the user, so the call gets an hour instead of the bridge's 30-second default.
-$("#cwd-browse").innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4a1 1 0 0 1 1-1h3.6l1.5 1.5h5.9a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>';
+$("#cwd-browse").innerHTML = FOLDER_ICON;
 $("#cwd-browse").addEventListener("click", async () => {
   const input = $("#cwd");
   try {
@@ -1128,16 +1136,23 @@ function applyProfileResponse(response, { render = false } = {}) {
     node.dataset.agentColor = state.profiles.find((profile) => profile.id === node.dataset.agentProfile)?.color || "none";
   }
   if ($("#config-dialog").open || profileEditor.records.length) {
+    // Rendered cards hold their record objects, so an unchanged profile keeps its record: replacing it behind an
+    // open card made that card's edits mark a detached record dirty while Save stayed disabled.
     const existing = new Map(profileEditor.records.map((record) => [record.draft.id, record]));
+    let replaced = false;
     const next = state.profiles.map((profile) => {
       const record = existing.get(profile.id);
-      return record?.dirty ? record : makeProfileRecord(profile);
+      if (record?.dirty) return record;
+      if (record && JSON.stringify(record.base) === JSON.stringify(profile)) return record;
+      replaced = true;
+      return makeProfileRecord(profile);
     });
     for (const record of profileEditor.records) {
       if (record.dirty && !state.profiles.some((profile) => profile.id === record.draft.id)) next.push(record);
     }
+    if (next.length !== profileEditor.records.length) replaced = true;
     profileEditor.records = next;
-    if (render && $("#config-dialog").open) renderProfileEditor();
+    if ((render || replaced) && $("#config-dialog").open) renderProfileEditor();
   }
   refreshProfileShape();
   return state.profiles;
@@ -1146,7 +1161,7 @@ async function refreshProfileCatalog() {
   const response = await profileRequest("get");
   applyProfileResponse(response);
 }
-const PROFILE_KEYS = ["name", "roleTitle", "instructions", "summary", "provider", "model", "effort", "permissionMode", "color"];
+const PROFILE_KEYS = ["name", "roleTitle", "instructions", "summary", "provider", "model", "effort", "permissionMode", "color", "cwd"];
 const PROFILE_COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
 const PROFILE_MODES = [
   { id: "read-only", summary: "Permits read-classified tools and denies other actions." },
@@ -1159,7 +1174,7 @@ const profileItemDescriptor = {
   kind: "AgentProfile",
   summary: "A saved Agent Chat profile. id is its stable service key; permissionMode controls the invited agent's classified actions.",
   members: [
-    ...["id", ...PROFILE_KEYS].map((name) => ({ name, kind: "property", summary: name === "permissionMode" ? "Permission preset: read-only permits read-classified tools; ask requests approval for non-read actions; auto-edit allows working-directory file writes and requests approval for other non-read actions; full-auto allows all classified actions." : name === "color" ? "Joined-agent main-chat message background color: red, orange, yellow, green, teal, blue, purple, pink, or empty for none." : `Saved profile ${name}.` })),
+    ...["id", ...PROFILE_KEYS].map((name) => ({ name, kind: "property", summary: name === "permissionMode" ? "Permission preset: read-only permits read-classified tools; ask requests approval for non-read actions; auto-edit allows working-directory file writes and requests approval for other non-read actions; full-auto allows all classified actions." : name === "color" ? "Joined-agent main-chat message background color: red, orange, yellow, green, teal, blue, purple, pink, or empty for none." : name === "cwd" ? "Working folder for the invited agent: an absolute existing folder, or empty to share the chat's folder. A folder lets a chat in one project invite an agent that works in another project, with that project's CLAUDE.md / AGENTS.md." : `Saved profile ${name}.` })),
   ],
   summarize: () => ({}),
 };
@@ -1205,7 +1220,7 @@ function savedProfile(response, id) {
 }
 async function createProfile(fields) {
   requireProfileFields(fields, "fields");
-  const profile = { id: crypto.randomUUID(), name: "", roleTitle: "", instructions: "", summary: "", provider: "claude", model: "opus", effort: "medium", permissionMode: "read-only", color: "", ...fields };
+  const profile = { id: crypto.randomUUID(), name: "", roleTitle: "", instructions: "", summary: "", provider: "claude", model: "opus", effort: "medium", permissionMode: "read-only", color: "", cwd: "", ...fields };
   if (![profile.name, profile.roleTitle, profile.instructions, profile.summary].every((value) => typeof value === "string" && value.trim())) throw new Error("name, roleTitle, instructions, and summary are required.");
   const response = await profileAgentRequest("save", { profile });
   applyProfileResponse(response, { selectedId: response.selectedId, render: true });
@@ -1324,7 +1339,7 @@ const profileApp = {
     kind: "AgentChat",
     summary: "Inspect Agent Chat sessions and transcripts, send messages, and manage agent profiles.",
     overview: "List sessions, read messages, wait for idle, or send a message to a session. Also manage saved profiles and inspect provider choices.",
-    help: "sessions lists known sessions. messages(sessionId, {provider, limit}) reads transcript entries; waitIdle(sessionId, timeoutMs) waits without connecting. send(sessionId, text, {provider, speaker, wait, timeoutMs}) resumes a session without selecting it, waits for idle, and sends. wait defaults true and timeoutMs defaults 300000. A speaker prefixes [Speaker: name] and a newline. Increase the MCP call timeout for long turns. Profile writes use Agent Chat's existing local manage-profiles service and its profiles.json store. create requires name, roleTitle, instructions, and summary; provider, model, effort, permissionMode, and color default to claude, opus, medium, read-only, and no color. color accepts red, orange, yellow, green, teal, blue, purple, pink, or an empty string for none. Joined agents' main-chat messages and join/leave notices use the current profile color, including history. update merges a partial patch into the latest saved profile. Permission presets: read-only permits read-classified tools and denies other actions; ask requests approval for non-read actions; auto-edit allows file writes inside the working directory and requests approval for other non-read actions; full-auto allows all classified actions. Existing participants keep their invite-time profile snapshot.",
+    help: "sessions lists known sessions. messages(sessionId, {provider, limit}) reads transcript entries; waitIdle(sessionId, timeoutMs) waits without connecting. send(sessionId, text, {provider, speaker, wait, timeoutMs}) resumes a session without selecting it, waits for idle, and sends. wait defaults true and timeoutMs defaults 300000. A speaker prefixes [Speaker: name] and a newline. Increase the MCP call timeout for long turns. Profile writes use Agent Chat's existing local manage-profiles service and its profiles.json store. create requires name, roleTitle, instructions, and summary; provider, model, effort, permissionMode, and color default to claude, opus, medium, read-only, and no color. color accepts red, orange, yellow, green, teal, blue, purple, pink, or an empty string for none. cwd is the invited agent's working folder: an absolute existing folder, or an empty string to share the chat's folder; it lets a chat in one project invite an agent that works in another project. Joined agents' main-chat messages and join/leave notices use the current profile color, including history. update merges a partial patch into the latest saved profile. Permission presets: read-only permits read-classified tools and denies other actions; ask requests approval for non-read actions; auto-edit allows file writes inside the working directory and requests approval for other non-read actions; full-auto allows all classified actions. Existing participants keep their invite-time profile snapshot.",
     members: [
       { name: "sessions", kind: "property", summary: "Known sessions: id, provider, title, cwd, live, busy, wake. Use the id with send, messages, or waitIdle." },
       { name: "send", kind: "method", signature: "send(sessionId: string, text: string, options?: { provider?: string, speaker?: string, wait?: boolean, timeoutMs?: number })", summary: "Resume without selecting, wait for idle, send, and by default wait for the turn. Returns { status, reply, error? }; wait:false returns { status: sent, reply: empty string } immediately.; default timeout 300000 ms. Speaker adds [Speaker: name] followed by a newline." },
@@ -1397,7 +1412,16 @@ function profileEffortChoices(provider, model) {
   return info?.efforts || (["opus", "sonnet", "haiku"].includes(model) ? ["low", "medium", "high", "xhigh", "max"] : []);
 }
 // The shared-folder warning sits in each panel whose preset can change files, not above the whole list.
-function updateProfileWarning() { for (const { draft } of profileEditor.records) $(`[data-profile-id="${CSS.escape(draft.id)}"] .profile-warning`)?.classList.toggle("hidden", draft.permissionMode === "read-only"); }
+function updateProfileWarning() {
+  for (const { draft } of profileEditor.records) {
+    const card = $(`[data-profile-id="${CSS.escape(draft.id)}"]`); if (!card) continue;
+    const warning = card.querySelector(".profile-warning"), cwd = (draft.cwd || "").trim();
+    warning.textContent = cwd ? t("profiles.ownFolderWarning", { folder: cwd }) : t("profiles.sharedFolderWarning");
+    warning.classList.toggle("hidden", draft.permissionMode === "read-only");
+    const folder = card.querySelector(".profile-header-folder");
+    folder.textContent = cwd ? folderName(cwd) : ""; folder.title = cwd; folder.classList.toggle("hidden", !cwd);
+  }
+}
 function renderProfileCard(record) {
   const p = record.draft, card = element("article", "profile-card"); card.dataset.profileId = p.id;
   const header = element("button", "profile-header"); header.type = "button"; header.setAttribute("aria-expanded", String(profileEditor.expanded.has(p.id))); header.setAttribute("aria-controls", `profile-panel-${p.id}`); header.dataset.agentColor = p.color || "none";
@@ -1408,14 +1432,15 @@ function renderProfileCard(record) {
   const effort = element("span", "profile-header-meta profile-effort-label", p.effort || "—");
   const permission = element("span", "profile-header-meta profile-permission-label", t(`profiles.permission.${({ "read-only":"readOnly", ask:"ask", "auto-edit":"autoEdit", "full-auto":"fullAuto" })[p.permissionMode] || "readOnly"}`));
   const unsaved = element("span", "profile-unsaved", record.dirty ? t("profiles.unsavedMarker") : ""); unsaved.classList.toggle("hidden", !record.dirty);
-  const title = element("span", "profile-header-title"); title.append(dot, name, unsaved);
+  const folder = element("span", "profile-header-folder", p.cwd ? folderName(p.cwd) : ""); folder.title = p.cwd || ""; folder.classList.toggle("hidden", !p.cwd);
+  const title = element("span", "profile-header-title"); title.append(dot, name, folder, unsaved);
   const caret = element("span", "caret profile-caret"); caret.setAttribute("aria-hidden", "true");
   header.append(title, role, model, effort, permission, caret); header.addEventListener("click", () => {
     const open = !profileEditor.expanded.has(p.id); if (open) profileEditor.expanded.add(p.id); else profileEditor.expanded.delete(p.id);
     const panel = card.querySelector(".profile-fields"); panel.hidden = !open; header.setAttribute("aria-expanded", String(open));
   });
   const panel = element("section", "profile-fields"); panel.id = `profile-panel-${p.id}`; panel.hidden = !profileEditor.expanded.has(p.id);
-  const warning = element("p", "profile-warning profile-wide", t("profiles.sharedFolderWarning")); warning.classList.toggle("hidden", p.permissionMode === "read-only"); panel.append(warning);
+  const warning = element("p", "profile-warning profile-wide"); panel.append(warning);
   const nameInput = element("input"); nameInput.maxLength = 60; nameInput.value = p.name; nameInput.dataset.field = "name";
   const roleInput = element("input"); roleInput.maxLength = 60; roleInput.value = p.roleTitle; roleInput.dataset.field = "roleTitle";
   const provider = profileSelect("provider", profileProviderChoices(), p.provider);
@@ -1439,7 +1464,19 @@ function renderProfileCard(record) {
   const permissionSelect = profileSelect("permissionMode", [["read-only",t("profiles.permission.readOnly")],["ask",t("profiles.permission.ask")],["auto-edit",t("profiles.permission.autoEdit")],["full-auto",t("profiles.permission.fullAuto")]], p.permissionMode);
   const instructions = element("textarea"); instructions.maxLength = 16384; instructions.value = p.instructions; instructions.dataset.field = "instructions";
   const summary = element("textarea"); summary.maxLength = 2048; summary.value = p.summary; summary.dataset.field = "summary";
-  panel.append(profileLabel("name", "profiles.name", nameInput), profileLabel("roleTitle", "profiles.roleTitle", roleInput), profileLabel("provider", "profiles.provider", provider), profileLabel("permissionMode", "profiles.permission", permissionSelect), profileLabel("model", "profiles.model", modelSelect), profileLabel("effort", "profiles.effort", effortSelect), profileLabel("color", "profiles.color", colorControl), profileLabel("instructions", "profiles.instructions", instructions, true, "profiles.instructionsHint"), profileLabel("summary", "profiles.summary", summary, true, "profiles.summaryHint"));
+  const cwdBox = element("span", "cwd-box");
+  const cwdInput = element("input"); cwdInput.type = "text"; cwdInput.value = p.cwd || ""; cwdInput.dataset.field = "cwd"; cwdInput.placeholder = t("profiles.cwdPlaceholder"); cwdInput.autocomplete = "off"; cwdInput.spellcheck = false;
+  const cwdBrowse = element("button", "cwd-browse"); cwdBrowse.type = "button"; cwdBrowse.title = t("browseFolder"); cwdBrowse.innerHTML = FOLDER_ICON;
+  cwdBrowse.addEventListener("click", async (event) => {
+    event.preventDefault();
+    try {
+      const folders = await persephone.call("fs.showFolderDialog", { args: [{ title: t("profiles.cwd"), ...(cwdInput.value.trim() ? { defaultPath: cwdInput.value.trim() } : {}) }], timeoutMs: 3_600_000 });
+      if (!folders?.length) return;
+      cwdInput.value = folders[0]; updateProfileField(record, cwdInput);
+    } catch (error) { showError(error.message); }
+  });
+  cwdBox.append(cwdInput, cwdBrowse);
+  panel.append(profileLabel("name", "profiles.name", nameInput), profileLabel("roleTitle", "profiles.roleTitle", roleInput), profileLabel("provider", "profiles.provider", provider), profileLabel("permissionMode", "profiles.permission", permissionSelect), profileLabel("model", "profiles.model", modelSelect), profileLabel("effort", "profiles.effort", effortSelect), profileLabel("color", "profiles.color", colorControl), profileLabel("instructions", "profiles.instructions", instructions, true, "profiles.instructionsHint"), profileLabel("summary", "profiles.summary", summary, true, "profiles.summaryHint"), profileLabel("cwd", "profiles.cwd", cwdBox, true, "profiles.cwdHint"));
   if (record.error) panel.append(element("div", "profile-panel-error", record.error));
   const actions = element("div", "profile-actions");
   const duplicate = element("button", "", t("profiles.duplicate")); duplicate.type = "button"; duplicate.dataset.action = "duplicate";
@@ -1503,7 +1540,7 @@ async function unsavedChoice(dirty = false, titleKey = "profiles.unsavedTitle") 
   });
 }
 $("#profile-new").addEventListener("click", () => {
-  const profile = { id: crypto.randomUUID(), name: "", roleTitle: "", instructions: "", summary: "", provider: "claude", model: "opus", effort: "medium", permissionMode: "read-only", color: "" };
+  const profile = { id: crypto.randomUUID(), name: "", roleTitle: "", instructions: "", summary: "", provider: "claude", model: "opus", effort: "medium", permissionMode: "read-only", color: "", cwd: "" };
   profileEditor.records.push(makeProfileRecord(profile, true)); profileEditor.expanded.add(profile.id); renderProfileEditor(); $(`[data-profile-id="${CSS.escape(profile.id)}"] input[data-field="name"]`).focus();
 });
 async function profilePanelAction(id, action) {
@@ -1964,7 +2001,7 @@ function appendEntries(view, entries) {
         if (notice) {
           author.kind = "notice";
           view.groupMessages.push({ author, text: segment.text });
-          addGroupMessage(view, segment.text.split("\n")[0], author, { notice: true, summary: notice[1] === "joined" ? segment.text.split("\n").slice(1).join("\n").trim() : "", detail: notice[1] === "joined" ? noticeDetail(participant) : "" });
+          addGroupMessage(view, segment.text.split("\n")[0], author, { notice: true, summary: notice[1] === "joined" ? segment.text.split("\n").slice(1).join("\n").trim() : "", detail: notice[1] === "joined" ? noticeDetail(participant, view.cwd) : "" });
         }
         else if (author) { view.groupMessages.push({ author, text: segment.text }); addGroupMessage(view, segment.text + suffix, author); }
         else if (entry.role === "user") addUserMessage(view, segment.text + suffix, false);
@@ -2382,7 +2419,7 @@ function handleEvent(view, event) {
       if (event.reason && event.reason !== "completed") view.turnError ||= event.reason;
       if (view.turnOutcome) Object.assign(view.turnOutcome, { done: true, reply: view.turnReply, error: view.turnError });
       settleFollowUps(view, event.reason === "interrupted" ? "cancelled" : "delivered");
-      endStream(view); expireApprovals(view);
+      endStream(view); expireApprovals(view, { keepParticipant: true });
       view.busy = false; view.lastText = ""; view.thinkingNode = null; view.commandTurn = false;
       wakeAssistant.turnEnded(view);
       updateTyping();
@@ -2427,7 +2464,7 @@ function handleEvent(view, event) {
       view.groupMessages.push(item);
       const notice = author.kind === "notice";
       const summary = event.noticeAction === "joined" ? (event.author?.summary || "") : "";
-      addGroupMessage(view, displayText, author, { notice, summary, reminder: event.reminder, detail: event.noticeAction === "joined" ? noticeDetail(author) : "" });
+      addGroupMessage(view, displayText, author, { notice, summary, reminder: event.reminder, detail: event.noticeAction === "joined" ? noticeDetail(author, view.cwd) : "" });
       break;
     }
     case "group-participant-error":
@@ -2497,6 +2534,8 @@ function addApproval(view, event) {
     button(t("approval.deny"), "", () => answer("deny", {}, t("approval.denied"))),
   );
   node.append(actions);
+  // A joined agent's request waits on that agent's own turn, so the main session's turn end must not expire it.
+  if (event.participantApproval) actions.dataset.participant = "true";
   view.approvals.set(event.requestId, actions);
   appendMessage(view, node, true);
   updateTyping();
@@ -2559,13 +2598,15 @@ function addQuestions(view, event) {
   updateTyping();
   if (view !== current) { view.unread = true; renderSessions(); }
 }
-function expireApprovals(view) {
-  for (const actions of view.approvals.values()) {
+function expireApprovals(view, { keepParticipant = false } = {}) {
+  for (const [requestId, actions] of view.approvals) {
+    // Joined agents' cards end through the service's approval-resolved event instead.
+    if (keepParticipant && actions.dataset.participant === "true") continue;
+    view.approvals.delete(requestId);
     actions.parentElement?.classList.add("answered");
     actions.parentElement?.querySelectorAll("button, input").forEach((control) => { control.disabled = true; });
     actions.replaceChildren(element("span", "approval-outcome", t("approval.expired")));
   }
-  view.approvals.clear();
   updateTyping();
 }
 

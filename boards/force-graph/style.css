@@ -10,7 +10,7 @@ html, body { height: 100%; overflow: hidden; }
  * GraphLegendPanel.css `.graph-legend`, GraphDetailPanel.css `.graph-detail-panel`). */
 #root {
     position: relative;
-    height: 100vh;
+    height: 100%; /* not 100vh: a host footer reserves its space with padding on <html> (VS Code extension) */
     min-height: 0;
     overflow: hidden;
 }

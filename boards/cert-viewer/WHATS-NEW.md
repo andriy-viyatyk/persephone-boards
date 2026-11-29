@@ -1,5 +1,8 @@
 # What's New
 
+## 1.1.2
+- Opens certificate files in the Persephone Boards VS Code extension (it starts without `persephone.intent` there).
+
 ## 1.1.1
 - Improved certificate capability discovery.
 

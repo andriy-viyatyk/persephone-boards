@@ -360,6 +360,7 @@ html[data-mode="dark"] .msg[data-agent-profile]:not([data-agent-color="none"]) {
 html[data-mode="light"] .msg[data-agent-profile]:not([data-agent-color="none"]) { background: color-mix(in srgb, var(--agent-color) 14%, var(--p-panel)); border-left: 3px solid var(--agent-color); }
 .profile-header-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .profile-header-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-text-muted); font-size: .9em; }
+.profile-header-folder { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-text-muted); font-size: .82em; }
 .profile-unsaved { color: var(--p-warning, var(--p-accent)); white-space: nowrap; font-size: .82em; }
 .profile-fields { padding: 12px; border-top: 1px solid var(--p-border); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
 .profile-fields[hidden] { display: none; }

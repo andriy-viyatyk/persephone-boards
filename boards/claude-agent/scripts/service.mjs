@@ -3,7 +3,7 @@ import { appliedLimits, authorHeader, boundedString, clampMode, hookDecision, se
 import { randomUUID } from "node:crypto";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
-import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dataRoot } from "./data-root.mjs";
 import { createClaudeProvider } from "./providers/claude.mjs";
@@ -78,7 +78,24 @@ async function readProfiles() {
 }
 const PROFILE_MODES = ["read-only", "ask", "auto-edit", "full-auto"];
 const PROFILE_COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
-const PROFILE_FIELDS = ["id", "name", "roleTitle", "instructions", "summary", "provider", "model", "effort", "permissionMode", "color"];
+const PROFILE_FIELDS = ["id", "name", "roleTitle", "instructions", "summary", "provider", "model", "effort", "permissionMode", "color", "cwd"];
+// Fields older profiles.json files may lack; each defaults to an empty string.
+const OPTIONAL_PROFILE_FIELDS = ["color", "cwd"];
+// A profile's own working folder: empty means the joined agent shares the chat's folder.
+function normalizeProfileCwd(value) {
+  const cwd = value === undefined ? "" : value;
+  if (typeof cwd !== "string" || cwd.length > 32768 || /[\u0000-\u001f\u007f]/.test(cwd)) throw new Error("The working folder is invalid.");
+  const trimmed = cwd.trim();
+  if (!trimmed) return "";
+  if (!path.isAbsolute(trimmed)) throw new Error("The working folder must be an absolute path.");
+  const resolved = path.resolve(trimmed);
+  return resolved.length > path.parse(resolved).root.length ? resolved.replace(/[\\/]+$/, "") : resolved;
+}
+async function assertProfileFolder(cwd) {
+  if (!cwd) return;
+  const info = await stat(cwd).catch(() => null);
+  if (!info?.isDirectory()) throw new Error(`The agent's working folder does not exist: ${cwd}`);
+}
 function nextProfileName(name, profiles) {
   for (let suffix = 2; suffix < 100000; suffix++) {
     const tail = ` ${suffix}`, candidate = `${name.slice(0, 60 - tail.length)}${tail}`;
@@ -87,7 +104,7 @@ function nextProfileName(name, profiles) {
   throw new Error("No available duplicate profile name could be generated.");
 }
 async function validateProfile(profile, { catalog = true } = {}) {
-  if (!profile || typeof profile !== "object" || Array.isArray(profile) || Object.keys(profile).some((key) => !PROFILE_FIELDS.includes(key)) || PROFILE_FIELDS.some((key) => key !== "color" && !Object.hasOwn(profile, key))) throw new Error("Profile data is invalid.");
+  if (!profile || typeof profile !== "object" || Array.isArray(profile) || Object.keys(profile).some((key) => !PROFILE_FIELDS.includes(key)) || PROFILE_FIELDS.some((key) => !OPTIONAL_PROFILE_FIELDS.includes(key) && !Object.hasOwn(profile, key))) throw new Error("Profile data is invalid.");
   if (typeof profile.id !== "string" || !/^[a-z0-9-]{1,48}$/.test(profile.id)) throw new Error("Profile id is invalid.");
   safeHeaderPart(profile.name, 60); safeHeaderPart(profile.roleTitle, 60);
   if (typeof profile.instructions !== "string" || !profile.instructions.trim() || Buffer.byteLength(profile.instructions) > 16 * 1024 || typeof profile.summary !== "string" || !profile.summary.trim() || Buffer.byteLength(profile.summary) > 2048) throw new Error("Profile instructions and summary are required and must stay within their size limits.");
@@ -96,8 +113,11 @@ async function validateProfile(profile, { catalog = true } = {}) {
   if (!PROFILE_MODES.includes(profile.permissionMode)) throw new Error("The permission preset is unsupported.");
   const color = profile.color === undefined ? "" : profile.color;
   if (typeof color !== "string" || color !== "" && !PROFILE_COLORS.includes(color)) throw new Error("The profile color is unsupported.");
-  const normalized = Object.fromEntries(PROFILE_FIELDS.map((key) => [key, key === "instructions" || key === "summary" ? profile[key] : key === "color" ? color : String(profile[key]).trim()]));
+  const cwd = normalizeProfileCwd(profile.cwd);
+  const normalized = Object.fromEntries(PROFILE_FIELDS.map((key) => [key, key === "instructions" || key === "summary" ? profile[key] : key === "color" ? color : key === "cwd" ? cwd : String(profile[key]).trim()]));
   if (!catalog) return normalized;
+  // Only saves and invites check the disk; a folder removed later must not break loading profiles.json.
+  await assertProfileFolder(cwd);
   const description = await providers.get(profile.provider).describe({ cwd: "" });
   if (description.available === false) throw new Error("The selected provider is unavailable.");
   const aliases = profile.provider === "claude" ? ["opus", "sonnet", "haiku"] : [];
@@ -463,7 +483,10 @@ async function addGroupParticipant(group, request) {
   const profile = (await readProfiles()).find((item) => item.id === request.profileId);
   if (!profile) throw new Error("Choose an available profile.");
   await validateProfile(profile);
-  const providerDescription = await providers.get(profile.provider).describe({ cwd: group.mainSession.open.cwd });
+  const mainCwd = group.mainSession.open.cwd;
+  const participantCwd = profile.cwd || mainCwd;
+  const ownFolder = Boolean(profile.cwd) && path.resolve(profile.cwd).toLowerCase() !== path.resolve(mainCwd || "").toLowerCase();
+  const providerDescription = await providers.get(profile.provider).describe({ cwd: participantCwd });
   if (providerDescription.available === false || profile.provider === "claude" && providerDescription.setup?.ready !== true) throw new Error("The selected provider is not ready.");
   if (group.participants.filter((row) => !row.removed).length >= 32) throw new Error("A group can have at most 32 participants.");
   const name = safeHeaderPart(profile.name, 60);
@@ -473,7 +496,7 @@ async function addGroupParticipant(group, request) {
   if (!adapter) throw new Error("The selected provider is unavailable.");
   const hadParticipantFile = await readFile(participantsFile(group.mainSessionId)).then(() => true).catch(() => false);
   const id = randomUUID();
-  const participant = { id, profileId: profile.id, name, roleTitle: profile.roleTitle, instructions: profile.instructions, summary: profile.summary, provider: profile.provider, model: profile.model, effort: profile.effort, permissionMode: profile.permissionMode, sessionId: "", mainSessionId: group.mainSessionId, mainProvider: group.mainSession.providerId, cwd: group.mainSession.open.cwd };
+  const participant = { id, profileId: profile.id, name, roleTitle: profile.roleTitle, instructions: profile.instructions, summary: profile.summary, provider: profile.provider, model: profile.model, effort: profile.effort, permissionMode: profile.permissionMode, sessionId: "", mainSessionId: group.mainSessionId, mainProvider: group.mainSession.providerId, cwd: participantCwd };
   group.participants.push(participant);
   group.enabled = true;
   await saveParticipants(group);
@@ -484,11 +507,15 @@ async function addGroupParticipant(group, request) {
     live.group = group; live.groupParticipant = participant; group.live.set(id, live);
     const roster = group.participants.filter((item) => !item.removed).map((item) => `${item.name} (${item.roleTitle})`).join(", ");
     const history = request.historyText || "";
-    const firstTurn = `You are ${name}, a joined agent with role ${profile.roleTitle}. ${profile.summary}\nCurrent participants: Master (main), ${roster}.\nVisible timeline so far:\n${boundedString(history, 64 * 1024).value || "No earlier visible messages."}`;
+    const folderNote = ownFolder
+      ? `\nYour working folder is ${participantCwd}; it is a different project from the main chat's folder (${mainCwd}). Do your work in your own project; read the main chat's project when the request needs it.`
+      : "";
+    const firstTurn = `You are ${name}, a joined agent with role ${profile.roleTitle}. ${profile.summary}${folderNote}\nCurrent participants: Master (main), ${roster}.\nVisible timeline so far:\n${boundedString(history, 64 * 1024).value || "No earlier visible messages."}`;
     await adapter.dispatchSession(live, { type: "send", id: randomUUID(), text: firstTurn });
     const reminder = hadParticipantFile ? "" : GROUP_CORE("Master", "main");
-    const notice = `${AUTHOR_HEADER(name, profile.roleTitle)}\nAgent ${name} (${profile.roleTitle}) joined\n\n${escapeBodyHeaders(profile.summary)}${reminder ? `\n\n${reminder}` : ""}`;
-    await publishGroupMessage(group, notice, { name, roleTitle: profile.roleTitle, profileId: profile.id, provider: providerId, model: participant.model, effort: participant.effort, summary: profile.summary, reminder, action: "joined", kind: "notice" });
+    const worksIn = ownFolder ? `\n\nWorks in: ${participantCwd}` : "";
+    const notice = `${AUTHOR_HEADER(name, profile.roleTitle)}\nAgent ${name} (${profile.roleTitle}) joined\n\n${escapeBodyHeaders(profile.summary)}${worksIn}${reminder ? `\n\n${reminder}` : ""}`;
+    await publishGroupMessage(group, notice, { name, roleTitle: profile.roleTitle, profileId: profile.id, provider: providerId, model: participant.model, effort: participant.effort, summary: profile.summary, ...(ownFolder ? { cwd: participantCwd } : {}), reminder, action: "joined", kind: "notice" });
     await saveParticipants(group);
     return participant;
   } catch (error) {
@@ -706,7 +733,7 @@ async function sendGroupIndex(channel, request) {
     let participants;
     try { participants = await readParticipants(decodeURIComponent(match[1])); } catch { continue; }
     if (!participants.length) continue;
-    groupsIndex.push({ mainSessionId: participants[0].mainSessionId, provider: participants[0].mainProvider || "", participants: participants.map(({ id, profileId, name, roleTitle, provider, model, effort, sessionId, removed }) => ({ id, profileId, name, roleTitle, provider, model: model || "", effort: effort || "", sessionId, removed: Boolean(removed) })) });
+    groupsIndex.push({ mainSessionId: participants[0].mainSessionId, provider: participants[0].mainProvider || "", participants: participants.map(({ id, profileId, name, roleTitle, provider, model, effort, sessionId, removed, cwd }) => ({ id, profileId, name, roleTitle, provider, model: model || "", effort: effort || "", sessionId, removed: Boolean(removed), cwd: cwd || "" })) });
   }
   const start = Number.isSafeInteger(request.offset) && request.offset >= 0 ? request.offset : 0;
   let page = [], bytes = 0, offset = start;

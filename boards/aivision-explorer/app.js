@@ -226,6 +226,13 @@
         return rows;
     }
 
+    /** The host's display name, from the root descriptor's kind: "VsCode" in the Persephone Boards
+     * VS Code extension, "Persephone" in Persephone. Labels say which model is being explored. */
+    function hostName() {
+        const root = state.descriptors.get(state.rootPath);
+        return root && root.kind === "VsCode" ? "VS Code" : "Persephone";
+    }
+
     function renderTree() {
         refs.tree.replaceChildren();
         const rootDescriptor = state.descriptors.get(state.rootPath);
@@ -276,10 +283,10 @@
         rootButton.title = text(rootDescriptor.summary);
         rootButton.append(node("span", "tree-caret", rootExpanded ? "▾" : "›"));
         rootButton.append(node("span", "tree-kind", "◆"));
-        rootButton.append(node("span", "tree-label", t("aiExplorer.path.root")));
+        rootButton.append(node("span", "tree-label", t("aiExplorer.path.root", { host: hostName() })));
         refs.tree.append(rootButton);
         renderedPaths.add(state.rootPath);
-        state.treeRows.set(state.rootPath, { path: state.rootPath, label: t("aiExplorer.path.root"), expandable: true, source: t("aiExplorer.path.rootShort"), parentPath: "" });
+        state.treeRows.set(state.rootPath, { path: state.rootPath, label: t("aiExplorer.path.root", { host: hostName() }), expandable: true, source: t("aiExplorer.path.rootShort"), parentPath: "" });
         if (state.expanded.has(state.rootPath)) {
             descriptorRows(rootDescriptor, state.rootPath).forEach((row) => addRow(row, 1));
         }
@@ -406,7 +413,7 @@
 
     function renderResultForSelection() {
         if (!state.selectedPath) {
-            showPending(t("aiExplorer.root.noLeaf"));
+            showPending(t("aiExplorer.root.noLeaf", { host: hostName() }));
             return;
         }
         if (state.values.has(state.selectedPath)) {
@@ -501,7 +508,7 @@
         const descriptor = state.selectedDescriptor;
         // The toolbar carries the selected path; a long one ellipsises and keeps the full
         // value in its tooltip.
-        const shown = state.selectedPath || `"" · ${t("aiExplorer.path.root")}`;
+        const shown = state.selectedPath || `"" · ${t("aiExplorer.path.root", { host: hostName() })}`;
         refs.selectedPath.textContent = shown;
         refs.selectedPath.title = shown;
         refs.selectedKind.textContent = state.selectedMember
@@ -709,7 +716,7 @@
             return;
         }
 
-        setOperation(t("aiExplorer.operation.loading", { path: path || t("aiExplorer.path.root") }));
+        setOperation(t("aiExplorer.operation.loading", { path: path || t("aiExplorer.path.root", { host: hostName() }) }));
         try {
             state.selectedDescriptor = await loadDescriptor(path);
             renderDescriptor();

@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "详细信息视图",
     "aiExplorer.details.aria": "所选节点的详细信息",
     "aiExplorer.collapse": "全部折叠",
-    "aiExplorer.path.root": "Persephone 根节点",
+    "aiExplorer.path.root": "{host} 根节点",
     "aiExplorer.ready": "就绪",
     "aiExplorer.refresh": "刷新",
     "aiExplorer.tab.agent": "智能体",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "可写",
     "aiExplorer.member.restricted": "受限",
     "aiExplorer.member.caution": "注意：{caution}",
-    "aiExplorer.root.noLeaf": "Persephone 根节点没有叶值；请使用下面的树和成员控件。",
+    "aiExplorer.root.noLeaf": "{host} 根节点没有叶值；请使用下面的树和成员控件。",
     "manifest.name": "AiVision 浏览器",
     "manifest.description": "浏览 Persephone 实时 AiVision 模型：探索对象树、检查成员、查看帮助并搜索描述符。"
   }

@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Išsamūs rodiniai",
     "aiExplorer.details.aria": "Pasirinkto mazgo išsami informacija",
     "aiExplorer.collapse": "Sutraukti viską",
-    "aiExplorer.path.root": "Persephone šakninis objektas",
+    "aiExplorer.path.root": "{host} šakninis objektas",
     "aiExplorer.ready": "Parengta",
     "aiExplorer.refresh": "Atnaujinti",
     "aiExplorer.tab.agent": "Agentas",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "rašomas",
     "aiExplorer.member.restricted": "apribotas",
     "aiExplorer.member.caution": "Dėmesio: {caution}",
-    "aiExplorer.root.noLeaf": "Persephone šakninis objektas neturi galinės reikšmės. Naudokite medį ir toliau pateiktus elementų valdiklius.",
+    "aiExplorer.root.noLeaf": "{host} šakninis objektas neturi galinės reikšmės. Naudokite medį ir toliau pateiktus elementų valdiklius.",
     "manifest.name": "AiVision naršyklė",
     "manifest.description": "Tyrinėkite veikiantį Persephone AiVision modelį naudodami deskriptoriams saugų medžio naršymą, žinyną, įvykius ir aiškiai pasirenkamus veiksmus su elementais."
   }

@@ -15,7 +15,9 @@ Agent-facing reference: `guides/agent.md`.
 ## Rules that matter
 
 - **Persisted state** is one restorable `persephone.state` key, `game`: `{ moves: SAN[], agentColor,
-  resigned, chat, flipped }`. The Chess object is rebuilt by replaying `moves`.
+  resigned, chat, flipped }`. The Chess object is rebuilt by replaying `moves`. Where
+  `persephone.state` is absent (the Persephone Boards VS Code extension), the same object is saved
+  as JSON in `persephone.pageState` under the key `game` (per page, survives reloads and restarts).
 - **Agent wake-up:** every user action the agent must answer calls `remote.notify(...)` (≤512
   chars, 5/min) and wakes pending `waitForTurn()` promises. `waitForTurn` declares
   `timeoutMs: 115000`; it needs Persephone 5.0.8, whose MCP bridge no longer cuts `.app` calls at

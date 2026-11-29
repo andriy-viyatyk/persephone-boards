@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Detail views",
     "aiExplorer.details.aria": "Selected node details",
     "aiExplorer.collapse": "Collapse all",
-    "aiExplorer.path.root": "Persephone root",
+    "aiExplorer.path.root": "{host} root",
     "aiExplorer.ready": "Ready",
     "aiExplorer.refresh": "Refresh",
     "aiExplorer.tab.agent": "Agent",
@@ -96,6 +96,6 @@
     "aiExplorer.member.writable": "writable",
     "aiExplorer.member.restricted": "restricted",
     "aiExplorer.member.caution": "Caution: {caution}",
-    "aiExplorer.root.noLeaf": "The Persephone root has no leaf value; use the tree and the member controls below."
+    "aiExplorer.root.noLeaf": "The {host} root has no leaf value; use the tree and the member controls below."
   }
 }

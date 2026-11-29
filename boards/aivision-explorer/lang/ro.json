@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Vizualizări detaliate",
     "aiExplorer.details.aria": "Detaliile nodului selectat",
     "aiExplorer.collapse": "Restrângerea tuturor",
-    "aiExplorer.path.root": "Rădăcina Persephone",
+    "aiExplorer.path.root": "Rădăcina {host}",
     "aiExplorer.ready": "Gata",
     "aiExplorer.refresh": "Reîmprospătare",
     "aiExplorer.tab.agent": "Agent",
@@ -97,7 +97,7 @@
     "aiExplorer.member.writable": "inscriptibil",
     "aiExplorer.member.restricted": "restricționat",
     "aiExplorer.member.caution": "Atenție: {caution}",
-    "aiExplorer.root.noLeaf": "Rădăcina Persephone nu are o valoare terminală; folosiți arborele și comenzile pentru membri de mai jos.",
+    "aiExplorer.root.noLeaf": "Rădăcina {host} nu are o valoare terminală; folosiți arborele și comenzile pentru membri de mai jos.",
     "manifest.name": "Explorator AiVision",
     "manifest.description": "Explorați modelul AiVision live din Persephone cu navigare în arbore sigură pentru descriptori, ajutor, evenimente și operațiuni explicite asupra membrilor."
   }

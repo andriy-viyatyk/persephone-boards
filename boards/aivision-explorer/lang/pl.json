@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Widoki szczegółów",
     "aiExplorer.details.aria": "Szczegóły wybranego węzła",
     "aiExplorer.collapse": "Zwiń wszystko",
-    "aiExplorer.path.root": "Główny element Persephone",
+    "aiExplorer.path.root": "Główny element {host}",
     "aiExplorer.ready": "Gotowe",
     "aiExplorer.refresh": "Odśwież",
     "aiExplorer.tab.agent": "Agent",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "z możliwością zapisu",
     "aiExplorer.member.restricted": "ograniczony",
     "aiExplorer.member.caution": "Uwaga: {caution}",
-    "aiExplorer.root.noLeaf": "Główny element Persephone nie ma wartości liścia; użyj drzewa i ustawień elementu poniżej.",
+    "aiExplorer.root.noLeaf": "Główny element {host} nie ma wartości liścia; użyj drzewa i ustawień elementu poniżej.",
     "manifest.name": "Eksplorator AiVision",
     "manifest.description": "Przeglądaj działający model AiVision w Persephone."
   }

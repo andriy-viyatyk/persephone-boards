@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Detalizētie skati",
     "aiExplorer.details.aria": "Atlasītā mezgla informācija",
     "aiExplorer.collapse": "Sakļaut visu",
-    "aiExplorer.path.root": "Persephone sakne",
+    "aiExplorer.path.root": "{host} sakne",
     "aiExplorer.ready": "Gatavs",
     "aiExplorer.refresh": "Atsvaidzināt",
     "aiExplorer.tab.agent": "Aģents",
@@ -97,7 +97,7 @@
     "aiExplorer.member.writable": "rakstāms",
     "aiExplorer.member.restricted": "ierobežots",
     "aiExplorer.member.caution": "Uzmanību: {caution}",
-    "aiExplorer.root.noLeaf": "Persephone saknei nav gala vērtības; izmantojiet koku un tālāk norādītās dalībnieku vadīklas.",
+    "aiExplorer.root.noLeaf": "{host} saknei nav gala vērtības; izmantojiet koku un tālāk norādītās dalībnieku vadīklas.",
     "manifest.name": "AiVision pārlūks",
     "manifest.description": "Persephone darbības AiVision modeļa pārlūkošana: navigācija kokā, palīdzība, notikumi un tieša darbību izpilde ar modeļa elementiem."
   }

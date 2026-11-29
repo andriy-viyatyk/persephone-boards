@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "詳細ビュー",
     "aiExplorer.details.aria": "選択したノードの詳細",
     "aiExplorer.collapse": "すべて折りたたむ",
-    "aiExplorer.path.root": "Persephoneルート",
+    "aiExplorer.path.root": "{host}ルート",
     "aiExplorer.ready": "準備完了",
     "aiExplorer.refresh": "更新",
     "aiExplorer.tab.agent": "エージェント",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "書き込み可能",
     "aiExplorer.member.restricted": "制限付き",
     "aiExplorer.member.caution": "注意: {caution}",
-    "aiExplorer.root.noLeaf": "Persephoneルートにリーフ値はありません。ツリーと下のメンバー操作を使用してください。",
+    "aiExplorer.root.noLeaf": "{host}ルートにリーフ値はありません。ツリーと下のメンバー操作を使用してください。",
     "manifest.name": "AiVision Explorer",
     "manifest.description": "ツリー表示、ヘルプ、イベント、明示的なメンバー操作を使って、PersephoneのライブAiVisionモデルを探索します。"
   }

@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Падрабязныя прагляды",
     "aiExplorer.details.aria": "Звесткі пра выбраны вузел",
     "aiExplorer.collapse": "Згарніце ўсё",
-    "aiExplorer.path.root": "Корань Persephone",
+    "aiExplorer.path.root": "Корань {host}",
     "aiExplorer.ready": "Гатова",
     "aiExplorer.refresh": "Абнавіце",
     "aiExplorer.tab.agent": "Агент",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "даступны для запісу",
     "aiExplorer.member.restricted": "абмежаваны",
     "aiExplorer.member.caution": "Увага: {caution}",
-    "aiExplorer.root.noLeaf": "У кораня Persephone няма канчатковага значэння; выкарыстоўвайце дрэва і элементы кіравання ніжэй.",
+    "aiExplorer.root.noLeaf": "У кораня {host} няма канчатковага значэння; выкарыстоўвайце дрэва і элементы кіравання ніжэй.",
     "manifest.name": "Аглядальнік AiVision",
     "manifest.description": "Даследуйце актуальную мадэль AiVision у Persephone: прагляд дрэва паводле бяспечных апісанняў, даведка, падзеі і яўныя дзеянні з элементамі."
   }

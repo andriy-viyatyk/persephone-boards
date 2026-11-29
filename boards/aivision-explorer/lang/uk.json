@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Подання подробиць",
     "aiExplorer.details.aria": "Подробиці вибраного вузла",
     "aiExplorer.collapse": "Згорнути все",
-    "aiExplorer.path.root": "Кореневий об’єкт Persephone",
+    "aiExplorer.path.root": "Кореневий об’єкт {host}",
     "aiExplorer.ready": "Готово",
     "aiExplorer.refresh": "Оновити",
     "aiExplorer.tab.agent": "Агент",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "доступний для запису",
     "aiExplorer.member.restricted": "обмежений",
     "aiExplorer.member.caution": "Увага: {caution}",
-    "aiExplorer.root.noLeaf": "Кореневий об’єкт Persephone не має кінцевого значення; скористайтеся деревом і елементами керування нижче.",
+    "aiExplorer.root.noLeaf": "Кореневий об’єкт {host} не має кінцевого значення; скористайтеся деревом і елементами керування нижче.",
     "manifest.name": "Огляд AiVision",
     "manifest.description": "Перегляд активної моделі AiVision у Persephone: навігація деревом, довідка, події та явне виконання дій з елементами."
   }

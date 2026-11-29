@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Detailansichten",
     "aiExplorer.details.aria": "Details zum ausgewählten Knoten",
     "aiExplorer.collapse": "Alle reduzieren",
-    "aiExplorer.path.root": "Persephone-Stamm",
+    "aiExplorer.path.root": "{host}-Stamm",
     "aiExplorer.ready": "Bereit",
     "aiExplorer.refresh": "Aktualisieren",
     "aiExplorer.tab.agent": "Agent",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "beschreibbar",
     "aiExplorer.member.restricted": "eingeschränkt",
     "aiExplorer.member.caution": "Vorsicht: {caution}",
-    "aiExplorer.root.noLeaf": "Der Persephone-Stamm hat keinen Blattwert. Verwenden Sie den Baum und die Steuerelemente für Elemente unten.",
+    "aiExplorer.root.noLeaf": "Der {host}-Stamm hat keinen Blattwert. Verwenden Sie den Baum und die Steuerelemente für Elemente unten.",
     "manifest.name": "AiVision Explorer",
     "manifest.description": "Erkunden Sie Persephones Live-AiVision-Modell mit deskriptorsicherer Baumnavigation, Hilfe, Ereignissen und expliziten Elementaktionen."
   }

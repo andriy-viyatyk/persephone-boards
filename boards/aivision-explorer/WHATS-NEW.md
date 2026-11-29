@@ -1,3 +1,7 @@
+## 1.1.2
+
+- The root label names the host being explored: "VS Code root" in the Persephone Boards VS Code extension, "Persephone root" in Persephone.
+
 ## 1.1.1
 
 - Corrected manifest version and editor model guidance.

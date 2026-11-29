@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Üksikasjavaated",
     "aiExplorer.details.aria": "Valitud sõlme üksikasjad",
     "aiExplorer.collapse": "Ahenda kõik",
-    "aiExplorer.path.root": "Persephone juur",
+    "aiExplorer.path.root": "{host} juur",
     "aiExplorer.ready": "Valmis",
     "aiExplorer.refresh": "Värskenda",
     "aiExplorer.tab.agent": "Agent",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "muudetav",
     "aiExplorer.member.restricted": "piiratud",
     "aiExplorer.member.caution": "Ettevaatust: {caution}",
-    "aiExplorer.root.noLeaf": "Persephone juurel pole lõppväärtust; kasutage allolevat puud ja liikmete juhtelemente.",
+    "aiExplorer.root.noLeaf": "{host} juurel pole lõppväärtust; kasutage allolevat puud ja liikmete juhtelemente.",
     "manifest.name": "AiVision Explorer",
     "manifest.description": "Uurige Persephone reaalajas AiVisioni mudelit kirjelduste abil navigeeritava puu, spikri, sündmuste ja liikmete selgesõnaliste toimingutega."
   }

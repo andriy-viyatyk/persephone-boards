@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Podrobné zobrazenia",
     "aiExplorer.details.aria": "Podrobnosti vybraného uzla",
     "aiExplorer.collapse": "Zbaliť všetko",
-    "aiExplorer.path.root": "Koreň Persephone",
+    "aiExplorer.path.root": "Koreň {host}",
     "aiExplorer.ready": "Pripravené",
     "aiExplorer.refresh": "Obnoviť",
     "aiExplorer.tab.agent": "Agent",
@@ -98,7 +98,7 @@
     "aiExplorer.member.writable": "zapisovateľný",
     "aiExplorer.member.restricted": "obmedzený",
     "aiExplorer.member.caution": "Upozornenie: {caution}",
-    "aiExplorer.root.noLeaf": "Koreň Persephone nemá koncovú hodnotu. Použite strom a ovládacie prvky členov nižšie.",
+    "aiExplorer.root.noLeaf": "Koreň {host} nemá koncovú hodnotu. Použite strom a ovládacie prvky členov nižšie.",
     "manifest.name": "AiVision Explorer",
     "manifest.description": "Preskúmajte živý model AiVision v Persephone: prechádzajte stromom deskriptorov, pomocníkom a udalosťami a vykonávajte operácie s členmi podľa vlastného výberu."
   }

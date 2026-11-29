@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "Részletnézetek",
     "aiExplorer.details.aria": "A kijelölt csomópont részletei",
     "aiExplorer.collapse": "Összes összecsukása",
-    "aiExplorer.path.root": "Persephone gyökér",
+    "aiExplorer.path.root": "{host} gyökér",
     "aiExplorer.ready": "Kész",
     "aiExplorer.refresh": "Frissítés",
     "aiExplorer.tab.agent": "Ügynök",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "írható",
     "aiExplorer.member.restricted": "korlátozott",
     "aiExplorer.member.caution": "Figyelem: {caution}",
-    "aiExplorer.root.noLeaf": "A Persephone gyökerének nincs levélértéke; használd a fát és az alábbi tagvezérlőket."
+    "aiExplorer.root.noLeaf": "A {host} gyökerének nincs levélértéke; használd a fát és az alábbi tagvezérlőket."
     ,"manifest.name": "AiVision Explorer",
     "manifest.description": "Fedezd fel a Persephone élő AiVision-modelljét leíróbiztos fanézettel, súgóval, eseményekkel és kifejezett tagműveletekkel."
   }

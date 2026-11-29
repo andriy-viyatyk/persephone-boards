@@ -9,7 +9,7 @@
     "aiExplorer.tabs.aria": "세부 정보 보기",
     "aiExplorer.details.aria": "선택한 노드 세부 정보",
     "aiExplorer.collapse": "모두 접기",
-    "aiExplorer.path.root": "Persephone 루트",
+    "aiExplorer.path.root": "{host} 루트",
     "aiExplorer.ready": "준비됨",
     "aiExplorer.refresh": "새로 고침",
     "aiExplorer.tab.agent": "에이전트",
@@ -93,7 +93,7 @@
     "aiExplorer.member.writable": "쓰기 가능",
     "aiExplorer.member.restricted": "제한됨",
     "aiExplorer.member.caution": "주의: {caution}",
-    "aiExplorer.root.noLeaf": "Persephone 루트에 리프 값이 없습니다. 아래 트리와 구성원 컨트롤을 사용하세요.",
+    "aiExplorer.root.noLeaf": "{host} 루트에 리프 값이 없습니다. 아래 트리와 구성원 컨트롤을 사용하세요.",
     "manifest.name": "AiVision 탐색기",
     "manifest.description": "Persephone의 실시간 AiVision 모델을 탐색합니다. 안전한 트리 탐색과 도움말, 이벤트 확인 및 명시적인 구성원 작업을 지원합니다."
   }

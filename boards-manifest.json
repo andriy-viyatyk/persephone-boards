@@ -92,16 +92,16 @@
     },
     {
       "id": "aivision-explorer",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "name": "AiVision Explorer",
-      "description": "Explore Persephone's live AiVision model with descriptor-safe tree browsing, help, events, and explicit member operations.",
+      "description": "Explore the live AiVision model of Persephone or VS Code (Persephone Boards extension) with descriptor-safe tree browsing, help, events, and explicit member operations.",
       "standalone": true,
       "minAppVersion": "5.0.10",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/aivision-explorer-v1.1.1/aivision-explorer.zip",
-        "size": 66271,
-        "sha256": "b12cb36fb0496f5ee5d6db48a74ea2d3fed6dcf0a07186e61ba1610c17bdc9b7"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/aivision-explorer-v1.1.2/aivision-explorer.zip",
+        "size": 66578,
+        "sha256": "f216d241a041ea4cd4ee2037c9e1a55ed19da247fc32ae1f7d51ccf7949984a7"
       },
       "localized": {
         "be": {
@@ -205,7 +205,7 @@
     },
     {
       "id": "cert-viewer",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "name": "Certificate Viewer",
       "description": "Offline, read-only inspection of X.509 certificates, requests, and certificate bundles.",
       "fileMasks": [
@@ -224,9 +224,9 @@
       "minAppVersion": "5.0.18",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/cert-viewer-v1.1.1/cert-viewer.zip",
-        "size": 205151,
-        "sha256": "fab3b8aa70337c79e840caf466519a09bd9c31f471efe4e68fd4e0822f9cb1c4"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/cert-viewer-v1.1.2/cert-viewer.zip",
+        "size": 205352,
+        "sha256": "a88e6cc7a23820cc15e4493d7b010ba68934f84a73070b9400cbfb05c06bc4b9"
       },
       "localized": {
         "be": {
@@ -301,16 +301,16 @@
     },
     {
       "id": "chess",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "name": "Agent Chess",
       "description": "Play chess against your own AI agent. You move with the mouse; the agent connected to Persephone (Claude Code, Codex, …) reads the position and moves through the board's model, talks to you in the side chat and draws arrows to explain its ideas. Illegal moves are rejected.",
       "standalone": true,
       "minAppVersion": "5.0.10",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/chess-v1.2.1/chess.zip",
-        "size": 81962,
-        "sha256": "45c213d90b26eb7b0a7dc419501438a46adff0368c6368d19c869e1107886164"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/chess-v1.2.2/chess.zip",
+        "size": 82404,
+        "sha256": "bc0e6e82fe4566648c7431dd539ce7e80bac9fdd8a654ef692ac0d3afc47befe"
       },
       "localized": {
         "be": {
@@ -385,16 +385,16 @@
     },
     {
       "id": "claude-agent",
-      "version": "1.5.1",
+      "version": "1.6.0",
       "name": "Agent Chat",
       "description": "A resumable agent session provider and chat board for the installed Claude and Codex CLIs.",
       "standalone": true,
       "minAppVersion": "5.0.18",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.5.1/claude-agent.zip",
-        "size": 326607,
-        "sha256": "7b67d8ea5b56674cda25711d7af49d5d5f6ef418ca80669cd24c841b0e86be9d"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.6.0/claude-agent.zip",
+        "size": 331059,
+        "sha256": "3f1ff560f601fb0b8b9b24baf7aea8369edbae3adb286200407d4e13ddb2042a"
       },
       "localized": {
         "be": {
@@ -670,7 +670,7 @@
     },
     {
       "id": "force-graph",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "name": "Force Graph",
       "description": "Force-directed graph viewer and editor for .fg.json files - a content-host board with a canvas renderer, a live d3-force simulation, six node shapes, five levels, group containers and BFS visibility for large graphs.",
       "fileMasks": [
@@ -682,9 +682,9 @@
       "minAppVersion": "5.0.10",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/force-graph-v1.1.2/force-graph.zip",
-        "size": 254258,
-        "sha256": "f7802809c3f0bdb89f43e68fd91948ee7a0f2ebbdce9343290124788b5d07bbd"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/force-graph-v1.1.3/force-graph.zip",
+        "size": 254349,
+        "sha256": "dc646c2d1db291d0a9142640cca0123bd26b5e2f69da78c0601e6adce09887cd"
       },
       "localized": {
         "be": {

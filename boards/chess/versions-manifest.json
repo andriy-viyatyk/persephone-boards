@@ -3,6 +3,16 @@
   "id": "chess",
   "versions": [
     {
+      "version": "1.2.2",
+      "date": "2026-11-29",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/chess-v1.2.2/chess.zip",
+        "size": 82404,
+        "sha256": "bc0e6e82fe4566648c7431dd539ce7e80bac9fdd8a654ef692ac0d3afc47befe"
+      },
+      "minAppVersion": "5.0.10"
+    },
+    {
       "version": "1.2.1",
       "date": "2026-11-19",
       "archive": {

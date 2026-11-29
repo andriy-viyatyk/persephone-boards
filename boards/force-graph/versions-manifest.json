@@ -3,6 +3,16 @@
   "id": "force-graph",
   "versions": [
     {
+      "version": "1.1.3",
+      "date": "2026-11-29",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/force-graph-v1.1.3/force-graph.zip",
+        "size": 254349,
+        "sha256": "dc646c2d1db291d0a9142640cca0123bd26b5e2f69da78c0601e6adce09887cd"
+      },
+      "minAppVersion": "5.0.10"
+    },
+    {
       "version": "1.1.2",
       "date": "2026-11-19",
       "archive": {

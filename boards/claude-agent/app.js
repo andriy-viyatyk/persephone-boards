@@ -19,6 +19,8 @@ const VOICE_LEVEL_CHECK_MS = 150;
 const VOICE_THRESHOLD_FACTOR = 0.2;
 const VOICE_THRESHOLD_FLOOR = 0.005;
 const VOICE_LEVEL_RETENTION_MS = 60000;
+// Keep attachment limits aligned with scripts/agent-session-protocol.mjs. Source guards cap decode memory.
+const IMAGE_DRAFT_LIMITS = Object.freeze({ count: 5, decodedBytes: 700 * 1024, longSide: 1568, sourceBytes: 20 * 1024 * 1024, sourcePixels: 40_000_000, jpegQualities: [0.88, 0.78, 0.68, 0.58] });
 const sessionsByKey = new Map();
 // Sessions deleted on this page, in flight or done (viewKey). A list refresh must never bring one back: a listing
 // read while a delete was still removing files can arrive after that delete finished. A failed delete leaves the set.
@@ -45,10 +47,10 @@ function createView(item = {}) {
   const provider = item.provider || current?.provider || state.defaultProvider || "";
   const view = {
     id: item.id || "", provider, description: state.descriptions.get(provider) || null, cwd: item.cwd || "", title: cleanSessionTitle(item.title), messages: element("div", "messages hidden"),
-    channel: null, follow: null, live: false, busy: false, pendingPrompt: "", liveWaiters: [], controls: new Map(), approvals: new Map(),
+    channel: null, follow: null, live: false, busy: false, pendingPrompt: null, liveWaiters: [], controls: new Map(), approvals: new Map(),
     transcriptEntries: [], historyLoaded: !item.id, historyTask: null, promptTask: null, turnOutcome: null, replyAfterTool: false, turnReply: "", turnStartedAt: "", turnEndedAt: "", turnError: "", stream: null, lastText: "", thinkingNode: null, tools: new Map(), commandTurn: false, historyToken: 0, steers: new Map(),
     footer: null, usage: null, sessionCost: 0, statusText: "", statusBusy: false, error: "",
-    draft: "", unread: false, stick: true, scrollTop: 0,
+    draft: "", imageDraft: [], imageJobs: 0, imageTask: Promise.resolve(), imageGeneration: 0, historyImages: new Map(), renderedUserMessages: new Map(), outboundImages: new Map(), unread: false, stick: true, scrollTop: 0,
     agents: [], agentsChannel: null, selectedAgentId: "", agentViews: new Map(), groupMain: false, groupMode: false, groupLoading: false, groupProfiles: [], groupParticipants: [], groupMessages: [], readOnlyParticipant: item.participant || null,
     model: item.model || "", effort: item.effort || "", defaults: null,
   };
@@ -65,6 +67,26 @@ function setViewStatus(view, text = "", busy = false) {
 function setViewError(view, message) {
   view.error = message;
   if (view === current) showError(message);
+}
+function restorePendingPrompt(view) {
+  const pending = view?.pendingPrompt;
+  if (!pending) return;
+  view.pendingPrompt = null;
+  view.imageDraft = [...(pending.attachments || []), ...view.imageDraft];
+  if (view === current) { const existing = promptText(); if (pending.text) setPrompt(existing ? `${pending.text}\n\n${existing}` : pending.text); renderAttachmentPreview(); }
+  else view.draft = view.draft ? `${pending.text}\n\n${view.draft}` : (pending.text || "");
+}
+function restoreOutboundImages(view, id) {
+  const pending = view?.outboundImages.get(id);
+  if (!pending) return;
+  view.outboundImages.delete(id);
+  view.steers.delete(id);
+  pending.node?.remove(); view.renderedUserMessages.delete(id);
+  const index = view.transcriptEntries.indexOf(pending.entry);
+  if (index >= 0) view.transcriptEntries.splice(index, 1);
+  view.imageDraft = [...pending.attachments, ...view.imageDraft];
+  if (view === current) { const existing = promptText(); if (pending.text) setPrompt(existing ? `${pending.text}\n\n${existing}` : pending.text); renderAttachmentPreview(); }
+  else view.draft = view.draft ? `${pending.text}\n\n${view.draft}` : pending.text;
 }
 
 // ── Transcript rendering ────────────────────────────────────────────────────
@@ -106,6 +128,45 @@ function addUserMessage(view, text, forceScroll = true) {
   const node = element("div", "msg user", text);
   messageSources.set(node, text);
   return appendMessage(view, node, forceScroll);
+}
+function imagePayload(images) { return images.map(({ id, dataUrl, ...image }) => ({ type: "image", mediaType: image.mediaType, data: image.data })); }
+function addMessageImages(node, images = [], expectedCount = 0) {
+  if (!images.length && !expectedCount) return;
+  const strip = element("div", "msg-images");
+  const count = Math.max(expectedCount, images.length);
+  for (let index = 0; index < count; index++) {
+    const image = images[index];
+    if (!image) strip.append(element("span", "image-placeholder", t("images.unavailable")));
+    else { const img = document.createElement("img"); img.src = image.dataUrl || ("data:" + image.mediaType + ";base64," + image.data); img.alt = t("images.placeholder"); strip.append(img); }
+  }
+  node.append(strip);
+}
+function receiveHistoryImage(view, event) {
+  if (typeof event.entryId !== "string" || !Number.isSafeInteger(event.imageIndex) || event.imageIndex < 0 || !["image/png", "image/jpeg", "image/gif", "image/webp"].includes(event.mediaType) || typeof event.data !== "string" || event.data.length > Math.ceil(700 * 1024 * 4 / 3) + 8 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(event.data)) return;
+  const bubble = view.renderedUserMessages.get(event.entryId);
+  const images = view.historyImages.get(event.entryId) || bubble?.images || [];
+  images[event.imageIndex] = { mediaType: event.mediaType, data: event.data };
+  view.historyImages.set(event.entryId, images);
+  if (bubble) { bubble.images = images; bubble.node.querySelector(".msg-images")?.remove(); addMessageImages(bubble.node, images, bubble.expectedCount); view.historyImages.delete(event.entryId); }
+}
+function addUserMessageWithImages(view, text, images = [], { id = "", expectedCount = images.length, forceScroll = true } = {}) {
+  const node = addUserMessage(view, text, forceScroll); addMessageImages(node, images, expectedCount);
+  if (id) view.renderedUserMessages.set(id, { node, images, expectedCount });
+  return node;
+}
+function renderAttachmentPreview() {
+  const strip = $("#attachment-preview"), warning = $("#group-image-warning");
+  strip.replaceChildren();
+  const images = current?.imageDraft?.length ? current.imageDraft : current?.pendingPrompt?.attachments || [];
+  strip.classList.toggle("hidden", !images.length);
+  warning.classList.toggle("hidden", !images.length || !current?.groupMode);
+  for (const image of images) {
+    const card = element("div", "attachment-card");
+    const preview = document.createElement("img"); preview.src = image.dataUrl; preview.alt = t("images.placeholder");
+    const remove = element("button", "", "×"); remove.type = "button"; remove.title = t("images.remove"); remove.setAttribute("aria-label", t("images.remove"));
+    remove.addEventListener("click", () => { const view = current; if (!view) return; view.imageDraft = view.imageDraft.filter((entry) => entry.id !== image.id); renderAttachmentPreview(); updateControls(); });
+    card.append(preview, remove); strip.append(card);
+  }
 }
 function addAgentMessage(view, text) {
   const node = element("div", "msg agent markdown-body");
@@ -167,6 +228,7 @@ function addGroupMessage(view, text, author, options = {}) {
     const body = element("div", "group-message-body", displayText);
     node.append(body);
     messageSources.set(node, text);
+    addMessageImages(node, options.images || [], options.imageCount ?? options.images?.length ?? 0);
   } else {
     const body = element("div", "markdown-body");
     renderMarkdown(body, text);
@@ -369,7 +431,7 @@ async function copyMessage(message, button) {
   setTimeout(() => { button.innerHTML = ICONS.copy; }, 1200);
 }
 // The page title is the message's first line without Markdown markers.
-const messageTitle = (text) => (text.split("\n").map((line) => line.replace(/^[#>*\-\s`]+|[*_`]+/g, "").trim()).find(Boolean) || t("message.untitled")).slice(0, 60);
+const messageTitle = (text, imageCount = 0) => (text.split("\n").map((line) => line.replace(/^[#>*\-\s`]+|[*_`]+/g, "").trim()).find(Boolean) || (imageCount ? t("images.imageOnlyTitle") : t("message.untitled"))).slice(0, 60);
 messageActions.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   const message = messageActions.parentNode;
@@ -1312,7 +1374,10 @@ async function readSessionMessages(id, options = {}) {
   if (!view) throw new Error(`Could not read session '${id}'.`);
   const entries = view.transcriptEntries.slice(-limit).map((entry) => {
     const short = (value, max) => String(value ?? "").slice(0, max);
-    const result = { role: entry.role, text: short(entry.role === "user" ? stripAgentChatInstructions(entry.text) : entry.text, 4000) };
+    const displayText = entry.role === "user" ? stripAgentChatInstructions(entry.text) : entry.text;
+    const imageText = entry.attachments?.length ? t(entry.attachments.length === 1 ? "images.placeholder" : "images.placeholders", { count: entry.attachments.length }) : "";
+    const text = imageText ? displayText ? `${displayText}\n${imageText}` : imageText : displayText;
+    const result = { role: entry.role, text: short(text, 4000) };
     if (entry.role === "user") { const { instructions } = splitAgentChatInstructions(entry.text); if (instructions) result.instructions = instructions; }
     if (entry.role === "tool") { result.name = short(entry.name, 120); result.args = short(typeof entry.input === "string" ? entry.input : JSON.stringify(entry.input ?? {}), 500); }
     for (const key of ["timestamp", "startedAt", "endedAt"]) if (entry[key]) result[key] = entry[key];
@@ -1706,14 +1771,20 @@ persephone.toolbar.onAction(({ id, value }) => {
 function updateControls() {
   $("#intro").classList.toggle("hidden", Boolean(current?.id || current?.channel));
   const slash = promptText().trim().startsWith("/");
-  const connectOnly = canConnect(current) && !promptText().trim();
+  const hasImages = Boolean(current?.imageDraft?.length || current?.pendingPrompt?.attachments?.length || current?.imageJobs);
+  const connectOnly = canConnect(current) && !promptText().trim() && !hasImages;
   $("#send").textContent = t(connectOnly ? "connect" : "send");
-  $("#send").disabled = Boolean(current?.readOnlyParticipant || current?.busy && (slash || !(current.groupMode || capabilities(current).steer)));
+  $("#send").disabled = Boolean(current?.readOnlyParticipant || current?.imageJobs || current?.pendingPrompt || slash && current?.imageDraft?.length || current?.busy && (slash || !(current.groupMode || capabilities(current).steer)));
+  $("#send").title = slash && current?.imageDraft?.length ? t("images.commandConflict") : "";
+  $("#send").setAttribute("aria-description", slash && current?.imageDraft?.length ? t("images.commandConflict") : "");
+  if (current && slash && current.imageDraft.length) setViewStatus(current, t("images.commandConflict"));
+  else if (current?.statusText === t("images.commandConflict")) setViewStatus(current);
   $("#readonly-hint").classList.toggle("hidden", !current?.readOnlyParticipant);
   $("#prompt").classList.toggle("hidden", Boolean(current?.readOnlyParticipant));
   $("#send").classList.toggle("hidden", Boolean(current?.readOnlyParticipant));
   $("#voice").classList.toggle("hidden", !voiceProviders.length || $("#prompt").classList.contains("hidden"));
   $("#voice-provider").classList.toggle("hidden", voiceProviders.length < 2 || $("#prompt").classList.contains("hidden"));
+  renderAttachmentPreview();
   updateToolbar(); renderChips();
 }
 
@@ -1928,7 +1999,7 @@ const closeChannel = (channel) => { if (channel) { try { channel.close(); } catc
 // Ends the board's Claude process for this view; the transcript stays on screen and is followed again.
 function disconnect(view) {
   const channel = view.channel;
-  view.channel = null; view.busy = false; view.pendingPrompt = "";
+  view.channel = null; view.busy = false; restorePendingPrompt(view);
   settleFollowUps(view, "cancelled");
   endStream(view); endLive(view); closeChannel(channel);
   setViewStatus(view);
@@ -1944,6 +2015,7 @@ function dropView(view) {
   stopFollow(view);
   const channel = view.channel;
   view.channel = null; view.historyToken++;
+  view.imageGeneration++; view.imageDraft.splice(0); view.historyImages.clear(); view.renderedUserMessages.clear(); view.outboundImages.clear();
   endStream(view); endLive(view); closeChannel(channel);
   view.messages.remove();
   views.delete(view);
@@ -1962,10 +2034,11 @@ function showView(view) {
     }
     stopAgentWatch(previous);
     previous.draft = prompt.textContent;
+    previous.draft = promptText();
     previous.stick = nearBottom(); previous.scrollTop = transcript.scrollTop;
     previous.messages.classList.add("hidden");
     stopFollow(previous);
-    if (!previous.channel) dropView(previous);
+    if (!previous.channel && !previous.draft && !previous.imageDraft.length && !previous.imageJobs) dropView(previous);
   }
   current = view;
   view.selectedAgentId = "";
@@ -1985,7 +2058,8 @@ function showView(view) {
 // channel streams those turns instead.
 function appendEntries(view, entries) {
   for (const rawEntry of entries || []) {
-    view.transcriptEntries.push({ ...rawEntry });
+    const { imageCount = 0, ...storedEntry } = rawEntry;
+    view.transcriptEntries.push({ ...storedEntry, ...(imageCount ? { attachments: Array.from({ length: imageCount }, () => ({ type: "image" })) } : {}) });
     if (rawEntry.role === "user") addInstructionDisclosure(view, rawEntry.text);
     const entry = rawEntry.role === "user" ? { ...rawEntry, text: stripAgentChatInstructions(rawEntry.text) } : rawEntry;
     const suffix = entry.truncated ? ` ${t("truncated")}` : "";
@@ -2003,8 +2077,18 @@ function appendEntries(view, entries) {
           view.groupMessages.push({ author, text: segment.text });
           addGroupMessage(view, segment.text.split("\n")[0], author, { notice: true, summary: notice[1] === "joined" ? segment.text.split("\n").slice(1).join("\n").trim() : "", detail: notice[1] === "joined" ? noticeDetail(participant, view.cwd) : "" });
         }
-        else if (author) { view.groupMessages.push({ author, text: segment.text }); addGroupMessage(view, segment.text + suffix, author); }
-        else if (entry.role === "user") addUserMessage(view, segment.text + suffix, false);
+        else if (author) {
+          view.groupMessages.push({ author, text: segment.text });
+          const images = author.kind === "user" ? view.historyImages.get(rawEntry.id) || [] : [];
+          const bubble = addGroupMessage(view, segment.text + suffix, author, { images, imageCount: author.kind === "user" ? imageCount : 0 });
+          if (author.kind === "user" && rawEntry.id) { view.renderedUserMessages.set(rawEntry.id, { node: bubble, images, expectedCount: imageCount }); if (images.length) view.historyImages.delete(rawEntry.id); }
+        }
+        else if (entry.role === "user") {
+          const images = view.historyImages.get(rawEntry.id) || [];
+          const bubble = addUserMessageWithImages(view, segment.text + suffix, images, { id: rawEntry.id, expectedCount: imageCount, forceScroll: false });
+          const rendered = view.renderedUserMessages.get(rawEntry.id); if (rendered) rendered.images = images;
+          if (images.length) view.historyImages.delete(rawEntry.id);
+        }
         else addAgentMessage(view, segment.text + suffix);
         if (!author) view.groupMessages.push({ author: entry.role === "user" ? { name: "user", role: "", kind: "user" } : { name: "Master", role: "main", engine: view.provider, kind: "agent" }, text: segment.text });
       }
@@ -2034,7 +2118,7 @@ async function startFollow(view) {
   const channel = await openViewChannel(view, { type: "follow-session", sessionId: view.id, cwd: view.cwd });
   if (view !== current || view.channel || view.follow || !views.has(view)) { closeChannel(channel); return; }
   view.follow = channel;
-  channel.onMessage((message) => { if (view.follow === channel && message.type === "history") appendEntries(view, message.entries); });
+  channel.onMessage((message) => { if (view.follow !== channel) return; if (message.type === "history") appendEntries(view, message.entries); else if (message.type === "history-image") receiveHistoryImage(view, message); });
   channel.onClose((reason) => {
     if (view.follow !== channel) return;
     view.follow = null;
@@ -2148,12 +2232,14 @@ const rememberSession = () => persephone.state.merge({ session: current ? { ...(
 function showNewSession(cwd = "", provider = state.defaultProvider) {
   // A new chat starts on the default engine (the service's first provider), whichever chat was shown before;
   // a blank view is reused, but it too returns to the default engine, model, effort and mode. /clear passes its engine.
-  if (!current || current.id || current.channel) showView(createView({ provider }));
+  const draftView = [...views].find((view) => !view.id && !view.channel && (view.draft || view.imageDraft.length || view.imageJobs));
+  if (!current || current.id || current.channel) showView(draftView || createView({ provider }));
   else if (provider && current.provider !== provider) {
     current.provider = provider;
     current.description = state.descriptions.get(current.provider) || null;
     current.model = ""; current.effort = "";
   }
+  if (draftView && current === draftView && provider && current.provider !== provider) { current.provider = provider; current.description = state.descriptions.get(provider) || null; current.model = ""; current.effort = ""; }
   current.mode = ""; renderChips();
   if (cwd) $("#cwd").value = cwd;
   $("#cwd-field").classList.toggle("hidden", Boolean(cwd));
@@ -2164,11 +2250,12 @@ function showNewSession(cwd = "", provider = state.defaultProvider) {
   if (cwd) prompt.focus(); else $("#cwd").focus();
 }
 // A new session is named after the first words of its first message, or the time it started; rename it any time.
-function sessionTitle(text) {
+function sessionTitle(text, imageCount = 0) {
   const words = stripAgentChatInstructions(text).replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   let title = "";
   for (const word of words.slice(0, 6)) { if (title && title.length + word.length >= 48) break; title = title ? `${title} ${word}` : word.slice(0, 48); }
   if (title) return title.split(" ").length < words.length ? `${title}…` : title;
+  if (imageCount) return t("images.imageOnlyTitle");
   const now = new Date(), pad = (value) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
@@ -2190,6 +2277,7 @@ async function loadHistoryOnce(view) {
       if (token !== view.historyToken) return;
       if (message.type === "error") { historyError = `${message.code}: ${message.message}`; setViewError(view, historyError); return; }
       if (message.type === "history") appendEntries(view, message.entries);
+      else if (message.type === "history-image") receiveHistoryImage(view, message);
     });
     channel.onClose(resolve);
   });
@@ -2305,7 +2393,7 @@ async function connectView(view) {
   if (resume && !capabilities(view).sessionStore) return false;
   stopFollow(view);
   view.groupLoading = true;
-  const title = resume ? "" : sessionTitle(view.pendingPrompt);
+  const title = resume ? "" : sessionTitle(view.pendingPrompt?.text || "", view.pendingPrompt?.attachments?.length || 0);
   if (!resume) view.title = title;
   const open = {
     type: "open", contractVersion: 1, ...(view.provider ? { provider: view.provider } : {}), model: view.model, cwd,
@@ -2328,7 +2416,7 @@ async function connectView(view) {
       view.turnError = `Session channel closed: ${reason?.code || "channel-closed"}`;
       if (view.turnOutcome && !view.turnOutcome.done) Object.assign(view.turnOutcome, { done: true, reply: view.turnReply, error: view.turnError });
     }
-    view.channel = null; view.busy = false; view.wakePending = false; view.pendingPrompt = ""; view.groupLoading = false;
+    view.channel = null; view.busy = false; view.wakePending = false; restorePendingPrompt(view); for (const id of [...view.outboundImages.keys()]) restoreOutboundImages(view, id); view.groupLoading = false;
     wakeAssistant.turnEnded(view);
     // Resuming continues in the mode the session last ran in.
     if (modeDescriptors(view).some((descriptor) => descriptor.id === view.footer?.mode)) view.mode = view.footer.mode;
@@ -2358,7 +2446,7 @@ function handleEvent(view, event) {
       void channelSend(view.channel, { type: "group", action: "list" });
       for (const resolve of view.liveWaiters.splice(0)) resolve(true);
       void refreshCommands(view);
-      if (view.pendingPrompt && !view.groupLoading) { const text = view.pendingPrompt; view.pendingPrompt = ""; void sendPrompt(view, text); }
+      if (view.pendingPrompt && !view.groupLoading) { const pending = view.pendingPrompt; view.pendingPrompt = null; void sendPrompt(view, pending.text, pending.attachments); }
       break;
     }
     case "control-result": {
@@ -2375,6 +2463,13 @@ function handleEvent(view, event) {
     case "user-input":
       // Once the agent has a follow-up, its next words answer it: start a new reply bubble below the follow-up.
       if (settleFollowUp(view, event.id, event.state) && event.state === "delivered") { endStream(view); view.lastText = ""; }
+      break;
+    case "group-queue-settled":
+      for (const id of event.ids || []) {
+        if (event.state === "failed") restoreOutboundImages(view, id);
+        else view.outboundImages.delete(id);
+        view.renderedUserMessages.delete(id);
+      }
       break;
     case "stream-reset": view.turnReply = ""; if (view.stream) { view.stream.node.remove(); view.stream = null; updateTyping(); } break;
     case "turn-started": view.turnStartedAt = new Date().toISOString(); view.turnEndedAt = ""; view.turnReply = ""; view.replyAfterTool = false; view.turnError = ""; if (!view.turnOutcome || view.turnOutcome.done) view.turnOutcome = { done: false, reply: "", error: "" }; settleFollowUp(view, event.id, "delivered"); view.wakePending = false; view.busy = true; setViewStatus(view); updateTyping(); updateControls(); renderSessions(); break;
@@ -2414,6 +2509,10 @@ function handleEvent(view, event) {
     }
     case "file-change": addActivity(view, `${t("file")} · ${event.kind} — ${event.path}`, event.path); break;
     case "turn-ended": {
+      if (!view.groupMode && event.reason === "error") for (const id of [...view.outboundImages.keys()]) restoreOutboundImages(view, id);
+      else if (!view.groupMode) { view.outboundImages.clear(); view.renderedUserMessages.clear(); }
+      else if (event.id && event.reason === "error") restoreOutboundImages(view, event.id);
+      else if (event.id) { view.outboundImages.delete(event.id); view.renderedUserMessages.delete(event.id); }
       view.turnEndedAt = new Date().toISOString();
       if (view.turnReply) view.transcriptEntries.push({ role: "agent", text: view.turnReply, startedAt: view.turnStartedAt, endedAt: view.turnEndedAt });
       if (event.reason && event.reason !== "completed") view.turnError ||= event.reason;
@@ -2445,7 +2544,7 @@ function handleEvent(view, event) {
       renderParticipantBadges(view); updateControls(); renderSessions();
       for (const resolve of (view.groupDataWaiters || []).splice(0)) resolve();
       void refreshSessions();
-      if (view.pendingPrompt) { const text = view.pendingPrompt; view.pendingPrompt = ""; void sendPrompt(view, text); }
+      if (view.pendingPrompt) { const pending = view.pendingPrompt; view.pendingPrompt = null; void sendPrompt(view, pending.text, pending.attachments); }
       break;
     case "group-participant-added":
       view.groupMode = true;
@@ -2461,10 +2560,11 @@ function handleEvent(view, event) {
       if (!event.noticeAction && author.kind === "user") addInstructionDisclosure(view, event.text);
       const displayText = event.noticeAction ? t(`group.${event.noticeAction}`, { name: author.name, role: author.roleTitle || author.role }) : author.kind === "user" ? stripAgentChatInstructions(event.text) : event.text || "";
       const item = { author, text: event.timelineText || event.text || "" };
-      view.groupMessages.push(item);
+      const alreadyRendered = event.messageId && view.renderedUserMessages.has(event.messageId);
+      if (!alreadyRendered) view.groupMessages.push(item);
       const notice = author.kind === "notice";
       const summary = event.noticeAction === "joined" ? (event.author?.summary || "") : "";
-      addGroupMessage(view, displayText, author, { notice, summary, reminder: event.reminder, detail: event.noticeAction === "joined" ? noticeDetail(author, view.cwd) : "" });
+      if (!alreadyRendered) addGroupMessage(view, displayText, author, { notice, summary, reminder: event.reminder, imageCount: event.imageCount || 0, detail: event.noticeAction === "joined" ? noticeDetail(author, view.cwd) : "" });
       break;
     }
     case "group-participant-error":
@@ -2472,9 +2572,10 @@ function handleEvent(view, event) {
       break;
     case "group-error":
       view.groupLoading = false;
+      if (event.id) restoreOutboundImages(view, event.id);
       // The service's reason is plain text (bounded, no secrets); it is what tells the user what to change.
-      setViewError(view, event.message ? `${t("group.error.operation")} ${event.message}` : t("group.error.operation"));
-      if (view.pendingPrompt) { const text = view.pendingPrompt; view.pendingPrompt = ""; void sendPrompt(view, text); }
+      setViewError(view, event.code === "unsupported-operation" ? t("images.unsupportedProvider") : event.message ? `${t("group.error.operation")} ${event.message}` : t("group.error.operation"));
+      if (view.pendingPrompt) { const pending = view.pendingPrompt; view.pendingPrompt = null; void sendPrompt(view, pending.text, pending.attachments); }
       break;
     case "approval-resolved": {
       const actions = view.approvals.get(event.requestId);
@@ -2483,10 +2584,13 @@ function handleEvent(view, event) {
     }
     case "error":
       view.turnError = `${event.code}: ${event.message}`;
+      if (view.groupMode) { if (event.id) restoreOutboundImages(view, event.id); }
+      else for (const id of [...view.outboundImages.keys()]) restoreOutboundImages(view, id);
+      restorePendingPrompt(view);
       if (view.wakePending && view.turnOutcome) Object.assign(view.turnOutcome, { done: true, reply: view.turnReply, error: view.turnError });
       if (view.wakePending) { view.wakePending = false; view.busy = false; wakeAssistant.turnEnded(view); }
       settleFollowUp(view, event.id, "cancelled");
-      setViewError(view, `${event.code}: ${event.message}`);
+      setViewError(view, event.code === "unsupported-operation" && event.id ? t("images.unsupportedProvider") : `${event.code}: ${event.message}`);
       if (event.fatal) setViewStatus(view, t("error"));
       if (event.code === "provider-setup-required") { $("#consent").classList.remove("hidden"); }
       break;
@@ -2610,14 +2714,14 @@ function expireApprovals(view, { keepParticipant = false } = {}) {
   updateTyping();
 }
 
-async function sendPrompt(view, text) {
+async function sendPrompt(view, text, attachments = []) {
   const prior = view.promptTask || Promise.resolve();
-  const task = prior.catch(() => {}).then(() => sendPromptNow(view, text));
+  const task = prior.catch(() => {}).then(() => sendPromptNow(view, text, attachments));
   view.promptTask = task;
   try { return await task; } finally { if (view.promptTask === task) view.promptTask = null; }
 }
-async function sendPromptNow(view, text) {
-  let disclosure = null;
+async function sendPromptNow(view, text, attachments = []) {
+  let disclosure = null, bubble = null, messageId = "", entry = null;
   try {
     let wireText = await wakePrompt(view, text);
     // Group transitions must wait for the active turn; a direct send cannot use the group queue.
@@ -2626,31 +2730,44 @@ async function sendPromptNow(view, text) {
       wireText = await wakePrompt(view, text);
     }
     if (!view.channel) throw new Error(t("noLiveSession"));
-    const followUp = view.busy && !view.groupMode && !text.startsWith("/");
+    const followUp = view.busy && !view.groupMode && !wireText.startsWith("/");
     const command = text.startsWith("/");
     // A group broadcast is delivered to joined agents too. A transition must go only to the main session.
     const directGroup = view.groupMode && wireText !== text;
-    if (followUp) { await sendFollowUp(view, text, wireText); return; }
+    if (followUp) { await sendFollowUp(view, text, wireText, attachments); return; }
     view.commandTurn = command;
     disclosure = addInstructionDisclosure(view, wireText);
+    messageId = crypto.randomUUID();
     if (command) addCommandMessage(view, text);
-    else if (!view.groupMode) addUserMessage(view, text);
-    else if (directGroup) { const author = { name: "user", role: "", kind: "user" }; view.groupMessages.push({ author, text }); addGroupMessage(view, text, author); }
-    if (!command && view.groupMode && !directGroup) await channelSend(view.channel, { type: "group", action: "user-message", text: wireText });
-    else await channelSend(view.channel, { type: "send", id: crypto.randomUUID(), text: wireText });
-    view.transcriptEntries.push({ role: "user", text: wireText, timestamp: new Date().toISOString() });
-  } catch (error) { disclosure?.remove(); setViewError(view, error.message); }
+    else if (!view.groupMode) bubble = addUserMessageWithImages(view, text, attachments, { id: messageId });
+    else if (directGroup) { const author = { name: "user", role: "", kind: "user" }; view.groupMessages.push({ author, text }); bubble = addGroupMessage(view, text, author, { images: attachments }); if (bubble) view.renderedUserMessages.set(messageId, { node: bubble, images: attachments, expectedCount: attachments.length }); }
+    else if (!command && view.groupMode) { const author = { name: "user", role: "", kind: "user" }; view.groupMessages.push({ author, text }); bubble = addGroupMessage(view, text, author, { images: attachments }); if (bubble) view.renderedUserMessages.set(messageId, { node: bubble, images: attachments, expectedCount: attachments.length }); }
+    entry = { role: "user", text: wireText, timestamp: new Date().toISOString(), ...(attachments.length ? { attachments: attachments.map(() => ({ type: "image" })) } : {}) };
+    view.transcriptEntries.push(entry);
+    if (attachments.length) view.outboundImages.set(messageId, { text, attachments, node: bubble, entry });
+    if (!command && view.groupMode && !directGroup) await channelSend(view.channel, { type: "group", action: "user-message", id: messageId, text: wireText, ...(attachments.length ? { attachments: imagePayload(attachments) } : {}) });
+    else await channelSend(view.channel, { type: "send", id: messageId, text: wireText, ...(attachments.length ? { attachments: imagePayload(attachments) } : {}) });
+  } catch (error) {
+    disclosure?.remove();
+    if (bubble) { bubble.remove(); view.renderedUserMessages.delete(messageId); }
+    if (entry) { const index = view.transcriptEntries.indexOf(entry); if (index >= 0) view.transcriptEntries.splice(index, 1); }
+    view.outboundImages.delete(messageId);
+    if (attachments.length) { view.imageDraft = [...attachments.filter((image) => !view.imageDraft.some((entry) => entry.id === image.id)), ...view.imageDraft]; if (view === current) renderAttachmentPreview(); }
+    if (view === current && !promptText()) setPrompt(text); else if (!view.draft) view.draft = text;
+    setViewError(view, error.message);
+  }
 }
 
 // Follow-ups are recorded when queued and removed if the provider cancels them.
-async function sendFollowUp(view, text, wireText) {
+async function sendFollowUp(view, text, wireText, attachments = []) {
   const id = crypto.randomUUID();
   const disclosure = addInstructionDisclosure(view, wireText);
-  const node = addUserMessage(view, text);
+  const node = addUserMessageWithImages(view, text, attachments);
   node.classList.add("queued"); node.title = t("followUpQueued");
-  const entry = { role: "user", text: wireText, timestamp: new Date().toISOString() };
-  view.steers.set(id, { node, text, entry, disclosure });
-  try { await channelSend(view.channel, { type: "send", id, text: wireText, steer: true }); view.transcriptEntries.push(entry); }
+  const entry = { role: "user", text: wireText, timestamp: new Date().toISOString(), ...(attachments.length ? { attachments: attachments.map(() => ({ type: "image" })) } : {}) };
+  view.steers.set(id, { node, text, attachments, entry, disclosure });
+  if (attachments.length) view.outboundImages.set(id, { text, attachments, node, entry });
+  try { await channelSend(view.channel, { type: "send", id, text: wireText, steer: true, ...(attachments.length ? { attachments: imagePayload(attachments) } : {}) }); view.transcriptEntries.push(entry); }
   catch (error) { settleFollowUp(view, id, "cancelled"); setViewError(view, error.message); }
 }
 function settleFollowUp(view, id, state) {
@@ -2659,12 +2776,15 @@ function settleFollowUp(view, id, state) {
   if (state === "queued" || state === "next-turn") return true;
   view.steers.delete(id);
   if (state !== "cancelled") { steer.node.classList.remove("queued"); steer.node.removeAttribute("title"); return true; }
+  view.outboundImages.delete(id);
   steer.node.remove();
   steer.disclosure?.remove();
   if (steer.entry) { const index = view.transcriptEntries.indexOf(steer.entry); if (index >= 0) view.transcriptEntries.splice(index, 1); }
   const restored = view === current ? promptText() : view.draft;
   const next = restored.trim() ? `${steer.text}\n\n${restored}` : steer.text;
   if (view === current) setPrompt(next); else view.draft = next;
+  view.imageDraft = [...steer.attachments, ...view.imageDraft];
+  if (view === current) renderAttachmentPreview();
   return true;
 }
 function settleFollowUps(view, state) { for (const id of [...view.steers.keys()]) settleFollowUp(view, id, state); }
@@ -2674,6 +2794,47 @@ function settleFollowUps(view, state) { for (const id of [...view.steers.keys()]
 const prompt = $("#prompt");
 const promptText = () => { const text = prompt.innerText; return text === "\n" ? "" : text.endsWith("\n") ? text.slice(0, -1) : text; };
 const clearPrompt = () => { prompt.textContent = ""; };
+function fileDataUrl(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error(t("images.processingError"))); reader.readAsDataURL(file); }); }
+function canvasBlob(canvas, type, quality) { return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t("images.processingError"))), type, quality)); }
+async function prepareClipboardImage(file) {
+  const supported = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+  if (!supported.includes(file.type)) throw new Error(t("images.typeError"));
+  if (file.size > IMAGE_DRAFT_LIMITS.sourceBytes) throw new Error(t("images.sizeError"));
+  const bitmap = await createImageBitmap(file);
+  try {
+    const pixels = bitmap.width * bitmap.height;
+    if (!bitmap.width || !bitmap.height || pixels > IMAGE_DRAFT_LIMITS.sourcePixels) throw new Error(t("images.sizeError"));
+    if (file.size <= IMAGE_DRAFT_LIMITS.decodedBytes && Math.max(bitmap.width, bitmap.height) <= IMAGE_DRAFT_LIMITS.longSide) {
+      const dataUrl = await fileDataUrl(file);
+      return { id: crypto.randomUUID(), mediaType: file.type, data: dataUrl.slice(dataUrl.indexOf(",") + 1), dataUrl };
+    }
+    const scale = Math.min(1, IMAGE_DRAFT_LIMITS.longSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d"); if (!context) throw new Error(t("images.processingError"));
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    let blob = await canvasBlob(canvas, "image/png");
+    if (blob.size > IMAGE_DRAFT_LIMITS.decodedBytes) {
+      for (const quality of IMAGE_DRAFT_LIMITS.jpegQualities) { blob = await canvasBlob(canvas, "image/jpeg", quality); if (blob.size <= IMAGE_DRAFT_LIMITS.decodedBytes) break; }
+    }
+    if (blob.size > IMAGE_DRAFT_LIMITS.decodedBytes) throw new Error(t("images.sizeError"));
+    const dataUrl = await fileDataUrl(blob);
+    return { id: crypto.randomUUID(), mediaType: blob.type, data: dataUrl.slice(dataUrl.indexOf(",") + 1), dataUrl };
+  } finally { bitmap.close?.(); }
+}
+async function addPastedImages(view, files) {
+  const generation = view.imageGeneration;
+  for (const file of files) {
+    if (view === current) { setViewStatus(view, t("images.processing"), true); updateControls(); }
+    try {
+      const image = await prepareClipboardImage(file);
+      if (generation !== view.imageGeneration || !views.has(view)) continue;
+      if (view.imageDraft.length >= IMAGE_DRAFT_LIMITS.count) { setViewError(view, t("images.countError")); continue; }
+      view.imageDraft.push(image);
+      if (view === current) renderAttachmentPreview();
+    } catch (error) { const message = error.message; setViewError(view, [t("images.typeError"), t("images.sizeError"), t("images.processingError")].includes(message) ? message : t("images.processingError")); }
+    finally { view.imageJobs = Math.max(0, view.imageJobs - 1); if (view === current) { if (!view.imageJobs && view.statusText === t("images.processing")) setViewStatus(view); updateControls(); } }
+  }
+}
 function promptOffset() {
   const selection = window.getSelection();
   if (!selection?.rangeCount || !prompt.contains(selection.anchorNode)) return promptText().length;
@@ -3009,6 +3170,22 @@ if (typeof persephone.voiceTyping?.onAutoStopSilenceChange === "function") {
   } catch { voiceAutoStopSilenceMs = 0; }
 }
 prompt.addEventListener("input", () => { if (!promptText()) clearPrompt(); updateCommandMenu(); updateControls(); });
+prompt.addEventListener("paste", (event) => {
+  const plain = event.clipboardData?.getData("text/plain") || "";
+  if (plain.length) return;
+  const files = [...(event.clipboardData?.items || [])].filter((item) => item.kind === "file" && item.type.startsWith("image/")).map((item) => item.getAsFile()).filter(Boolean);
+  if (!files.length) return;
+  event.preventDefault();
+  const view = current;
+  const capacity = Math.max(0, IMAGE_DRAFT_LIMITS.count - view.imageDraft.length - view.imageJobs);
+  if (files.length > capacity) setViewError(view, t("images.countError"));
+  const accepted = files.slice(0, capacity);
+  if (!accepted.length) return;
+  view.imageJobs += accepted.length;
+  const task = view.imageTask.catch(() => {}).then(() => addPastedImages(view, accepted));
+  view.imageTask = task;
+  void task.catch(() => {}).finally(() => { if (view.imageTask === task) view.imageTask = Promise.resolve(); });
+});
 prompt.addEventListener("keydown", (event) => {
   if (commandMenuKey(event)) return;
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) { event.preventDefault(); $("#composer").requestSubmit(); }
@@ -3028,17 +3205,21 @@ composerLayout.observe($("#views"));
 $("#composer").addEventListener("submit", async (event) => {
   event.preventDefault();
   const view = current;
-  const text = promptText().trim();
+  const text = promptText().trim(), images = [...(view?.imageDraft || [])];
   hideCommandMenu();
   const boardCommand = text && boardCommandFor(text);
-  if (boardCommand) { clearPrompt(); await boardCommand(); return; }
-  if (!text && canConnect(view) && !view.connectTask) { await connectSession(view); return; }
-  if (!text || (view.busy && (text.startsWith("/") || !(view.groupMode || capabilities(view).steer))) || view.pendingPrompt) return;
+  if (boardCommand && !images.length) { clearPrompt(); await boardCommand(); return; }
+  if (images.length && text.startsWith("/")) { setViewError(view, t("images.commandConflict")); return; }
+  if (!text && !images.length && canConnect(view) && !view.connectTask) { await connectSession(view); return; }
+  if ((!text && !images.length) || view.imageJobs || (view.busy && (text.startsWith("/") || !(view.groupMode || capabilities(view).steer))) || view.pendingPrompt) return;
   clearPrompt();
-  if (view.channel) { await sendPrompt(view, text); return; }
+  view.imageDraft = [];
+  renderAttachmentPreview();
+  if (view.channel) { await sendPrompt(view, text, images); return; }
   // Not running yet: start a new session from the form, or resume the shown one, then send.
-  view.pendingPrompt = text;
-  const restore = () => { view.pendingPrompt = ""; if (view === current && !promptText()) setPrompt(text); else view.draft ||= text; };
+  view.pendingPrompt = { text, attachments: images };
+  renderAttachmentPreview(); updateControls();
+  const restore = () => { view.pendingPrompt = null; view.imageDraft = [...images, ...view.imageDraft]; if (view === current && !promptText()) setPrompt(text); else view.draft ||= text; renderAttachmentPreview(); };
   try {
     if (!(await connect(view))) { restore(); setViewStatus(view); }
   } catch (error) { restore(); setViewError(view, error.message); setViewStatus(view, t("error")); }

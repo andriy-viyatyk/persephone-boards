@@ -10,13 +10,15 @@ const STARTUP_TIMEOUT_MS = 15000;
 const RPC_TIMEOUT_MS = 60000;
 const MODEL_CACHE_MS = 5 * 60 * 1000;
 const DISCOVERY_IDLE_MS = 60000;
+// JSON-RPC notifications may carry several image blocks; this remains a runaway-line guard.
+const MAX_JSON_RPC_LINE_BYTES = 64 * 1024 * 1024;
 const MODE_IDS = Object.freeze({ auto: "mode-1", full: "mode-2", read: "mode-3" });
 const MODE_OPTIONS = Object.freeze({
   auto: { approvalPolicy: "on-request" },
   full: { approvalPolicy: "never" },
   read: { approvalPolicy: "on-request" },
 });
-const CAPABILITIES = Object.freeze({ providerSetup: false, sessionStore: true, transcriptFollow: false, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: false, mcpPanel: false, subagents: false, tokenUsage: true, costUsage: false, contextUsage: true, rateLimits: false, steer: true });
+const CAPABILITIES = Object.freeze({ providerSetup: false, sessionStore: true, transcriptFollow: false, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: false, mcpPanel: false, subagents: false, tokenUsage: true, costUsage: false, contextUsage: true, rateLimits: false, steer: true, images: true });
 const label = (id, fallback) => ({ id, label: fallback, efforts: [] });
 let host;
 let adapter;
@@ -84,7 +86,7 @@ class JsonRpcProcess {
     this.executable = executable; this.cwd = cwd; this.endpoint = endpoint; this.envToken = envToken;
     this.groupEndpoint = groupEndpoint;
     this.onServerRequest = onServerRequest; this.onNotification = onNotification;
-    this.nextId = 1; this.pending = new Map(); this.buffer = ""; this.closed = false; this.started = false;
+    this.nextId = 1; this.pending = new Map(); this.buffer = ""; this.bufferBytes = 0; this.closed = false; this.started = false;
   }
   async start() {
     const args = ["app-server", "--stdio"];
@@ -114,10 +116,12 @@ class JsonRpcProcess {
   }
   read(chunk) {
     this.buffer += chunk;
-    if (Buffer.byteLength(this.buffer) > 2 * 1024 * 1024) return this.fail(providerError("Codex app-server sent an oversized JSON-RPC message."));
+    this.bufferBytes += Buffer.byteLength(chunk);
+    if (this.bufferBytes > MAX_JSON_RPC_LINE_BYTES) return this.fail(providerError("Codex app-server sent an oversized JSON-RPC message."));
     let index;
     while ((index = this.buffer.indexOf("\n")) >= 0) {
-      const line = this.buffer.slice(0, index).trim(); this.buffer = this.buffer.slice(index + 1);
+      const raw = this.buffer.slice(0, index), line = raw.trim();
+      this.buffer = this.buffer.slice(index + 1); this.bufferBytes -= Buffer.byteLength(raw) + 1;
       if (!line) continue;
       let message;
       try { message = JSON.parse(line); } catch { this.fail(providerError("Codex app-server sent invalid JSON-RPC data.")); return; }
@@ -138,7 +142,7 @@ class JsonRpcProcess {
   write(message) {
     if (this.closed || !this.child?.stdin.writable) throw providerError("Codex app-server is closed.", "provider-process-exited");
     const line = `${JSON.stringify(message)}\n`;
-    if (Buffer.byteLength(line) > 2 * 1024 * 1024) throw providerError("Codex JSON-RPC request exceeded 2 MiB.", "protocol-error");
+    if (Buffer.byteLength(line) > MAX_JSON_RPC_LINE_BYTES) throw providerError("Codex JSON-RPC request exceeded 64 MiB.", "protocol-error");
     this.child.stdin.write(line);
   }
   request(method, params = {}, timeout = RPC_TIMEOUT_MS) {
@@ -306,31 +310,48 @@ function sendSteerState(session, requestId, state) {
 // it (no active turn id, a review or compact turn, or the turn just ended) the text is held and starts the next turn,
 // which the page sees as part of the same turn.
 async function steerTurn(session, request) {
+  const input = codexInput(request.text, request.attachments || []);
   if (session.turnId) {
     try {
-      await session.rpc.request("turn/steer", { threadId: session.id, expectedTurnId: session.turnId, input: [{ type: "text", text: request.text, text_elements: [] }], clientUserMessageId: request.id || null });
+      await session.rpc.request("turn/steer", { threadId: session.id, expectedTurnId: session.turnId, input, clientUserMessageId: request.id || null });
       // A steer abandons reply text still streaming; Codex writes the reply again.
       if (session.streamingItemId) { session.streamingItemId = null; await host.send(session.channel, { type: "stream-reset" }, session); }
       await sendSteerState(session, request.id, "delivered");
       return;
     } catch { /* hold it for the next turn */ }
   }
-  session.heldSteers.push({ requestId: request.id, text: request.text });
+  session.heldSteers.push({ requestId: request.id, text: request.text, attachments: request.attachments || [] });
   await sendSteerState(session, request.id, "next-turn");
   if (!session.busy) await startHeldSteers(session, "completed");
 }
 async function startHeldSteers(session, status) {
   if (!session.heldSteers.length) return false;
-  const held = session.heldSteers.splice(0);
-  if (status === "interrupted" || status === "failed") { for (const steer of held) await sendSteerState(session, steer.requestId, "cancelled"); return false; }
+  const pending = session.heldSteers.splice(0);
+  if (status === "interrupted" || status === "failed") { for (const steer of pending) await sendSteerState(session, steer.requestId, "cancelled"); return false; }
+  const held = [];
+  let imageCount = 0;
+  while (pending.length) {
+    const next = pending[0], count = (next.attachments || []).length;
+    if (held.length && imageCount + count > 5) break;
+    held.push(pending.shift()); imageCount += count;
+  }
+  session.heldSteers.unshift(...pending);
   session.busy = true;
   for (const steer of held) await sendSteerState(session, steer.requestId, "delivered");
-  try { await callTurn(session, held.map((steer) => steer.text).join("\n\n")); return true; }
+  try {
+    const text = held.map((steer) => steer.text).filter(Boolean).join("\n\n");
+    const attachments = held.flatMap((steer) => steer.attachments || []);
+    await callTurn(session, text, attachments);
+    return true;
+  }
   catch (error) { await host.send(session.channel, { type: "error", code: "codex-turn-error", message: boundedString(error.message || "Codex could not start the follow-up turn.", 32 * 1024).value, fatal: false }, session); return false; }
 }
-async function callTurn(session, text) {
+function codexInput(text, attachments = []) {
+  return [ ...(text ? [{ type: "text", text, text_elements: [] }] : []), ...attachments.map((image) => ({ type: "image", url: `data:${image.mediaType};base64,${image.data}` })) ];
+}
+async function callTurn(session, text, attachments = []) {
   const policy = MODE_OPTIONS[session.permissionMode] || MODE_OPTIONS.auto;
-  await session.rpc.request("turn/start", { threadId: session.id, input: [{ type: "text", text, text_elements: [] }], cwd: session.open.cwd, model: session.model || undefined, effort: session.effort || undefined, approvalPolicy: policy.approvalPolicy, sandboxPolicy: sandboxPolicy(session) });
+  await session.rpc.request("turn/start", { threadId: session.id, input: codexInput(text, attachments), cwd: session.open.cwd, model: session.model || undefined, effort: session.effort || undefined, approvalPolicy: policy.approvalPolicy, sandboxPolicy: sandboxPolicy(session) });
 }
 
 async function startSession(channel, request, info) {
@@ -424,14 +445,26 @@ async function listThreads(request = {}) {
 function normalizedItems(items) {
   const entries = [];
   for (const item of items || []) {
-    if (item.type === "userMessage") entries.push({ role: "user", text: (item.content || []).map((part) => part.text || "").join("") });
+    if (item.type === "userMessage") {
+      const content = item.content || []; let imageIndex = 0;
+      const attachments = content.flatMap((part) => {
+        if (part.type !== "image") return [];
+        const index = imageIndex++;
+        if (typeof part.data === "string" && typeof part.mediaType === "string") return [{ type: "image", mediaType: part.mediaType, data: part.data, historyIndex: index }];
+        const match = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/=]+)$/.exec(part.url || "");
+        return match ? [{ type: "image", mediaType: match[1], data: match[2], historyIndex: index }] : [];
+      });
+      const imageCount = content.filter((part) => part.type === "image").length;
+      const unavailableCount = imageCount - attachments.length;
+      entries.push({ role: "user", text: content.map((part) => part.text || "").join(""), ...(attachments.length ? { attachments } : {}), ...(unavailableCount ? { imageCount: unavailableCount } : {}) });
+    }
     else if (item.type === "agentMessage") entries.push({ role: "agent", text: item.text || item.message || "" });
     else if (item.type === "reasoning") entries.push({ role: "reasoning", text: [...(item.summary || []), ...(item.content || [])].join("\n") });
     else if (item.type === "commandExecution") entries.push({ role: "tool", name: "Shell", callId: item.id, input: { summary: boundedString(item.command || "Codex command", 8192).value } }, { role: "command-output", text: item.output || "" });
     else if (item.type === "fileChange") for (const change of item.changes || []) entries.push({ role: "file-change", text: change.path || "" });
     else if (item.type === "contextCompaction") entries.push({ role: "compacted" });
   }
-  return entries.filter((entry) => entry.text || entry.role === "compacted" || entry.role === "tool");
+  return entries.filter((entry) => entry.text || entry.attachments?.length || entry.imageCount || entry.role === "compacted" || entry.role === "tool");
 }
 
 function createCodexProvider(serviceHost) {
@@ -463,7 +496,7 @@ function createCodexProvider(serviceHost) {
           for (const turn of page.data || []) {
             let itemCursor, turnEntries = [];
             do {
-              const itemPage = await server.request("thread/items/list", { threadId: request.sessionId, turnId: turn.id, limit: 100, sortDirection: "asc", ...(itemCursor ? { cursor: itemCursor } : {}) });
+              const itemPage = await server.request("thread/items/list", { threadId: request.sessionId, turnId: turn.id, limit: 20, sortDirection: "asc", ...(itemCursor ? { cursor: itemCursor } : {}) });
               turnEntries.push(...normalizedItems((itemPage.data || []).map((entry) => entry.item || entry)));
               itemCursor = itemPage.nextCursor || null;
             } while (itemCursor);
@@ -490,10 +523,10 @@ function createCodexProvider(serviceHost) {
         const text = typeof request.text === "string" ? request.text : "";
         if (session.busy) {
           // Only the board's own page may add a follow-up to a running turn; slash commands never steer.
-          if (request.steer !== true || session.crossBoard || !text.trim() || text.trimStart().startsWith("/")) { await host.replyError(session.channel, request, "busy", "A turn is already running.", false, session); return; }
+          if (request.steer !== true || session.crossBoard || !text.trim() && !request.attachments?.length || text.trimStart().startsWith("/")) { await host.replyError(session.channel, request, "busy", "A turn is already running.", false, session); return; }
           await steerTurn(session, { ...request, text }); return;
         }
-        session.currentRequestId = request.id; session.busy = true; await callTurn(session, text); return;
+        session.currentRequestId = request.id; session.busy = true; await callTurn(session, text, request.attachments || []); return;
       }
       if (request.type === "control") {
         const result = await (async () => {

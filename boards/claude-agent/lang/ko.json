@@ -352,6 +352,19 @@
     "wake.configure": "Wake Word 설정",
     "wake.configureUnavailable": "호출 문구를 설정하려면 Wake Word를 설치하고 신뢰하세요.",
     "wake.configureFailed": "Wake Word를 열 수 없습니다. 다시 시도하세요.",
-    "wake.configureBusy": "Wake Word가 사용 중입니다. 현재 작업을 마치고 다시 시도하세요."
+    "wake.configureBusy": "Wake Word가 사용 중입니다. 현재 작업을 마치고 다시 시도하세요.",
+    "images.remove": "이미지 제거",
+    "images.groupWarning": "첨부 이미지는 기본 에이전트만 볼 수 있습니다. 참여 에이전트에게는 텍스트만 전송됩니다.",
+    "images.placeholder": "[이미지]",
+    "images.placeholders": "[이미지 {count}개]",
+    "images.unavailable": "[이미지를 사용할 수 없음]",
+    "images.processing": "이미지 처리 중…",
+    "images.processingError": "이미지를 처리할 수 없습니다.",
+    "images.typeError": "지원하지 않는 이미지 형식입니다.",
+    "images.sizeError": "이미지가 너무 커서 첨부할 수 없습니다.",
+    "images.countError": "메시지에는 이미지를 최대 5개까지 첨부할 수 있습니다.",
+    "images.commandConflict": "명령을 보내기 전에 이미지를 제거하세요.",
+    "images.imageOnlyTitle": "이미지 메시지",
+    "images.unsupportedProvider": "이 공급자는 이미지 첨부를 지원하지 않습니다."
   }
 }

@@ -335,6 +335,19 @@
     "wake.configure": "Configure Wake Word",
     "wake.configureUnavailable": "Install and trust Wake Word to configure wake phrases.",
     "wake.configureFailed": "Could not open Wake Word. Try again.",
-    "wake.configureBusy": "Wake Word is busy. Finish its current activity and try again."
+    "wake.configureBusy": "Wake Word is busy. Finish its current activity and try again.",
+    "images.remove": "Remove image",
+    "images.groupWarning": "Only the main agent can see attached images. Joined agents receive text only.",
+    "images.placeholder": "[Image]",
+    "images.placeholders": "[{count} images]",
+    "images.unavailable": "[Image unavailable]",
+    "images.processing": "Processing image…",
+    "images.processingError": "Could not process this image.",
+    "images.typeError": "This image format is not supported.",
+    "images.sizeError": "This image is too large to attach.",
+    "images.countError": "A message can contain at most five images.",
+    "images.commandConflict": "Remove images before sending a command.",
+    "images.imageOnlyTitle": "Image message",
+    "images.unsupportedProvider": "This provider does not support image attachments."
   }
 }

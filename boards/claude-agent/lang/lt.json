@@ -352,6 +352,19 @@
     "wake.configure": "Konfigūruoti Wake Word",
     "wake.configureUnavailable": "Įdiekite „Wake Word“ ir pažymėkite kaip patikimą, kad galėtumėte nustatyti pažadinimo frazes.",
     "wake.configureFailed": "Nepavyko atidaryti „Wake Word“. Bandykite dar kartą.",
-    "wake.configureBusy": "Wake Word užimtas. Užbaikite dabartinį veiksmą ir bandykite dar kartą."
+    "wake.configureBusy": "Wake Word užimtas. Užbaikite dabartinį veiksmą ir bandykite dar kartą.",
+    "images.remove": "Pašalinti vaizdą",
+    "images.groupWarning": "Pridėtus vaizdus mato tik pagrindinis agentas. Prisijungę agentai gauna tik tekstą.",
+    "images.placeholder": "[Vaizdas]",
+    "images.placeholders": "[{count} vaizdai]",
+    "images.unavailable": "[Vaizdas nepasiekiamas]",
+    "images.processing": "Apdorojamas vaizdas…",
+    "images.processingError": "Nepavyko apdoroti šio vaizdo.",
+    "images.typeError": "Šis vaizdo formatas nepalaikomas.",
+    "images.sizeError": "Šis vaizdas per didelis, kad būtų pridėtas.",
+    "images.countError": "Pranešime gali būti ne daugiau kaip penki vaizdai.",
+    "images.commandConflict": "Prieš siųsdami komandą pašalinkite vaizdus.",
+    "images.imageOnlyTitle": "Pranešimas su vaizdu",
+    "images.unsupportedProvider": "Šis teikėjas nepalaiko vaizdų priedų."
   }
 }

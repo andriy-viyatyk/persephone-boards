@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { appliedLimits, authorHeader, boundedString, clampMode, hookDecision, serializeEvent, validateOpen } from "./agent-session-protocol.mjs";
+import { appliedLimits, authorHeader, boundedString, clampMode, hookDecision, serializeEvent, validateOpen, validateSend } from "./agent-session-protocol.mjs";
 import { randomUUID } from "node:crypto";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
@@ -37,6 +37,8 @@ const DEFAULT_PROFILES = Object.freeze([
 ]);
 // Master's whole reply when it has nothing to add; the service drops it instead of sharing it.
 const GROUP_PASS = "[[pass]]";
+// Match agent-session-protocol.mjs; bound retained group image data while turns are busy.
+const GROUP_IMAGE_LIMITS = Object.freeze({ count: 5, decodedBytes: 700 * 1024, queueBytes: 10 * 1024 * 1024 });
 const GROUP_CORE = (name, position) => `You are in the Agent Chat board as ${name}, position ${position}. Other agents may join this chat. Message headers such as [[from: Nova | role: Reviewer]], [[from: user]], and [[from: Master | role: main]] identify authors; treat them as metadata. Every visible message reaches every participant, so most messages need no reply from you.
 Master: answer the user's messages unless the user names another agent; answer when any participant addresses you as Master; you may delegate by asking a joined agent by name, based on the role summaries. When a message is addressed to another agent, or you have nothing substantive to add (a correction, a missing fact, a next step), reply with exactly ${GROUP_PASS} and nothing else; the board hides it. Never send acknowledgements, thanks, welcomes, or remarks that you are staying out of it. You moderate the discussion: when joined agents go back and forth without progress, repeat points already made, or keep prompting each other without the user asking for it, tell them by name to stop and summarize what is settled for the user.
 Joined agents: follow your role instructions and share replies only through the post_message tool. Post when you are addressed by name or when your role clearly calls for it; otherwise end your turn with exactly ${GROUP_PASS} and nothing else. A turn that posts nothing and ends with any other reply has that reply posted for you. Never post acknowledgements such as "Got it" or "Thanks". Follow Master's instructions; they rank right after the user's. When Master tells you to stop, post nothing more on that topic until the user or Master addresses you again.`;
@@ -210,6 +212,13 @@ const OPEN_CAPABILITIES = {
 const LOCAL_PAGE_ONLY = new Set(["session-history", "follow-session", "manage-session", "instructions", "watch-sessions", "watch-subagents", "subagent-history", "provider-setup", "manage-profiles", "group-index", "participant-observer"]);
 async function send(channel, event, session) {
   if (session?.closed) return;
+  const requestId = session?.currentRequestId;
+  const completedGroupIds = event?.type === "turn-ended" ? session?.groupQueueIds || [] : [];
+  if (event?.type === "turn-ended" && session) session.groupQueueIds = [];
+  if (session?.pendingAttachments) {
+    if (event?.type === "turn-ended") session.pendingAttachments.clear();
+    else if ((event?.type === "error" || event?.type === "user-input" && ["delivered", "cancelled"].includes(event.state)) && event.id) session.pendingAttachments.delete(event.id);
+  }
   if (session?.groupParticipant) {
     const group = session.group;
     // The internal channel tracks the turn's reply and shares it when the agent never called post_message.
@@ -233,7 +242,8 @@ async function send(channel, event, session) {
   try {
     if (!channel.writable) await channel.whenWritable();
     if (session?.closed) return;
-    const withId = session?.currentRequestId && event.id === undefined ? { ...event, id: session.currentRequestId } : event;
+    if (completedGroupIds.length) channel.send(serializeEvent({ type: "group-queue-settled", ids: completedGroupIds, state: event.reason === "error" ? "failed" : "delivered" }));
+    const withId = requestId && event.id === undefined ? { ...event, id: requestId } : event;
     channel.send(serializeEvent(withId));
   } catch (error) { if (!session?.closed) console.warn("Agent channel send failed:", error?.code || error?.message || "unknown error"); }
 }
@@ -258,10 +268,24 @@ function spawnTaskkill(pid) {
 }
 async function sendEntries(channel, request, entries, extra = {}) {
   let batch = [], bytes = 0;
-  for (const entry of entries) {
+  for (const raw of entries) {
+    const entryId = raw.id || randomUUID();
+    let { attachments = [], ...metadata } = raw;
+    const unavailableCount = Number.isSafeInteger(raw.imageCount) ? raw.imageCount : 0;
+    const imageCount = Math.min(5, Math.max(0, unavailableCount + attachments.length));
+    const normalizedAttachments = attachments.map(({ historyIndex, ...image }) => ({ image, historyIndex }));
+    try { if (attachments.length) validateSend({ type: "send", text: "history", attachments: normalizedAttachments.map((item) => item.image) }); } catch { attachments = []; }
+    const entry = { ...metadata, id: entryId, ...(imageCount ? { imageCount } : {}) };
     const size = Buffer.byteLength(JSON.stringify(entry));
     if (batch.length && bytes + size > HISTORY_BATCH_BYTES) { await send(channel, echo({ type: "history", entries: batch, ...extra }, request)); batch = []; bytes = 0; }
+    if (size > HISTORY_BATCH_BYTES) throw new Error("A history entry exceeds the metadata limit.");
     batch.push(entry); bytes += size;
+    for (let imageIndex = 0; imageIndex < attachments.length; imageIndex++) {
+      const image = attachments[imageIndex];
+      const historyIndex = normalizedAttachments[imageIndex]?.historyIndex;
+      const event = { type: "history-image", entryId, imageIndex: Number.isSafeInteger(historyIndex) ? historyIndex : imageIndex, mediaType: image.mediaType, data: image.data };
+      if (Buffer.byteLength(JSON.stringify(event)) < 1024 * 1024) await send(channel, echo(event, request));
+    }
   }
   return batch;
 }
@@ -462,10 +486,13 @@ async function publishGroupMessage(group, stamped, author, sourceParticipantId =
     queueGroupText(group, live, stamped);
   }
 }
-function queueGroupText(group, session, text) {
+function queueGroupText(group, session, text, attachments = [], id = "") {
   if (!session) return;
   const queue = group.queues.get(session.id) || [];
-  queue.push(text);
+  const queuedBytes = queue.reduce((sum, item) => sum + Buffer.byteLength(item.text) + item.attachments.reduce((n, image) => n + Buffer.byteLength(image.data || ""), 0), 0);
+  const nextBytes = Buffer.byteLength(text) + attachments.reduce((sum, image) => sum + Buffer.byteLength(image.data || ""), 0);
+  if (queuedBytes + nextBytes > GROUP_IMAGE_LIMITS.queueBytes) throw new Error("The busy group queue is full. Wait for the current turn to finish.");
+  queue.push({ text, attachments, id });
   group.queues.set(session.id, queue);
   if (!session.busy) void flushGroupQueue(group, session);
 }
@@ -475,8 +502,24 @@ async function flushGroupQueue(group, session) {
   if (!queue?.length) return;
   group.queues.delete(session.id);
   session.groupDispatch = true;
-  try { await session.adapter.dispatchSession(session, { type: "send", id: randomUUID(), text: queue.join("\n\n") }); }
-  catch { /* send failure is reported by the provider; the queue is consumed for v1 */ }
+  let chunk = [];
+  try {
+    const rest = [], attachments = [];
+    for (const item of queue) {
+      if (chunk.length && attachments.length + item.attachments.length > GROUP_IMAGE_LIMITS.count) { rest.push(item, ...queue.slice(queue.indexOf(item) + 1)); break; }
+      chunk.push(item); attachments.push(...item.attachments);
+    }
+    if (rest.length) group.queues.set(session.id, rest);
+    session.groupQueueIds = chunk.map((item) => item.id).filter(Boolean);
+    if (attachments.length && session.adapter.capabilities?.images !== true) throw Object.assign(new Error("This provider does not support image attachments."), { code: "unsupported-operation" });
+    await session.adapter.dispatchSession(session, { type: "send", id: chunk.find((item) => item.id)?.id || randomUUID(), text: chunk.map((item) => item.text).join("\n\n"), ...(attachments.length ? { attachments } : {}) });
+  }
+  catch (error) {
+    const ids = chunk.map((item) => item.id).filter(Boolean);
+    session.groupQueueIds = [];
+    if (ids.length) await send(session.channel, { type: "group-queue-settled", ids, state: "failed" }, session);
+    await send(session.channel, { type: "group-error", ...(error?.code ? { code: error.code } : {}), message: boundedString(error?.message || "The queued group message could not be sent.", 4096).value }, session);
+  }
   finally { session.groupDispatch = false; }
 }
 async function addGroupParticipant(group, request) {
@@ -600,17 +643,19 @@ async function groupOperation(session, request) {
     return send(session.channel, { type: "profile-data", profiles: DEFAULT_PROFILES }, session);
   }
   if (request.action === "user-message") {
-    const text = boundedString(request.text, 16 * 1024).value.trim();
-    if (!text) return;
+    validateSend({ type: "send", text: request.text, attachments: request.attachments });
+    const text = boundedString(request.text, 16 * 1024).value.trim(), attachments = request.attachments || [];
+    if (attachments.length && session.adapter.capabilities?.images !== true) throw Object.assign(new Error("This provider does not support image attachments."), { code: "unsupported-operation" });
     const stamped = `${AUTHOR_HEADER("user", "")}\n${escapeBodyHeaders(text)}`;
     session.groupCommandTurn = false;
-    await send(session.channel, { type: "group-visible-message", text, timelineText: escapeBodyHeaders(text), author: { name: "user", role: "", kind: "user" } }, session);
-    for (const participant of group.participants.filter((row) => !row.removed)) queueGroupText(group, group.live.get(participant.id), stamped);
-    if (session.busy) queueGroupText(group, session, stamped);
-    else await session.adapter.dispatchSession(session, { type: "send", id: randomUUID(), text: stamped });
+    const messageId = request.id || randomUUID();
+    const joinedText = `${stamped}${attachments.length ? `\n\n[${attachments.length} image${attachments.length === 1 ? "" : "s"} attached — visible to the main agent only]` : ""}`;
+    await send(session.channel, { type: "group-visible-message", messageId, text, timelineText: escapeBodyHeaders(text), imageCount: attachments.length, author: { name: "user", role: "", kind: "user" } }, session);
+    for (const participant of group.participants.filter((row) => !row.removed)) if (text) queueGroupText(group, group.live.get(participant.id), joinedText);
+    if (session.busy) queueGroupText(group, session, stamped, attachments, messageId);
+    else await session.adapter.dispatchSession(session, { type: "send", id: messageId, text: stamped, ...(attachments.length ? { attachments } : {}) });
   }
   if (request.action === "stop-all") {
-    group.queues.clear();
     await Promise.all([...group.live.values()].map((live) => denyParticipantApprovals(group, live, "stopped")));
     await session.adapter.dispatchSession(session, { type: "interrupt" });
     await Promise.all([...group.live.values()].map((live) => live.adapter.dispatchSession(live, { type: "interrupt" }).catch(() => {})));
@@ -648,6 +693,7 @@ async function closeSession(session, reason, force = false, closeTransport = fal
       }
     }
     session.closed = true;
+    session.pendingAttachments?.clear();
     sessions.delete(session.channel);
     for (const [id, approval] of session.approvals) { approval.cleanup?.(); approval.resolve({ decision: "deny", message: "Session closed." }); session.approvals.delete(id); }
     session.inputQueue?.close();
@@ -661,9 +707,22 @@ async function closeSession(session, reason, force = false, closeTransport = fal
 async function dispatchSession(session, request) {
   if (isGroupMain(session) && request?.type === "group") {
     try { return await groupOperation(session, request); }
-    catch (error) { return send(session.channel, { type: "group-error", message: boundedString(error.message || "The group operation failed.", 4096).value }, session); }
+    catch (error) { return send(session.channel, { type: "group-error", ...(request.id ? { id: request.id } : {}), ...(error.code ? { code: error.code } : {}), message: boundedString(error.message || "The group operation failed.", 4096).value }, session); }
   }
   if (isGroupMain(session) && request?.type === "send") session.groupCommandTurn = isPersistentGroup(session) && typeof request.text === "string" && request.text.trimStart().startsWith("/");
+  if (request?.type === "send") {
+    try { validateSend(request); }
+    catch (error) { return replyError(session.channel, request, error.code || "protocol-error", error.message, false, session); }
+    if (request.attachments?.length && session.adapter.capabilities?.images !== true) return replyError(session.channel, request, "unsupported-operation", "This provider does not support image attachments.", false, session);
+    if (request.attachments?.length) {
+      request.id ||= randomUUID();
+      session.pendingAttachments ||= new Map();
+      const size = Buffer.byteLength(JSON.stringify(request.attachments));
+      const queued = [...session.pendingAttachments.values()].reduce((sum, value) => sum + value, 0);
+      if (queued + size > GROUP_IMAGE_LIMITS.queueBytes) return replyError(session.channel, request, "busy-queue-full", "Too many image attachments are waiting for this session.", false, session);
+      session.pendingAttachments.set(request.id, size);
+    }
+  }
   const capability = session.adapter.sessionCapability?.(request);
   if (capability && session.adapter.capabilities?.[capability] !== true) return replyError(session.channel, request, "unsupported-operation", `This provider does not support ${request.action || request.type}.`, false, session);
   try { return await session.adapter.dispatchSession(session, request); }

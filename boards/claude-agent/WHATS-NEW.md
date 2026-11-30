@@ -1,3 +1,6 @@
+## 1.7.0
+- Paste images into a message with Ctrl+V: up to five per message, each with a removable preview; send them with or without text. In group chats only the main agent sees the images.
+
 ## 1.6.0
 - An agent profile can have its own **Working folder**. Invite that agent from a chat in another project and it works in its own project, with that project's instructions (`CLAUDE.md` / `AGENTS.md`). For example, a chat in your app can invite an agent for a library the app uses, to fix a bug found there. Leave the folder empty and the agent shares the chat's folder, as before. The invite menu and the join notice show the folder.
 - A joined Claude agent whose preset asks before acting (**Ask** or **Auto edit**) now shows its approval request in the main chat. It used to refuse those actions silently (running commands, skills), so the agent could only read. A joined agent's approval card also no longer loses its buttons when the main agent replies.

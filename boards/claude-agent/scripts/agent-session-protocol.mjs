@@ -2,6 +2,8 @@ import path from "node:path";
 
 export const CONTRACT_VERSION = 1;
 export const MODES = ["read-only", "ask", "auto-edit", "full-auto"];
+// Keep these protocol bounds aligned with the composer and resident service.
+export const IMAGE_ATTACHMENT_LIMITS = Object.freeze({ count: 5, decodedBytes: 700 * 1024, totalDecodedBytes: 5 * 700 * 1024 });
 const MODE_RANK = new Map(MODES.map((mode, index) => [mode, index]));
 
 export function clampMode(requested, ceiling) {
@@ -33,6 +35,33 @@ export function validateOpen(open) {
   if (open.mcp !== undefined && (!open.mcp || typeof open.mcp !== "object" || (open.mcp.persephone !== undefined && typeof open.mcp.persephone !== "boolean"))) throw protocolError("MCP options are invalid.");
   if (open.groupChat !== undefined) validateGroupIdentity(open.groupChat);
   return open;
+}
+
+export function validateSend(request) {
+  if (!request || request.type !== "send") throw protocolError("A send request is required.");
+  if (typeof request.text !== "string") throw protocolError("send.text must be a string.");
+  if (request.id !== undefined && (typeof request.id !== "string" || request.id.length > 256)) throw protocolError("Request id must be a short string.");
+  if (request.steer !== undefined && request.steer !== true && request.steer !== false) throw protocolError("send.steer must be a boolean.");
+  if (request.attachments !== undefined && !Array.isArray(request.attachments)) throw protocolError("send.attachments must be an array.");
+  const attachments = request.attachments || [];
+  if (attachments.length > IMAGE_ATTACHMENT_LIMITS.count) throw protocolError("A message can contain at most five images.");
+  let total = 0;
+  const signatures = {
+    "image/png": (b) => b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+    "image/jpeg": (b) => b.length >= 3 && b[0] === 255 && b[1] === 216 && b[2] === 255,
+    "image/gif": (b) => b.length >= 6 && ["GIF87a", "GIF89a"].includes(b.subarray(0, 6).toString("ascii")),
+    "image/webp": (b) => b.length >= 12 && b.subarray(0, 4).toString("ascii") === "RIFF" && b.subarray(8, 12).toString("ascii") === "WEBP",
+  };
+  for (const image of attachments) {
+    if (!image || typeof image !== "object" || Array.isArray(image) || Object.keys(image).some((key) => !["type", "mediaType", "data"].includes(key)) || image.type !== "image" || typeof image.mediaType !== "string" || !signatures[image.mediaType] || typeof image.data !== "string") throw protocolError("An image attachment is invalid or unsupported.");
+    if (!image.data.length || image.data.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(image.data)) throw protocolError("Image data must be canonical base64.");
+    const bytes = Buffer.from(image.data, "base64");
+    if (bytes.toString("base64") !== image.data || bytes.length > IMAGE_ATTACHMENT_LIMITS.decodedBytes || !signatures[image.mediaType](bytes)) throw protocolError("Image data is malformed, oversized, or does not match its media type.");
+    total += bytes.length;
+  }
+  if (total > IMAGE_ATTACHMENT_LIMITS.totalDecodedBytes) throw protocolError("Image attachments exceed the message size limit.");
+  if (!request.text.trim() && !attachments.length) throw protocolError("A message needs text or an image.");
+  return request;
 }
 
 export function validateGroupIdentity(value) {
@@ -140,7 +169,7 @@ export function appliedLimits(requested = {}) {
 
 export function serializeEvent(event) {
   let json = JSON.stringify(event);
-  if (utf8Size(json) <= 900 * 1024) return event;
-  const bounded = boundedString(json, 900 * 1024 - 128);
+  if (utf8Size(json) <= 1024 * 1024 - 1) return event;
+  const bounded = boundedString(json, 1024 * 1024 - 256);
   return { type: "notice", message: "An oversized provider event was truncated.", detail: bounded.value, truncated: true };
 }

@@ -352,6 +352,19 @@
     "wake.configure": "Seadista Wake Word",
     "wake.configureUnavailable": "Aktiveerimisfraaside seadistamiseks paigalda Wake Word ja määra see usaldusväärseks.",
     "wake.configureFailed": "Wake Wordi ei saanud avada. Proovi uuesti.",
-    "wake.configureBusy": "Wake Word on hõivatud. Lõpeta praegune tegevus ja proovi uuesti."
+    "wake.configureBusy": "Wake Word on hõivatud. Lõpeta praegune tegevus ja proovi uuesti.",
+    "images.remove": "Eemalda pilt",
+    "images.groupWarning": "Manustatud pilte näeb ainult põhiagent. Liitunud agendid saavad ainult teksti.",
+    "images.placeholder": "[Pilt]",
+    "images.placeholders": "[{count} pilti]",
+    "images.unavailable": "[Pilt pole saadaval]",
+    "images.processing": "Pildi töötlemine…",
+    "images.processingError": "Pilti ei saanud töödelda.",
+    "images.typeError": "Seda pildivormingut ei toetata.",
+    "images.sizeError": "See pilt on manustamiseks liiga suur.",
+    "images.countError": "Sõnum võib sisaldada kuni viis pilti.",
+    "images.commandConflict": "Eemalda pildid enne käsu saatmist.",
+    "images.imageOnlyTitle": "Pildisõnum",
+    "images.unsupportedProvider": "See teenusepakkuja ei toeta piltide manustamist."
   }
 }

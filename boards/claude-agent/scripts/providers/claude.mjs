@@ -147,7 +147,7 @@ const MODEL_ALIASES = [
   { id: "opus", label: "Opus (CLI alias)", efforts: EFFORT_LEVELS },
   { id: "haiku", label: "Haiku (CLI alias)", efforts: EFFORT_LEVELS },
 ];
-const CAPABILITIES = Object.freeze({ providerSetup: true, sessionStore: true, transcriptFollow: true, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: true, mcpPanel: true, subagents: true, tokenUsage: true, costUsage: true, contextUsage: true, rateLimits: true, steer: true });
+const CAPABILITIES = Object.freeze({ providerSetup: true, sessionStore: true, transcriptFollow: true, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: true, mcpPanel: true, subagents: true, tokenUsage: true, costUsage: true, contextUsage: true, rateLimits: true, steer: true, images: true });
 // Follow-up ("steer") messages pushed into a running turn. If steers are still pending when a turn result
 // arrives, the provider waits this long for their follow-up turn to start before it ends the turn anyway
 // (a CLI that neither folds them nor reports them would otherwise leave the session busy).
@@ -272,12 +272,21 @@ function historyEntries(message) {
   const content = message.message?.content;
   const blocks = typeof content === "string" ? [{ type: "text", text: content }] : Array.isArray(content) ? content : [];
   const entries = [];
+  let imageIndex = 0;
   for (const block of blocks) {
     if (block?.type === "text" && block.text?.trim()) {
       const entry = message.type === "user" ? userTextEntry(message, block.text) : textEntry("agent", block.text);
       if (entry) entries.push(entry);
     } else if (block?.type === "tool_use" && message.type === "assistant") {
       entries.push({ role: "tool", name: block.name, input: summarizeToolInput(block.name, block.input).summary, ...(typeof block.id === "string" ? { callId: block.id } : {}) });
+    } else if (block?.type === "image" && message.type === "user") {
+      const last = entries[entries.length - 1];
+      const available = block.source?.type === "base64" && typeof block.source.media_type === "string" && typeof block.source.data === "string";
+      if (last?.role === "user") {
+        if (available) (last.attachments ||= []).push({ type: "image", mediaType: block.source.media_type, data: block.source.data, historyIndex: imageIndex });
+        else last.imageCount = (last.imageCount || 0) + 1;
+      } else entries.push({ role: "user", text: "", ...(available ? { attachments: [{ type: "image", mediaType: block.source.media_type, data: block.source.data, historyIndex: imageIndex }] } : { imageCount: 1 }) });
+      imageIndex++;
     }
   }
   return entries;
@@ -638,8 +647,9 @@ async function askUserQuestion(session, input, signal) {
   return { behavior: "deny", message: result.message || "The user skipped these questions. Continue with your best judgment, or ask in your reply." };
 }
 
-function userMessage(text, uuid) {
-  return { type: "user", message: { role: "user", content: text }, parent_tool_use_id: null, ...(uuid ? { uuid } : {}) };
+function userMessage(text, uuid, attachments = []) {
+  const content = attachments.length ? [ ...(text ? [{ type: "text", text }] : []), ...attachments.map((image) => ({ type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } })) ] : text;
+  return { type: "user", message: { role: "user", content }, parent_tool_use_id: null, ...(uuid ? { uuid } : {}) };
 }
 
 // Provider-specific additive event (consumers ignore unknown types): model, effort, context fill,
@@ -845,25 +855,24 @@ async function startSession(channel, openRequest, info) {
 async function handleSessionMessage(session, request) {
   if (session.closed || !request || typeof request.type !== "string") return;
   if (request.type === "send") {
-    if (typeof request.text !== "string" || !request.text.trim()) return replyError(session.channel, request, "protocol-error", "send.text must be a non-empty string.", false, session);
+    if (typeof request.text !== "string" || !request.text.trim() && !request.attachments?.length) return replyError(session.channel, request, "protocol-error", "send requires text or images.", false, session);
     if (request.id !== undefined && (typeof request.id !== "string" || request.id.length > 256)) return replyError(session.channel, request, "protocol-error", "Request id must be a short string.", false, session);
     if (session.busy) {
       // Only the board's own page may add a follow-up to a running turn; slash commands never steer.
       if (request.steer !== true || session.crossBoard || request.text.trimStart().startsWith("/")) return replyError(session.channel, request, "busy", "A turn is already running.", false, session);
       const uuid = randomUUID();
       session.steers.set(uuid, { requestId: request.id, delivered: false, nextTurn: false });
-      session.inputQueue.push(userMessage(request.text, uuid));
+      session.inputQueue.push(userMessage(request.text, uuid, request.attachments || []));
       await sendSteerState(session, session.steers.get(uuid), "queued");
       return;
     }
     if (session.open.limits?.maxUserTurns && session.completedTurns >= session.open.limits.maxUserTurns) return replyError(session.channel, request, "limit-reached", "The session reached maxUserTurns.", false, session);
-    if (request.attachments?.length) return replyError(session.channel, request, "protocol-error", "Attachments are not supported by this provider.", false, session);
     session.busy = true;
     session.interrupted = false;
     session.currentRequestId = request.id;
     await send(session.channel, echo({ type: "turn-started", turnId: randomUUID() }, request), session);
     trackTypedCommand(session, request.text);
-    session.inputQueue.push(userMessage(request.text));
+    session.inputQueue.push(userMessage(request.text, undefined, request.attachments || []));
     return;
   }
   if (request.type === "interrupt") {

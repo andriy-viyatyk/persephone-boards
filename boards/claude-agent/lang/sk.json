@@ -352,6 +352,19 @@
     "wake.configure": "Nastaviť Wake Word",
     "wake.configureUnavailable": "Nainštalujte Wake Word a označte ho ako dôveryhodný, aby ste mohli nastaviť aktivačné frázy.",
     "wake.configureFailed": "Wake Word sa nepodarilo otvoriť. Skúste znova.",
-    "wake.configureBusy": "Wake Word je zaneprázdnený. Dokončite aktuálnu činnosť a skúste znova."
+    "wake.configureBusy": "Wake Word je zaneprázdnený. Dokončite aktuálnu činnosť a skúste znova.",
+    "images.remove": "Odstrániť obrázok",
+    "images.groupWarning": "Priložené obrázky vidí iba hlavný agent. Pripojení agenti dostanú iba text.",
+    "images.placeholder": "[Obrázok]",
+    "images.placeholders": "[{count} obrázkov]",
+    "images.unavailable": "[Obrázok nie je dostupný]",
+    "images.processing": "Spracúva sa obrázok…",
+    "images.processingError": "Obrázok sa nepodarilo spracovať.",
+    "images.typeError": "Tento formát obrázka nie je podporovaný.",
+    "images.sizeError": "Obrázok je príliš veľký na priloženie.",
+    "images.countError": "Správa môže obsahovať najviac päť obrázkov.",
+    "images.commandConflict": "Pred odoslaním príkazu odstráňte obrázky.",
+    "images.imageOnlyTitle": "Správa s obrázkom",
+    "images.unsupportedProvider": "Tento poskytovateľ nepodporuje obrázkové prílohy."
   }
 }

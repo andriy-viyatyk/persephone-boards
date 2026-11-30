@@ -352,6 +352,19 @@
     "wake.configure": "Wake Word beállítása",
     "wake.configureUnavailable": "Az ébresztő kifejezések beállításához telepítsd a Wake Wordöt, és jelöld megbízhatónak.",
     "wake.configureFailed": "Nem sikerült megnyitni a Wake Wordöt. Próbáld újra.",
-    "wake.configureBusy": "A Wake Word foglalt. Fejezd be az aktuális műveletet, és próbáld újra."
+    "wake.configureBusy": "A Wake Word foglalt. Fejezd be az aktuális műveletet, és próbáld újra.",
+    "images.remove": "Kép eltávolítása",
+    "images.groupWarning": "A csatolt képeket csak a főügynök látja. A csatlakozott ügynökök csak szöveget kapnak.",
+    "images.placeholder": "[Kép]",
+    "images.placeholders": "[{count} kép]",
+    "images.unavailable": "[A kép nem érhető el]",
+    "images.processing": "Kép feldolgozása…",
+    "images.processingError": "A kép feldolgozása nem sikerült.",
+    "images.typeError": "Ez a képformátum nem támogatott.",
+    "images.sizeError": "A kép túl nagy a csatoláshoz.",
+    "images.countError": "Egy üzenet legfeljebb öt képet tartalmazhat.",
+    "images.commandConflict": "Parancs küldése előtt távolítsa el a képeket.",
+    "images.imageOnlyTitle": "Képes üzenet",
+    "images.unsupportedProvider": "Ez a szolgáltató nem támogatja a képmellékleteket."
   }
 }

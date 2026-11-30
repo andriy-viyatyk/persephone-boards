@@ -352,6 +352,19 @@
     "wake.configure": "Wake Word konfigurieren",
     "wake.configureUnavailable": "Installieren Sie Wake Word und vertrauen Sie ihm, um Weckphrasen zu konfigurieren.",
     "wake.configureFailed": "Wake Word konnte nicht geöffnet werden. Versuchen Sie es erneut.",
-    "wake.configureBusy": "Wake Word ist beschäftigt. Beenden Sie die aktuelle Aktion und versuchen Sie es erneut."
+    "wake.configureBusy": "Wake Word ist beschäftigt. Beenden Sie die aktuelle Aktion und versuchen Sie es erneut.",
+    "images.remove": "Bild entfernen",
+    "images.groupWarning": "Nur der Hauptagent kann angehängte Bilder sehen. Beigetretene Agenten erhalten nur Text.",
+    "images.placeholder": "[Bild]",
+    "images.placeholders": "[{count} Bilder]",
+    "images.unavailable": "[Bild nicht verfügbar]",
+    "images.processing": "Bild wird verarbeitet…",
+    "images.processingError": "Dieses Bild konnte nicht verarbeitet werden.",
+    "images.typeError": "Dieses Bildformat wird nicht unterstützt.",
+    "images.sizeError": "Dieses Bild ist zu groß zum Anhängen.",
+    "images.countError": "Eine Nachricht kann höchstens fünf Bilder enthalten.",
+    "images.commandConflict": "Entfernen Sie Bilder, bevor Sie einen Befehl senden.",
+    "images.imageOnlyTitle": "Bildnachricht",
+    "images.unsupportedProvider": "Dieser Anbieter unterstützt keine Bildanhänge."
   }
 }

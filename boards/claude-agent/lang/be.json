@@ -352,6 +352,19 @@
     "wake.configure": "Наладзіць Wake Word",
     "wake.configureUnavailable": "Усталюйце Wake Word і даверце яму, каб наладзіць фразы абуджэння.",
     "wake.configureFailed": "Не ўдалося адкрыць Wake Word. Паспрабуйце зноў.",
-    "wake.configureBusy": "Wake Word заняты. Завяршыце бягучае дзеянне і паспрабуйце зноў."
+    "wake.configureBusy": "Wake Word заняты. Завяршыце бягучае дзеянне і паспрабуйце зноў.",
+    "images.remove": "Выдаліць выяву",
+    "images.groupWarning": "Выявы бачыць толькі галоўны агент. Далучаныя агенты атрымліваюць толькі тэкст.",
+    "images.placeholder": "[Выява]",
+    "images.placeholders": "[{count} выяў]",
+    "images.unavailable": "[Выява недаступная]",
+    "images.processing": "Апрацоўка выявы…",
+    "images.processingError": "Не ўдалося апрацаваць выяву.",
+    "images.typeError": "Гэты фармат выявы не падтрымліваецца.",
+    "images.sizeError": "Выява занадта вялікая для адпраўкі.",
+    "images.countError": "У паведамленні можа быць не больш за пяць выяў.",
+    "images.commandConflict": "Выдаліце выявы перад адпраўкай каманды.",
+    "images.imageOnlyTitle": "Выява",
+    "images.unsupportedProvider": "Гэты правайдар не падтрымлівае выявы."
   }
 }

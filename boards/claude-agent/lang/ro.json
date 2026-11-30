@@ -352,6 +352,19 @@
     "wake.configure": "Configurează Wake Word",
     "wake.configureUnavailable": "Instalează Wake Word și acordă-i încredere pentru a configura expresiile de activare.",
     "wake.configureFailed": "Nu s-a putut deschide Wake Word. Încearcă din nou.",
-    "wake.configureBusy": "Wake Word este ocupat. Termină activitatea curentă și încearcă din nou."
+    "wake.configureBusy": "Wake Word este ocupat. Termină activitatea curentă și încearcă din nou.",
+    "images.remove": "Elimină imaginea",
+    "images.groupWarning": "Doar agentul principal poate vedea imaginile atașate. Agenții participanți primesc doar text.",
+    "images.placeholder": "[Imagine]",
+    "images.placeholders": "[{count} imagini]",
+    "images.unavailable": "[Imagine indisponibilă]",
+    "images.processing": "Se procesează imaginea…",
+    "images.processingError": "Imaginea nu a putut fi procesată.",
+    "images.typeError": "Acest format de imagine nu este acceptat.",
+    "images.sizeError": "Imaginea este prea mare pentru a fi atașată.",
+    "images.countError": "Un mesaj poate conține cel mult cinci imagini.",
+    "images.commandConflict": "Elimină imaginile înainte de a trimite o comandă.",
+    "images.imageOnlyTitle": "Mesaj cu imagine",
+    "images.unsupportedProvider": "Acest furnizor nu acceptă imagini atașate."
   }
 }

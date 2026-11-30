@@ -352,6 +352,19 @@
     "wake.configure": "Wake Word を設定",
     "wake.configureUnavailable": "起動フレーズを設定するには、Wake Word をインストールして信頼してください。",
     "wake.configureFailed": "Wake Word を開けませんでした。再試行してください。",
-    "wake.configureBusy": "Wake Word は使用中です。現在の操作を終えてから再試行してください。"
+    "wake.configureBusy": "Wake Word は使用中です。現在の操作を終えてから再試行してください。",
+    "images.remove": "画像を削除",
+    "images.groupWarning": "添付画像を見られるのはメインエージェントのみです。参加エージェントにはテキストのみ送信されます。",
+    "images.placeholder": "[画像]",
+    "images.placeholders": "[画像 {count} 件]",
+    "images.unavailable": "[画像を利用できません]",
+    "images.processing": "画像を処理中…",
+    "images.processingError": "画像を処理できませんでした。",
+    "images.typeError": "この画像形式には対応していません。",
+    "images.sizeError": "画像が大きすぎて添付できません。",
+    "images.countError": "1 件のメッセージに添付できる画像は 5 枚までです。",
+    "images.commandConflict": "コマンドを送る前に画像を削除してください。",
+    "images.imageOnlyTitle": "画像メッセージ",
+    "images.unsupportedProvider": "このプロバイダーは画像添付に対応していません。"
   }
 }

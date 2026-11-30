@@ -352,6 +352,19 @@
     "wake.configure": "Configurer Wake Word",
     "wake.configureUnavailable": "Installez Wake Word et accordez-lui votre confiance pour configurer les phrases d’activation.",
     "wake.configureFailed": "Impossible d’ouvrir Wake Word. Réessayez.",
-    "wake.configureBusy": "Wake Word est occupé. Terminez l’activité en cours et réessayez."
+    "wake.configureBusy": "Wake Word est occupé. Terminez l’activité en cours et réessayez.",
+    "images.remove": "Supprimer l’image",
+    "images.groupWarning": "Seul l’agent principal peut voir les images jointes. Les agents invités ne reçoivent que le texte.",
+    "images.placeholder": "[Image]",
+    "images.placeholders": "[{count} images]",
+    "images.unavailable": "[Image indisponible]",
+    "images.processing": "Traitement de l’image…",
+    "images.processingError": "Impossible de traiter cette image.",
+    "images.typeError": "Ce format d’image n’est pas pris en charge.",
+    "images.sizeError": "Cette image est trop volumineuse pour être jointe.",
+    "images.countError": "Un message peut contenir au maximum cinq images.",
+    "images.commandConflict": "Supprimez les images avant d’envoyer une commande.",
+    "images.imageOnlyTitle": "Message avec image",
+    "images.unsupportedProvider": "Ce fournisseur ne prend pas en charge les images jointes."
   }
 }

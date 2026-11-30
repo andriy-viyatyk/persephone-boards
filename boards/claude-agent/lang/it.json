@@ -352,6 +352,19 @@
     "wake.configure": "Configura Wake Word",
     "wake.configureUnavailable": "Installa Wake Word e consideralo attendibile per configurare le frasi di attivazione.",
     "wake.configureFailed": "Impossibile aprire Wake Word. Riprova.",
-    "wake.configureBusy": "Wake Word è occupato. Termina l’attività corrente e riprova."
+    "wake.configureBusy": "Wake Word è occupato. Termina l’attività corrente e riprova.",
+    "images.remove": "Rimuovi immagine",
+    "images.groupWarning": "Solo l’agente principale può vedere le immagini allegate. Gli agenti partecipanti ricevono solo testo.",
+    "images.placeholder": "[Immagine]",
+    "images.placeholders": "[{count} immagini]",
+    "images.unavailable": "[Immagine non disponibile]",
+    "images.processing": "Elaborazione immagine…",
+    "images.processingError": "Impossibile elaborare questa immagine.",
+    "images.typeError": "Questo formato immagine non è supportato.",
+    "images.sizeError": "Questa immagine è troppo grande da allegare.",
+    "images.countError": "Un messaggio può contenere al massimo cinque immagini.",
+    "images.commandConflict": "Rimuovi le immagini prima di inviare un comando.",
+    "images.imageOnlyTitle": "Messaggio con immagine",
+    "images.unsupportedProvider": "Questo provider non supporta gli allegati immagine."
   }
 }

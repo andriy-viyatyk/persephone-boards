@@ -352,6 +352,19 @@
     "wake.configure": "Налаштувати Wake Word",
     "wake.configureUnavailable": "Установіть Wake Word і надайте йому довіру, щоб налаштувати фрази пробудження.",
     "wake.configureFailed": "Не вдалося відкрити Wake Word. Спробуйте знову.",
-    "wake.configureBusy": "Wake Word зайнятий. Завершіть поточну дію та спробуйте знову."
+    "wake.configureBusy": "Wake Word зайнятий. Завершіть поточну дію та спробуйте знову.",
+    "images.remove": "Видалити зображення",
+    "images.groupWarning": "Долучені зображення бачить лише головний агент. Інші агенти отримують тільки текст.",
+    "images.placeholder": "[Зображення]",
+    "images.placeholders": "[{count} зображень]",
+    "images.unavailable": "[Зображення недоступне]",
+    "images.processing": "Обробка зображення…",
+    "images.processingError": "Не вдалося обробити це зображення.",
+    "images.typeError": "Цей формат зображення не підтримується.",
+    "images.sizeError": "Зображення завелике для долучення.",
+    "images.countError": "Повідомлення може містити не більше п’яти зображень.",
+    "images.commandConflict": "Видаліть зображення перед надсиланням команди.",
+    "images.imageOnlyTitle": "Повідомлення із зображенням",
+    "images.unsupportedProvider": "Цей провайдер не підтримує вкладені зображення."
   }
 }

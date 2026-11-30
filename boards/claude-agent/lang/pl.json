@@ -352,6 +352,19 @@
     "wake.configure": "Skonfiguruj Wake Word",
     "wake.configureUnavailable": "Zainstaluj Wake Word i oznacz go jako zaufany, aby skonfigurować frazy wybudzające.",
     "wake.configureFailed": "Nie można otworzyć Wake Word. Spróbuj ponownie.",
-    "wake.configureBusy": "Wake Word jest zajęty. Zakończ bieżącą czynność i spróbuj ponownie."
+    "wake.configureBusy": "Wake Word jest zajęty. Zakończ bieżącą czynność i spróbuj ponownie.",
+    "images.remove": "Usuń obraz",
+    "images.groupWarning": "Załączone obrazy widzi tylko główny agent. Pozostali agenci otrzymują tylko tekst.",
+    "images.placeholder": "[Obraz]",
+    "images.placeholders": "[{count} obrazy]",
+    "images.unavailable": "[Obraz niedostępny]",
+    "images.processing": "Przetwarzanie obrazu…",
+    "images.processingError": "Nie udało się przetworzyć obrazu.",
+    "images.typeError": "Ten format obrazu nie jest obsługiwany.",
+    "images.sizeError": "Ten obraz jest zbyt duży, aby go załączyć.",
+    "images.countError": "Wiadomość może zawierać maksymalnie pięć obrazów.",
+    "images.commandConflict": "Usuń obrazy przed wysłaniem polecenia.",
+    "images.imageOnlyTitle": "Wiadomość z obrazem",
+    "images.unsupportedProvider": "Ten dostawca nie obsługuje załączników graficznych."
   }
 }

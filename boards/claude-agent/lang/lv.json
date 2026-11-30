@@ -352,6 +352,19 @@
     "wake.configure": "Konfigurēt Wake Word",
     "wake.configureUnavailable": "Instalējiet Wake Word un uzticieties tam, lai konfigurētu aktivizēšanas frāzes.",
     "wake.configureFailed": "Neizdevās atvērt Wake Word. Mēģiniet vēlreiz.",
-    "wake.configureBusy": "Wake Word ir aizņemts. Pabeidziet pašreizējo darbību un mēģiniet vēlreiz."
+    "wake.configureBusy": "Wake Word ir aizņemts. Pabeidziet pašreizējo darbību un mēģiniet vēlreiz.",
+    "images.remove": "Noņemt attēlu",
+    "images.groupWarning": "Pievienotos attēlus redz tikai galvenais aģents. Pārējie aģenti saņem tikai tekstu.",
+    "images.placeholder": "[Attēls]",
+    "images.placeholders": "[{count} attēli]",
+    "images.unavailable": "[Attēls nav pieejams]",
+    "images.processing": "Attēla apstrāde…",
+    "images.processingError": "Nevarēja apstrādāt šo attēlu.",
+    "images.typeError": "Šis attēla formāts netiek atbalstīts.",
+    "images.sizeError": "Šis attēls ir pārāk liels, lai to pievienotu.",
+    "images.countError": "Ziņojumā var būt ne vairāk kā pieci attēli.",
+    "images.commandConflict": "Pirms komandas nosūtīšanas noņemiet attēlus.",
+    "images.imageOnlyTitle": "Ziņojums ar attēlu",
+    "images.unsupportedProvider": "Šis pakalpojumu sniedzējs neatbalsta attēlu pielikumus."
   }
 }

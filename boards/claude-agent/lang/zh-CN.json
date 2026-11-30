@@ -352,6 +352,19 @@
     "wake.configure": "配置 Wake Word",
     "wake.configureUnavailable": "安装并信任 Wake Word 以配置唤醒短语。",
     "wake.configureFailed": "无法打开 Wake Word，请重试。",
-    "wake.configureBusy": "Wake Word 正在使用中。请完成当前操作后重试。"
+    "wake.configureBusy": "Wake Word 正在使用中。请完成当前操作后重试。",
+    "images.remove": "移除图片",
+    "images.groupWarning": "只有主代理可以看到附件图片。加入的代理只会收到文本。",
+    "images.placeholder": "[图片]",
+    "images.placeholders": "[{count} 张图片]",
+    "images.unavailable": "[图片不可用]",
+    "images.processing": "正在处理图片…",
+    "images.processingError": "无法处理此图片。",
+    "images.typeError": "不支持此图片格式。",
+    "images.sizeError": "此图片太大，无法添加。",
+    "images.countError": "每条消息最多可包含五张图片。",
+    "images.commandConflict": "发送命令前请移除图片。",
+    "images.imageOnlyTitle": "图片消息",
+    "images.unsupportedProvider": "此提供方不支持图片附件。"
   }
 }

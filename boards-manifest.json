@@ -385,16 +385,16 @@
     },
     {
       "id": "claude-agent",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "name": "Agent Chat",
       "description": "A resumable agent session provider and chat board for the installed Claude and Codex CLIs.",
       "standalone": true,
       "minAppVersion": "5.0.18",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.6.0/claude-agent.zip",
-        "size": 331059,
-        "sha256": "3f1ff560f601fb0b8b9b24baf7aea8369edbae3adb286200407d4e13ddb2042a"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.7.0/claude-agent.zip",
+        "size": 342910,
+        "sha256": "bdbd1ccd1bc54c69fa34a65af0611175cd9d232535fbd6a49de0cd532ba07f64"
       },
       "localized": {
         "be": {

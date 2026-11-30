@@ -3,6 +3,16 @@
   "id": "claude-agent",
   "versions": [
     {
+      "version": "1.7.0",
+      "date": "2026-11-30",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.7.0/claude-agent.zip",
+        "size": 342910,
+        "sha256": "bdbd1ccd1bc54c69fa34a65af0611175cd9d232535fbd6a49de0cd532ba07f64"
+      },
+      "minAppVersion": "5.0.18"
+    },
+    {
       "version": "1.6.0",
       "date": "2026-11-29",
       "archive": {

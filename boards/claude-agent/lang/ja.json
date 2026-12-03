@@ -85,7 +85,9 @@
     "noSessions": "セッションはありません。",
     "loadingSessions": "セッションを読み込み中…",
     "search.placeholder": "セッションを検索",
-    "search.inChats": "チャット内を検索",
+    "search.inChatsOn": "チャット内検索: オン",
+
+    "search.inChatsOff": "チャット内検索: オフ",
     "search.searching": "チャットを検索中…",
     "search.noMatches": "一致するセッションはありません。",
     "noFolder": "（作業ディレクトリなし）",

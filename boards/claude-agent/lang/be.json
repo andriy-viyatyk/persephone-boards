@@ -85,7 +85,9 @@
     "noSessions": "Сеансаў пакуль няма.",
     "loadingSessions": "Загрузка сеансаў…",
     "search.placeholder": "Пошук сеансаў",
-    "search.inChats": "Шукаць у чатах",
+    "search.inChatsOn": "Пошук у чатах уключаны",
+
+    "search.inChatsOff": "Пошук у чатах выключаны",
     "search.searching": "Пошук у чатах…",
     "search.noMatches": "Няма адпаведных сеансаў.",
     "noFolder": "(без працоўнай папкі)",

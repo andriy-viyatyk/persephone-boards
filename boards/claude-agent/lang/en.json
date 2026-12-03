@@ -85,7 +85,9 @@
     "noSessions": "No sessions yet.",
     "loadingSessions": "Loading sessions…",
     "search.placeholder": "Search sessions",
-    "search.inChats": "Search in chats",
+    "search.inChatsOn": "Search in chats is on",
+
+    "search.inChatsOff": "Search in chats is off",
     "search.searching": "Searching chats…",
     "search.noMatches": "No matching sessions.",
     "noFolder": "(no working directory)",

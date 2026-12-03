@@ -85,7 +85,9 @@
     "noSessions": "暂无会话。",
     "loadingSessions": "正在加载会话…",
     "search.placeholder": "搜索会话",
-    "search.inChats": "在聊天中搜索",
+    "search.inChatsOn": "在聊天中搜索：开",
+
+    "search.inChatsOff": "在聊天中搜索：关",
     "search.searching": "正在搜索聊天…",
     "search.noMatches": "没有匹配的会话。",
     "noFolder": "（无工作目录）",

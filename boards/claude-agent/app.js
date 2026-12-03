@@ -957,8 +957,8 @@ const expandedFolders = new Set();
 let folderTreeSeeded = false;
 
 // ── Sidebar search ─────────────────────────────────────────────────────────
-// Typing filters the list by session name at once. With "In chats" checked the service also searches the stored
-// messages (debounced); those matches join the name matches when they arrive. Neither the text nor the checkbox is
+// Typing filters the list by session name at once. With the "Search in chats" toggle on the service also searches the stored
+// messages (debounced); those matches join the name matches when they arrive. Neither the text nor the toggle is
 // saved: a reloaded board starts unfiltered. While a search is active every folder with a match is open, and the
 // folders collapsed during it are tracked apart from the normal expansion.
 const SEARCH_DEBOUNCE_MS = 250;
@@ -1057,8 +1057,10 @@ searchInput.addEventListener("keydown", (event) => {
   searchInput.value = "";
   searchInput.dispatchEvent(new Event("input"));
 });
-searchInChats.addEventListener("change", () => {
-  sessionSearch.inChats = searchInChats.checked;
+searchInChats.addEventListener("click", () => {
+  sessionSearch.inChats = !sessionSearch.inChats;
+  searchInChats.setAttribute("aria-pressed", String(sessionSearch.inChats));
+  searchInChats.title = t(sessionSearch.inChats ? "search.inChatsOn" : "search.inChatsOff");
   scheduleChatSearch();
   scheduleChatHighlight();
   renderSessions();

@@ -85,7 +85,9 @@
     "noSessions": "Zatiaľ tu nie sú žiadne relácie.",
     "loadingSessions": "Načítavajú sa relácie…",
     "search.placeholder": "Hľadať relácie",
-    "search.inChats": "Hľadať v četoch",
+    "search.inChatsOn": "Hľadanie v četoch je zapnuté",
+
+    "search.inChatsOff": "Hľadanie v četoch je vypnuté",
     "search.searching": "Prehľadávajú sa čety…",
     "search.noMatches": "Žiadne zodpovedajúce relácie.",
     "noFolder": "(bez pracovného priečinka)",

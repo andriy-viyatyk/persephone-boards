@@ -30,10 +30,11 @@ body.resizing { cursor: col-resize; user-select: none; }
 .session-search { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 2px; font-family: var(--chat-font); }
 .session-search input[type=search] { flex: 1; min-width: 0; height: 22px; padding: 0 6px; font-size: 12px; }
 .session-search input[type=search]:focus { outline: none; border-color: var(--p-accent); }
-/* The page's form labels stack their contents (label { flex-direction: column }); this one is a row. */
-.session-search-chats { flex: none; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 3px; padding-right: 2px; color: var(--p-text-muted); cursor: pointer; user-select: none; }
-.session-search-chats input { flex: none; margin: 0; padding: 0; accent-color: var(--p-accent); cursor: pointer; }
-.session-search-chats:hover, .session-search-chats:has(input:checked) { color: var(--p-text); }
+/* "Search in chats" toggle: the chat icon alone, muted when off and in the accent colour when on. */
+.session-search-chats { flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border-color: transparent; background: transparent; color: var(--p-text-muted); opacity: .6; }
+.session-search-chats:hover:not(:disabled) { background: var(--p-hover); opacity: 1; }
+.session-search-chats[aria-pressed="true"] { color: var(--p-accent); opacity: 1; }
+.session-search-chats:focus-visible { outline: 1px solid var(--p-accent); outline-offset: -1px; }
 /* The searched text: <mark> in session names, a CSS custom highlight in the open chat. */
 .search-hit { background: color-mix(in srgb, var(--p-warning) 45%, transparent); color: inherit; border-radius: 2px; }
 ::highlight(chat-search) { background-color: color-mix(in srgb, var(--p-warning) 45%, transparent); }

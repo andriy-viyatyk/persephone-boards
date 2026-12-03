@@ -85,7 +85,9 @@
     "noSessions": "Ainda não há sessões.",
     "loadingSessions": "Carregando sessões…",
     "search.placeholder": "Pesquisar sessões",
-    "search.inChats": "Pesquisar nos chats",
+    "search.inChatsOn": "Pesquisa nos chats ativada",
+
+    "search.inChatsOff": "Pesquisa nos chats desativada",
     "search.searching": "Pesquisando nos chats…",
     "search.noMatches": "Nenhuma sessão corresponde.",
     "noFolder": "(sem pasta de trabalho)",

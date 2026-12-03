@@ -85,7 +85,9 @@
     "noSessions": "Sesiju vēl nav.",
     "loadingSessions": "Ielādē sesijas…",
     "search.placeholder": "Meklēt sesijas",
-    "search.inChats": "Meklēt tērzēšanās",
+    "search.inChatsOn": "Meklēšana tērzēšanās ieslēgta",
+
+    "search.inChatsOff": "Meklēšana tērzēšanās izslēgta",
     "search.searching": "Meklē tērzēšanās…",
     "search.noMatches": "Nav atbilstošu sesiju.",
     "noFolder": "(nav darba mapes)",

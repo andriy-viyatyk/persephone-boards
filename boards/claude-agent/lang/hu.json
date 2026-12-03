@@ -85,7 +85,9 @@
     "noSessions": "Még nincs munkamenet.",
     "loadingSessions": "Munkamenetek betöltése…",
     "search.placeholder": "Munkamenetek keresése",
-    "search.inChats": "Keresés a csevegésekben",
+    "search.inChatsOn": "Keresés a csevegésekben: be",
+
+    "search.inChatsOff": "Keresés a csevegésekben: ki",
     "search.searching": "Keresés a csevegésekben…",
     "search.noMatches": "Nincs egyező munkamenet.",
     "noFolder": "(nincs munkakönyvtár)",

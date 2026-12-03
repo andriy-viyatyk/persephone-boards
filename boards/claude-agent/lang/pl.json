@@ -85,7 +85,9 @@
     "noSessions": "Brak sesji.",
     "loadingSessions": "Wczytywanie sesji…",
     "search.placeholder": "Szukaj sesji",
-    "search.inChats": "Szukaj w czatach",
+    "search.inChatsOn": "Wyszukiwanie w czatach włączone",
+
+    "search.inChatsOff": "Wyszukiwanie w czatach wyłączone",
     "search.searching": "Przeszukiwanie czatów…",
     "search.noMatches": "Brak pasujących sesji.",
     "noFolder": "(brak katalogu roboczego)",

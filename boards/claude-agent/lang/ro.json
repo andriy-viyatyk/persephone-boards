@@ -85,7 +85,9 @@
     "noSessions": "Nu există încă sesiuni.",
     "loadingSessions": "Se încarcă sesiunile…",
     "search.placeholder": "Caută sesiuni",
-    "search.inChats": "Caută în conversații",
+    "search.inChatsOn": "Căutarea în conversații este activată",
+
+    "search.inChatsOff": "Căutarea în conversații este dezactivată",
     "search.searching": "Se caută în conversații…",
     "search.noMatches": "Nicio sesiune potrivită.",
     "noFolder": "(fără folder de lucru)",

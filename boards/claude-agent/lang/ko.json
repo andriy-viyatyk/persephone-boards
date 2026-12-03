@@ -85,7 +85,9 @@
     "noSessions": "세션이 없습니다.",
     "loadingSessions": "세션을 불러오는 중…",
     "search.placeholder": "세션 검색",
-    "search.inChats": "채팅 내용 검색",
+    "search.inChatsOn": "채팅 내용 검색 켜짐",
+
+    "search.inChatsOff": "채팅 내용 검색 꺼짐",
     "search.searching": "채팅을 검색하는 중…",
     "search.noMatches": "일치하는 세션이 없습니다.",
     "noFolder": "(작업 디렉터리 없음)",

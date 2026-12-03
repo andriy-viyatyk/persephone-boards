@@ -85,7 +85,9 @@
     "noSessions": "Seansų dar nėra.",
     "loadingSessions": "Įkeliami seansai…",
     "search.placeholder": "Ieškoti seansų",
-    "search.inChats": "Ieškoti pokalbiuose",
+    "search.inChatsOn": "Paieška pokalbiuose įjungta",
+
+    "search.inChatsOff": "Paieška pokalbiuose išjungta",
     "search.searching": "Ieškoma pokalbiuose…",
     "search.noMatches": "Atitinkančių seansų nėra.",
     "noFolder": "(darbo katalogas nenurodytas)",

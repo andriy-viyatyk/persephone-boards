@@ -85,7 +85,9 @@
     "noSessions": "Noch keine Sitzungen.",
     "loadingSessions": "Sitzungen werden geladen…",
     "search.placeholder": "Sitzungen suchen",
-    "search.inChats": "In Chats suchen",
+    "search.inChatsOn": "Suche in Chats ist an",
+
+    "search.inChatsOff": "Suche in Chats ist aus",
     "search.searching": "Chats werden durchsucht…",
     "search.noMatches": "Keine passenden Sitzungen.",
     "noFolder": "(kein Arbeitsordner)",

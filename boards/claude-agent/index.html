@@ -12,6 +12,10 @@
 <body>
   <main id="app">
     <aside id="sidebar" class="sidebar">
+      <div class="session-search">
+        <input id="session-search" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="search.placeholder">
+        <label class="session-search-chats" data-i18n-title="search.inChats"><input id="session-search-chats" type="checkbox" data-i18n-title="search.inChats"><span class="chat-icon" aria-hidden="true"></span></label>
+      </div>
       <nav id="session-list" class="session-list"></nav>
       <section id="agents-panel" class="agents-panel hidden">
         <h2 data-i18n="agents.title"></h2>

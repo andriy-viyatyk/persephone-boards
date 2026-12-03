@@ -9,6 +9,9 @@ Overview of active and planned board work in this repo.
 ## Active
 
 - [ ] [BT-102: Agent Chat — a working folder per agent profile](tasks/BT-102-agent-profile-working-folder/README.md)
+- [ ] BT-113: Agent Chat — a subagent's chat shows its earlier messages (the replayed history threw on the agent's first user turn)
+- [ ] BT-114: Agent Chat — the session and subagent lists use Persephone's thin, hover-only scrollbar
+- [ ] BT-115: Agent Chat — search box over the session list: filter by name, or with **Search in chats** also by message text; matches are highlighted
 
 ## Planned
 

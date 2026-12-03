@@ -26,10 +26,28 @@ p { margin: 8px 0; color: var(--p-text-muted); }
 .splitter::before { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 1px; background: var(--p-border); }
 .splitter:hover::before, .splitter.dragging::before { left: 1px; width: 3px; background: var(--p-accent); }
 body.resizing { cursor: col-resize; user-select: none; }
+/* Search box over the session list, with the "search in chats" checkbox and its chat icon on its right. */
+.session-search { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 2px; font-family: var(--chat-font); }
+.session-search input[type=search] { flex: 1; min-width: 0; height: 22px; padding: 0 6px; font-size: 12px; }
+.session-search input[type=search]:focus { outline: none; border-color: var(--p-accent); }
+/* The page's form labels stack their contents (label { flex-direction: column }); this one is a row. */
+.session-search-chats { flex: none; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 3px; padding-right: 2px; color: var(--p-text-muted); cursor: pointer; user-select: none; }
+.session-search-chats input { flex: none; margin: 0; padding: 0; accent-color: var(--p-accent); cursor: pointer; }
+.session-search-chats:hover, .session-search-chats:has(input:checked) { color: var(--p-text); }
+/* The searched text: <mark> in session names, a CSS custom highlight in the open chat. */
+.search-hit { background: color-mix(in srgb, var(--p-warning) 45%, transparent); color: inherit; border-radius: 2px; }
+::highlight(chat-search) { background-color: color-mix(in srgb, var(--p-warning) 45%, transparent); }
+/* Two speech bubbles, painted in the text colour through a mask. */
+.chat-icon { flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--chat-icon) center / 16px 16px no-repeat; mask: var(--chat-icon) center / 16px 16px no-repeat; }
+:root { --chat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M2 2.5h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5.5L3 12V9.5H2a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z'/%3E%3Cpath d='M12.5 5.5H14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1V15l-2.5-2.5H7.5a1 1 0 0 1-1-1V11'/%3E%3C/svg%3E"); }
 .session-list { flex: 1; overflow: auto; padding: 6px 6px 8px; font-family: var(--chat-font); }
 .agents-panel { display: flex; flex: 0 1 32%; flex-direction: column; min-height: 72px; max-height: 32%; border-top: 1px solid var(--p-border); font-family: var(--chat-font); }
 .agents-panel h2 { flex: none; margin: 0; padding: 8px 12px 4px; color: var(--p-text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .agents-list { min-height: 0; overflow-y: auto; padding: 0 6px 8px; }
+/* The side lists scroll like Persephone's own panels: a thin scrollbar, hidden until the pointer is over the list.
+   Setting scrollbar-color/-width makes Chromium skip the ::-webkit-scrollbar rules from board-base.css here. */
+.session-list, .agents-list { scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color .3s ease; }
+.session-list:hover, .agents-list:hover { scrollbar-color: var(--p-scrollbar-thumb, rgba(128, 128, 128, 0.4)) transparent; }
 .agent-item { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; margin: 1px 0; padding: 3px 7px; border-color: transparent; background: transparent; text-align: left; }
 .agent-child { padding-left: 22px; }
 .agent-label { flex: 1; min-width: 0; overflow: hidden; color: var(--p-text-muted); text-overflow: ellipsis; white-space: nowrap; }

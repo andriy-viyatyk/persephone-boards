@@ -9,6 +9,7 @@ import { dataRoot } from "./data-root.mjs";
 import { createClaudeProvider } from "./providers/claude.mjs";
 import { createCodexProvider } from "./providers/codex.mjs";
 import { composeInstructions } from "./agent-session-protocol.mjs";
+import { searchTranscripts } from "./transcript-search.mjs";
 
 // The resident service is the provider registry and channel entry point. Adapters own
 // their operation implementations and receive every opening and live-session request
@@ -806,6 +807,34 @@ async function sendGroupIndex(channel, request) {
   closeChannel(channel);
 }
 
+// The sidebar's "In chats" search: which of the listed sessions mention the query in their messages. The page sends
+// the sessions it lists; each provider maps them to transcript files. The page closes the channel when the query
+// changes, which stops the scan between files.
+const MAX_SEARCH_SESSIONS = 2000;
+async function searchSessions(channel, request) {
+  const query = typeof request.query === "string" ? request.query.trim() : "";
+  const listed = Array.isArray(request.sessions) ? request.sessions.slice(0, MAX_SEARCH_SESSIONS) : [];
+  if (!query || query.length > 200) throw new Error("A search query of 1 to 200 characters is required.");
+  const ids = new Map();
+  for (const row of listed) {
+    if (typeof row?.provider !== "string" || typeof row.id !== "string" || !row.id || row.id.length > 200) continue;
+    if (!ids.has(row.provider)) ids.set(row.provider, []);
+    ids.get(row.provider).push(row.id);
+  }
+  const sources = [];
+  for (const [providerId, providerIds] of ids) {
+    const adapter = providers.get(providerId);
+    if (typeof adapter?.searchSources !== "function") continue;
+    try { sources.push(...await adapter.searchSources(providerIds)); } catch { /* an unavailable provider finds nothing */ }
+  }
+  let closed = false;
+  channel.onClose(() => { closed = true; });
+  const matches = await searchTranscripts(sources, query, () => closed);
+  if (!matches || closed) return;
+  await send(channel, echo({ type: "search-results", query, matches }, request));
+  closeChannel(channel);
+}
+
 let wakeOwner = null;
 persephone.service.onChannel(async (channel, request, info) => {
   if (request?.type === "wake-owner") {
@@ -855,6 +884,11 @@ persephone.service.onChannel(async (channel, request, info) => {
   if (request?.type === "group-index") {
     if (info?.interface || info?.caller) return closeChannel(channel, { code: "connection-refused", message: "The group index is available only from the local board page." });
     try { await sendGroupIndex(channel, request); } catch (error) { await sendProviderError(channel, request, "protocol-error", error.message); }
+    return;
+  }
+  if (request?.type === "search-sessions") {
+    if (info?.interface || info?.caller) return closeChannel(channel, { code: "connection-refused", message: "Session search is available only from the local board page." });
+    try { await searchSessions(channel, request); } catch (error) { await sendProviderError(channel, request, "protocol-error", error.message); }
     return;
   }
   if (request?.type === "participant-observer") {

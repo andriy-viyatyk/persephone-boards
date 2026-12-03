@@ -310,6 +310,23 @@ function watchFor(channel, stop) {
   host.watchFor(channel, stop);
 }
 
+// The "In chats" search reads what the chat shows as messages: the user's turns and the agent's replies.
+const searchableText = (message) => transcriptLineEntries(message).filter((entry) => entry.role === "user" || entry.role === "agent").map((entry) => entry.text);
+async function searchSources(ids) {
+  const wanted = new Set(ids.filter((id) => SESSION_ID.test(id)));
+  const root = claudeProjectsDir();
+  const sources = [];
+  for (const entry of await readdir(root, { withFileTypes: true }).catch(() => [])) {
+    if (!entry.isDirectory() || !wanted.size) continue;
+    for (const name of await readdir(path.join(root, entry.name)).catch(() => [])) {
+      const id = name.endsWith(".jsonl") ? name.slice(0, -6) : "";
+      if (!wanted.delete(id)) continue;
+      sources.push({ provider: "claude", id, file: path.join(root, entry.name, name), extract: searchableText });
+    }
+  }
+  return sources;
+}
+
 // One raw transcript line: user/assistant turns, plus the compaction marker and local command output,
 // which the transcript stores as system entries.
 function transcriptLineEntries(message, { allowSidechain = false } = {}) {
@@ -1065,6 +1082,7 @@ function createClaudeProvider(serviceHost) {
       };
     },
     async collectSessions(request) { return collectClaudeSessions(request); },
+    searchSources(ids) { return searchSources(ids); },
     async setup({ action }) { return action === "install" ? installSdk() : { ready: await sdkIsInstalled() }; },
     async loadSdk() {
       try { return await loadSdk(); }

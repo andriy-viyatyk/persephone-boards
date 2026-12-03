@@ -440,7 +440,22 @@ async function listThreads(request = {}) {
     cursor = response?.nextCursor || response?.next_cursor || null;
   } while (cursor && threads.length < 500);
   scheduleDiscoveryClose();
+  for (const thread of threads) if (thread?.id && typeof thread.path === "string" && thread.path) rolloutPaths.set(thread.id, thread.path);
   return threads;
+}
+
+// The "In chats" search reads a thread's rollout file directly: the user's turns and the agent's replies. Codex also
+// stores injected context (AGENTS.md, environment) as user messages; those open with a heading or a tag.
+const rolloutPaths = new Map(); // thread id -> rollout JSONL path, remembered from thread/list
+const INJECTED_USER_TEXT = /^\s*(<[a-z_]+[\s>]|# AGENTS\.md instructions)/i;
+function rolloutText(line) {
+  const item = line?.type === "response_item" ? line.payload : null;
+  if (item?.type !== "message" || (item.role !== "user" && item.role !== "assistant") || !Array.isArray(item.content)) return [];
+  return item.content.map((part) => typeof part?.text === "string" ? part.text : "").filter((text) => text && !(item.role === "user" && INJECTED_USER_TEXT.test(text)));
+}
+async function searchSources(ids) {
+  if (ids.some((id) => !rolloutPaths.has(id))) await listThreads().catch(() => []);
+  return ids.filter((id) => rolloutPaths.has(id)).map((id) => ({ provider: "codex", id, file: rolloutPaths.get(id), extract: rolloutText }));
 }
 function normalizedItems(items) {
   const entries = [];
@@ -485,6 +500,7 @@ function createCodexProvider(serviceHost) {
     async sendDescription(channel, request) { const detail = await this.describe({ cwd: request.cwd }); await host.send(channel, host.echo({ type: "description", contractVersion: 1, ...detail, permissionModes: ["read-only", "ask", "auto-edit", "full-auto"], permissionCeiling: (await persephone.settings.get("cross-board-permission-ceiling")) || "read-only", features: { resume: detail.available, usage: detail.available, maxAgentSteps: detail.available } }, request)); host.closeChannel(channel); },
     async open(channel, request, info) { return startSession(channel, request, info); },
     async collectSessions(request) { const threads = await listThreads(request); return threads.map((thread) => ({ id: thread.id, title: thread.name || thread.preview || "Untitled session", cwd: thread.cwd || "", updatedAt: new Date((thread.updatedAt || thread.createdAt || Date.now() / 1000) * 1000).toISOString(), model: thread.model || "", effort: thread.reasoningEffort || "", provider: "codex" })); },
+    searchSources(ids) { return searchSources(ids); },
     async listSessions(channel, request) { try { const rows = await this.collectSessions(request); await host.send(channel, host.echo({ type: "sessions", sessions: rows }, request)); host.closeChannel(channel); } catch (error) { await host.replyError(channel, request, error.code || "provider-unavailable", error.message, true); } },
     async history(channel, request) {
       try {

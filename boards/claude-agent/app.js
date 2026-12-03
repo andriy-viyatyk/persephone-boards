@@ -956,6 +956,114 @@ window.addEventListener("storage", (event) => {
 const expandedFolders = new Set();
 let folderTreeSeeded = false;
 
+// ── Sidebar search ─────────────────────────────────────────────────────────
+// Typing filters the list by session name at once. With "In chats" checked the service also searches the stored
+// messages (debounced); those matches join the name matches when they arrive. Neither the text nor the checkbox is
+// saved: a reloaded board starts unfiltered. While a search is active every folder with a match is open, and the
+// folders collapsed during it are tracked apart from the normal expansion.
+const SEARCH_DEBOUNCE_MS = 250;
+const sessionSearch = { query: "", inChats: false, matches: null, pending: false, collapsed: new Set() };
+let searchTimer = 0, searchChannel = null, searchSeq = 0;
+const searchQuery = () => sessionSearch.query.trim();
+function matchesSearch(item) {
+  const query = searchQuery().toLowerCase();
+  if (!query) return true;
+  if (cleanSessionTitle(item.title).toLowerCase().includes(query)) return true;
+  return Boolean(sessionSearch.inChats && sessionSearch.matches?.has(viewKey(item.id, item.provider)));
+}
+// keepMatches: the query is unchanged (the list refreshed), so the earlier answer stays until the new one arrives.
+function scheduleChatSearch({ keepMatches = false } = {}) {
+  clearTimeout(searchTimer);
+  const seq = ++searchSeq;
+  closeChannel(searchChannel); searchChannel = null;
+  const query = searchQuery();
+  if (!keepMatches) sessionSearch.matches = null;
+  sessionSearch.pending = Boolean(sessionSearch.inChats && query);
+  if (sessionSearch.pending) searchTimer = setTimeout(() => void runChatSearch(seq, query), SEARCH_DEBOUNCE_MS);
+}
+async function runChatSearch(seq, query) {
+  const sessions = state.sessions.filter((item) => item.id).map((item) => ({ provider: item.provider, id: item.id }));
+  const finish = () => { if (seq === searchSeq) { sessionSearch.pending = false; renderSessions(); } };
+  let channel;
+  try { channel = await persephone.service.openChannel({ type: "search-sessions", query, sessions }); }
+  catch (error) { finish(); showError(error.message); return; }
+  if (seq !== searchSeq) { closeChannel(channel); return; }
+  searchChannel = channel;
+  channel.onMessage((message) => {
+    if (seq !== searchSeq) return;
+    if (message?.type === "search-results") sessionSearch.matches = new Set((message.matches || []).map((match) => viewKey(match.id, match.provider)));
+    else if (message?.type === "error") showError(message.message);
+    finish();
+  });
+  channel.onClose(finish);
+}
+// The searched text is marked in session names, and (with "Search in chats") in the open chat's messages.
+// A text whose lowercase form changes length cannot be mapped back to offsets, so it stays unmarked.
+function highlightedText(className, text) {
+  const span = element("span", className);
+  const query = searchQuery().toLowerCase(), lower = text.toLowerCase();
+  if (!query || lower.length !== text.length) { span.textContent = text; return span; }
+  let at = 0;
+  for (let hit = lower.indexOf(query); hit >= 0; hit = lower.indexOf(query, at)) {
+    span.append(text.slice(at, hit), element("mark", "search-hit", text.slice(hit, hit + query.length)));
+    at = hit + query.length;
+  }
+  span.append(text.slice(at));
+  return span;
+}
+// The chat is painted with the CSS Custom Highlight API, so rendered messages are never rewritten. It is redone
+// after the query, the shown chat or its messages change; a match split across formatting is not marked.
+const CHAT_HIGHLIGHT_DELAY_MS = 150;
+const chatHighlight = typeof Highlight === "function" && globalThis.CSS?.highlights ? new Highlight() : null;
+let chatHighlightTimer = 0;
+function scheduleChatHighlight() {
+  if (!chatHighlight) return;
+  clearTimeout(chatHighlightTimer);
+  chatHighlightTimer = setTimeout(updateChatHighlight, CHAT_HIGHLIGHT_DELAY_MS);
+}
+function updateChatHighlight() {
+  chatHighlight.clear();
+  const query = searchQuery().toLowerCase();
+  if (!query || !sessionSearch.inChats) return;
+  for (const message of document.querySelectorAll("#views > .messages:not(.hidden) :is(.msg.user, .msg.agent)")) {
+    const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const lower = node.data.toLowerCase();
+      if (lower.length !== node.data.length) continue;
+      for (let hit = lower.indexOf(query); hit >= 0; hit = lower.indexOf(query, hit + query.length)) {
+        const range = new Range();
+        range.setStart(node, hit); range.setEnd(node, hit + query.length);
+        chatHighlight.add(range);
+      }
+    }
+  }
+}
+if (chatHighlight) {
+  CSS.highlights.set("chat-search", chatHighlight);
+  new MutationObserver(() => { if (chatHighlight.size || (sessionSearch.inChats && searchQuery())) scheduleChatHighlight(); })
+    .observe($("#views"), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+}
+const searchInput = $("#session-search"), searchInChats = $("#session-search-chats");
+searchInput.addEventListener("input", () => {
+  sessionSearch.query = searchInput.value;
+  sessionSearch.collapsed.clear();
+  scheduleChatSearch();
+  scheduleChatHighlight();
+  renderSessions();
+});
+searchInput.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !searchInput.value) return;
+  event.stopPropagation();
+  searchInput.value = "";
+  searchInput.dispatchEvent(new Event("input"));
+});
+searchInChats.addEventListener("change", () => {
+  sessionSearch.inChats = searchInChats.checked;
+  scheduleChatSearch();
+  scheduleChatHighlight();
+  renderSessions();
+});
+
 // Sessions grouped by working folder; folders ordered by their most recent session, sessions newest first.
 function sessionGroups(rows) {
   const groups = new Map();
@@ -990,7 +1098,9 @@ function renderSessionRows() {
   reportWorking();
   const list = $("#session-list");
   const hiddenParticipants = participantSessionIds();
-  const rows = state.sessions.filter((item) => !hiddenParticipants.has(item.id));
+  const allRows = state.sessions.filter((item) => !hiddenParticipants.has(item.id));
+  const searching = Boolean(searchQuery());
+  const rows = searching ? allRows.filter(matchesSearch) : allRows;
   list.replaceChildren();
   // Until the first listing arrives (the service starts and every engine answers), show a spinner, not an empty panel.
   if (!state.sessionsLoaded) {
@@ -1001,14 +1111,16 @@ function renderSessionRows() {
   }
   if (!capabilities().sessionStore) { renderAgents(); return; }
   if (!rows.length) {
-    if (state.setup) list.append(element("div", "empty", t(state.setup.ready ? "noSessions" : "consentRequired")));
+    if (searching && allRows.length) { if (!sessionSearch.pending) list.append(element("div", "empty", t("search.noMatches"))); }
+    else if (state.setup) list.append(element("div", "empty", t(state.setup.ready ? "noSessions" : "consentRequired")));
+    appendSearchProgress(list);
     renderAgents();
     return;
   }
   const groups = sessionGroups(rows);
-  if (!folderTreeSeeded) { folderTreeSeeded = true; expandedFolders.add(groups[0].key); }
+  if (!folderTreeSeeded && !searching) { folderTreeSeeded = true; expandedFolders.add(groups[0].key); }
   for (const group of groups) {
-    const expanded = expandedFolders.has(group.key);
+    const expanded = searching ? !sessionSearch.collapsed.has(group.key) : expandedFolders.has(group.key);
     const folder = element("div", `folder${expanded ? " expanded" : ""}`);
     const head = element("div", "folder-head");
     // A transcript with no messages (only metadata lines) records no working directory; its folder says so.
@@ -1023,7 +1135,8 @@ function renderSessionRows() {
     const running = group.sessions.map((item) => viewFor(item.id, item.provider)).filter((view) => view?.channel);
     if (running.length && !expanded) toggle.append(element("span", `session-dot live${running.some((view) => view.busy) ? " busy" : ""}`));
     toggle.addEventListener("click", () => {
-      if (expandedFolders.has(group.key)) expandedFolders.delete(group.key); else expandedFolders.add(group.key);
+      const folders = searchQuery() ? sessionSearch.collapsed : expandedFolders;
+      if (folders.has(group.key)) folders.delete(group.key); else folders.add(group.key);
       renderSessions();
     });
     // The plus is drawn in CSS: a "+" glyph sits low in its line box and never centers.
@@ -1051,7 +1164,7 @@ function renderSessionRows() {
         // both are drawn outside the row's layout, so the row keeps its spacing.
         const marker = element("span", `session-marker ${dotState}`.trim());
         marker.append(engineIcon(providerInfo, dotState, hasParticipants));
-        button.append(marker, element("span", "title", cleanSessionTitle(item.title)));
+        button.append(marker, highlightedText("title", cleanSessionTitle(item.title)));
         if (isWakeSession(item)) button.append(element("span", "wake-badge", t("wake.sessionBadge")));
         button.append(element("span", "when", formatWhen(item.updatedAt)));
         button.addEventListener("click", () => void openStoredSession(item));
@@ -1077,7 +1190,16 @@ function renderSessionRows() {
     }
     list.append(folder);
   }
+  appendSearchProgress(list);
   renderAgents();
+}
+// Shown below the name matches while the chat search runs; its matches are added when it answers.
+function appendSearchProgress(list) {
+  // A re-search after the list refreshed keeps its earlier matches and runs silently.
+  if (!searchQuery() || !sessionSearch.pending || sessionSearch.matches) return;
+  const loading = element("div", "loading");
+  loading.append(element("span", "spinner"), element("span", "", t("search.searching")));
+  list.append(loading);
 }
 
 // Inactive agents untouched for this long are not listed at all; their Agent tool-call rows still open them.
@@ -1728,6 +1850,8 @@ async function refreshSessions() {
     sessionsByKey.clear();
     for (const item of state.sessions) sessionsByKey.set(viewKey(item.id, item.provider), item);
     for (const item of state.sessions) { const view = viewFor(item.id, item.provider); if (view) { view.title = cleanSessionTitle(item.title); if (!isLive(view)) { view.model = item.model || view.model; view.effort = item.effort || view.effort; } } }
+    // New messages or sessions may now match the chat search.
+    if (sessionSearch.inChats && searchQuery()) scheduleChatSearch({ keepMatches: true });
   } else if (message?.type === "error") showError(`${message.code}: ${message.message}`);
   if (indexResult) for (const group of state.groupIndex) if (!group.provider) group.provider = state.allSessions.find((item) => item.id === group.mainSessionId)?.provider || "";
   for (const view of views) renderParticipantBadges(view);
@@ -2172,12 +2296,13 @@ async function showAgentTranscript(view, agentId) {
   }
   let child = view.agentViews.get(agentId);
   if (!child) {
-    // appendEntries() records into transcriptEntries and groupMessages as well as the DOM; without them the
-    // first history batch threw inside the channel listener and the subagent view stayed empty.
-    child = { id: agentId, messages: element("div", "messages hidden"), tools: new Map(), transcriptEntries: [], groupMessages: [], scrollTop: null, follow: null };
+    // appendEntries() and receiveHistoryImage() use every collection below as well as the DOM. A missing one
+    // throws inside the channel listener on the agent's first user turn (its prompt), which drops the whole
+    // replayed history batch and leaves the view showing only lines appended later.
+    child = { id: agentId, messages: element("div", "messages hidden"), tools: new Map(), transcriptEntries: [], groupMessages: [], historyImages: new Map(), renderedUserMessages: new Map(), scrollTop: null, follow: null };
     $("#views").append(child.messages); view.agentViews.set(agentId, child);
   }
-  child.messages.replaceChildren(); child.tools.clear(); child.transcriptEntries = []; child.groupMessages = [];
+  child.messages.replaceChildren(); child.tools.clear(); child.transcriptEntries = []; child.groupMessages = []; child.historyImages.clear(); child.renderedUserMessages.clear();
   view.selectedAgentId = agentId;
   child.messages.classList.remove("hidden");
   $("#readonly-hint").classList.remove("hidden");
@@ -2193,6 +2318,7 @@ async function showAgentTranscript(view, agentId) {
       // First open lands on the newest turns; reopening restores where you left it.
       if (message.done) transcript.scrollTop = child.scrollTop ?? transcript.scrollHeight;
     }
+    else if (message.type === "history-image") receiveHistoryImage(child, message);
     else if (message.type === "error") setViewError(view, `${message.code}: ${message.message}`);
   });
   channel.onClose(() => { if (child.follow === channel) child.follow = null; });

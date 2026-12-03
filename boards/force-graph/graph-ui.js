@@ -195,8 +195,9 @@
         let match;
         while ((match = pattern.exec(text)) !== null) {
             if (match.index > lastIndex) parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
-            const link = el("a", { class: "fg-tooltip-link", href: FG.toNavigableHref(match[2]), title: match[2], text: match[1] });
-            parent.append(link);
+            const href = FG.toNavigableHref(match[2]);
+            if (href === null) parent.append(document.createTextNode(match[1]));
+            else parent.append(el("a", { class: "fg-tooltip-link", href, title: match[2], text: match[1] }));
             lastIndex = match.index + match[0].length;
         }
         if (lastIndex === 0) parent.append(document.createTextNode(text));

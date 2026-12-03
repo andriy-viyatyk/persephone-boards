@@ -584,9 +584,12 @@
                     nodeLinks: links.length > 0
                         ? {
                             links,
-                            onOpen: (href) => {
-                                try { P.openRawLink(FG.toNavigableHref(href)); }
-                                catch (e) { notify(t("toast.openLink.error", {error:errText(e)}), "error"); }
+                            onOpen: async (href) => {
+                                const target = FG.toNavigableHref(href);
+                                if (target === null) return;
+                                // A rejected scheme is already toasted by Persephone; do not toast twice.
+                                try { await P.openRawLink(target); }
+                                catch (e) { /* the host shows its own error */ }
                             },
                         }
                         : undefined,

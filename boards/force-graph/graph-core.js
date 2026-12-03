@@ -69,9 +69,17 @@
 
     const LINK_RE = /\[([^\]]+)\]\(([^)]+)\)/g;
 
-    /** Convert a href to a navigable URL. Local file paths become file:// URLs. */
+    /**
+     * Convert a href to a navigable URL. A href with its own URL scheme is returned as written
+     * (Persephone routes it; a board may own the scheme). Local file paths become file:// URLs.
+     * Returns null for script-capable schemes (javascript:, vbscript:, data:) - no link.
+     */
     function toNavigableHref(href) {
-        if (/^https?:\/\/|^file:\/\/|^mailto:/i.test(href)) return href;
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href);
+        if (scheme && !(scheme[1].length === 1 && /^.:[\\/]/.test(href))) {
+            if (/^(javascript|vbscript|data)$/i.test(scheme[1])) return null;
+            return href;
+        }
         const normalized = href.replace(/\\/g, "/");
         return "file:///" + normalized.replace(/^\//, "");
     }
@@ -85,6 +93,7 @@
             LINK_RE.lastIndex = 0;
             let match;
             while ((match = LINK_RE.exec(value)) !== null) {
+                if (toNavigableHref(match[2]) === null) continue;
                 links.push({ propertyKey: stripIndexedSuffix(key), text: match[1], href: match[2] });
             }
         }

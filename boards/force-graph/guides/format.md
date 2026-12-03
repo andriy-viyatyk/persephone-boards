@@ -77,8 +77,11 @@ values are stringified for display (long JSON is truncated); the file keeps what
 
 **Links inside a property.** A Markdown link in a property value (`[label](target)`) becomes a
 clickable link in the hover card and an *Open &lt;property&gt;* entry in the node's context menu.
-`http(s)`, `file` and `mailto` targets are used as written; anything else is treated as a local
-path and opened as a `file://` URL.
+Targets with a URL scheme (`http(s)`, `file`, `mailto`, or a custom one such as `db://a.b.c`) are
+passed to Persephone as written; a board that claims the scheme as a link handler receives it
+(Persephone EPIC-222). A Windows drive path, an absolute path or a relative path is treated as a
+local path and opened as a `file://` URL. `javascript:`, `vbscript:` and `data:` targets are not
+links.
 
 Keys starting with `_$` are reserved for the board's own runtime state and are never written to
 the file.

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Fixed colors (not currentColor): Persephone shows board icons as <img>, where currentColor
+       falls back to black and disappears on the dark theme. A cloud holding a folder: files of a
+       cloud-hosted app. -->
+  <path d="M17 52h31a12 12 0 0 0 2.4-23.8A17 17 0 0 0 17.6 25 13.5 13.5 0 0 0 17 52z" fill="#0078D4"/>
+  <path d="M21 33.5a2.5 2.5 0 0 1 2.5-2.5h7l3.5 3.5h11a2.5 2.5 0 0 1 2.5 2.5v9.5a2.5 2.5 0 0 1-2.5 2.5h-21.5a2.5 2.5 0 0 1-2.5-2.5z"
+        fill="#FFFFFF"/>
+  <path d="M21 38h26" stroke="#0078D4" stroke-width="1.5" stroke-opacity="0.35"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Fixed colors (not currentColor): Persephone shows board icons as <img>, where currentColor
+       falls back to black and disappears on the dark theme. A folder with upload and download arrows. -->
+  <path d="M5 15a5 5 0 0 1 5-5h14l6 6h24a5 5 0 0 1 5 5v28a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"
+        fill="#F2B233" fill-opacity="0.2" stroke="#F2B233" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M24 47V27m-7 7 7-7 7 7" stroke="#4C8BF5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 27v20m-7-7 7 7 7-7" stroke="#3FB27F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

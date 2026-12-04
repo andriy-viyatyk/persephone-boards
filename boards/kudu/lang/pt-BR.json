@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Conexões",
     "app.title": "Conexões Kudu",
     "app.intro": "Salve conexões do Azure App Service Kudu e navegue pela pasta inicial do aplicativo. Azure CLI é o método de entrada padrão. As conexões são somente leitura até você habilitar a gravação.",
-    "connections.heading": "Conexões salvas",
     "connections.empty": "Ainda não há conexões Kudu. Adicione uma para começar.",
+    "columns.name": "Nome",
+    "columns.scmUrl": "URL do SCM",
+    "columns.authMethod": "Entrada",
+    "columns.startFolder": "Pasta inicial",
+    "columns.access": "Acesso",
     "actions.add": "Adicionar conexão",
     "actions.edit": "Editar",
     "actions.delete": "Excluir",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Esta versão do Persephone não atualiza a árvore.",
     "errors.refreshFailed": "A configuração foi salva, mas a árvore não atualizou. Edite e tente novamente.",
     "confirm.deleteTitle": "Excluir conexão?",
-    "confirm.deleteMessage": "Excluir {name} e apagar a senha salva?"
+    "confirm.deleteMessage": "Excluir {name} e apagar a senha salva?",
+    "confirm.deleteManyMessage": "Excluir {count} conexões e limpar as senhas salvas?"
   }
 }

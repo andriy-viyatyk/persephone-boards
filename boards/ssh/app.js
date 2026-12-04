@@ -5,7 +5,6 @@ const byId = (id) => document.getElementById(id);
 const form = byId("connection-form");
 const dialog = byId("connection-dialog");
 const confirmDialog = byId("confirm-dialog");
-const list = byId("connection-list");
 const notice = byId("notice");
 const STORAGE_KEY = "SSH_CONNECTIONS";
 const TREE_TYPE = "ssh/connection";
@@ -23,6 +22,16 @@ let testBusy = false;
 let pendingTrust = null;
 let refreshPending = new Set();
 let queuedConfirm = null;
+const { AVGrid, showMenu } = window.AVGrid;
+// Column order and widths survive a board reload in the board's persistent storage (board pages
+// run in a non-persistent browser session, so localStorage would not).
+const LAYOUT_KEY = "grid-layout";
+const LAYOUT_SAVE_DELAY_MS = 300;
+// A check in the icon column, not `selected`: a selected menu item opens highlighted, as if hovered.
+const CHECK_ICON = "<svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 8.5 3 3 7-7\"/></svg>";
+let grid = null;
+let layout = { order: [], widths: {} };
+let layoutTimer = null;
 
 function setNotice(message, kind = "") {
     notice.textContent = message || "";
@@ -110,73 +119,106 @@ async function loadConnections() {
     }
 }
 
+function accessLabel(connection) { return t(connection.writable ? "states.writable" : "states.readOnly"); }
+function hostKeyLabel(connection) { return t(connection.hostKey ? "states.trusted" : "states.untrusted"); }
+
+function gridColumns() {
+    const defs = [
+        { key: "name", name: t("columns.name"), width: 200 },
+        { key: "host", name: t("fields.host"), width: 220 },
+        { key: "port", name: t("fields.port"), width: 70, dataType: "number" },
+        { key: "user", name: t("fields.user"), width: 130 },
+        { key: "authMethod", name: t("columns.authMethod"), width: 130, formatValue: (_, c) => t(`auth.${c.authMethod}`) },
+        { key: "startFolder", name: t("columns.startFolder"), width: 170, formatValue: (_, c) => c.startFolder || "~" },
+        { key: "hostKey", name: t("columns.hostKey"), width: 110, dataType: "string", formatValue: (_, c) => hostKeyLabel(c),
+            sortValue: (c) => hostKeyLabel(c), cellClass: (cell) => cell.row.hostKey ? undefined : "conn-warning" },
+        { key: "writable", name: t("columns.access"), width: 110, dataType: "string", align: "left", formatValue: (_, c) => accessLabel(c) },
+    ];
+    for (const column of defs) {
+        const width = layout.widths[column.key];
+        if (Number.isFinite(width) && width > 0) column.width = width;
+    }
+    const rank = (key) => { const index = layout.order.indexOf(key); return index < 0 ? Number.MAX_SAFE_INTEGER : index; };
+    return defs.map((column, index) => ({ column, index }))
+        .sort((a, b) => rank(a.column.key) - rank(b.column.key) || a.index - b.index)
+        .map(({ column }) => column);
+}
+
+function saveLayoutSoon() {
+    clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(() => { persephone.storage.set(LAYOUT_KEY, layout).catch(() => {}); }, LAYOUT_SAVE_DELAY_MS);
+}
+
+async function loadLayout() {
+    try {
+        const saved = await persephone.storage.get(LAYOUT_KEY);
+        if (saved && Array.isArray(saved.order) && saved.widths && typeof saved.widths === "object") {
+            layout = { order: saved.order.filter((key) => typeof key === "string"), widths: { ...saved.widths } };
+        }
+    } catch { /* first run or storage unavailable: default layout */ }
+}
+
+function openOrTest(connection) {
+    // Without a trusted host key the tree cannot open; the editor's test is where the key is trusted.
+    if (connection.hostKey) openTree(connection);
+    else openForm(connection, true);
+}
+
+function menuItems(event) {
+    const connection = event.row;
+    if (event.target !== "cell" || !connection) return [];
+    const items = [
+        { id: "ssh-open", label: t("actions.open"), disabled: !TREE_PROVIDER_INSTALLED || !connection.hostKey, onClick: () => openTree(connection) },
+        { id: "ssh-edit", label: t("actions.edit"), onClick: () => openForm(connection) },
+        { id: "ssh-test", label: t("actions.test"), onClick: () => openForm(connection, true) },
+        { id: "ssh-writable", label: t("fields.writable"), icon: connection.writable ? CHECK_ICON : undefined, startGroup: true, onClick: () => toggleWritable(connection) },
+    ];
+    if (refreshPending.has(connection.id)) items.push({ id: "ssh-retry-refresh", label: t("actions.retryRefresh"), onClick: () => refreshTree(connection) });
+    return items;
+}
+
+function showGridMenu(event, items) {
+    // Keep copy and delete from the grid's own items; paste and insert never apply to this list.
+    // Delete is relabelled because the grid's own label is English-only.
+    const own = items.filter((item) => item.id?.startsWith("ssh-"));
+    const kept = items.filter((item) => ["avg-copy", "avg-copy-as", "avg-delete-rows"].includes(item.id));
+    const copy = kept.find((item) => item.id === "avg-copy");
+    if (copy) copy.startGroup = true;
+    const remove = kept.find((item) => item.id === "avg-delete-rows");
+    if (remove) { remove.label = t("actions.delete"); remove.startGroup = true; remove.disabled = !hasDeleteApi(); }
+    const all = [...own, ...kept];
+    if (all.length) showMenu({ anchor: { x: event.x, y: event.y }, items: all });
+}
+
+function createGrid() {
+    grid = AVGrid.create("#grid", {
+        rows: connections,
+        columns: gridColumns(),
+        getRowKey: (connection) => connection.id,
+        name: "connections",
+        injectStyles: false,
+        canDeleteRows: true,
+        filterBar: true,
+        rowClass: (row) => refreshPending.has(row.row.id) ? "conn-pending" : undefined,
+        onCellDoubleClick: (cell) => openOrTest(cell.row),
+        getContextMenuItems: menuItems,
+        onGridContextMenu: showGridMenu,
+        onDeleteRows: (event) => { deleteConnections(event.rows); return false; },
+        onColumnResize: (key, width) => { layout.widths[key] = Math.round(width); saveLayoutSoon(); },
+        onColumnsChange: (columns) => {
+            const order = columns.map((column) => String(column.key));
+            if (order.join() !== layout.order.join()) { layout.order = order; saveLayoutSoon(); }
+        },
+    });
+}
+
 function renderConnections() {
-    list.replaceChildren();
-    if (!storageReady) {
-        const loading = document.createElement("p");
-        loading.className = "empty-state";
-        loading.textContent = storageMalformed ? t("errors.malformed") : t("states.loading");
-        list.append(loading);
-        byId("add-button").disabled = true;
-        return;
-    }
-    byId("add-button").disabled = false;
-    if (connections.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "empty-state";
-        empty.textContent = t("connections.empty");
-        list.append(empty);
-        return;
-    }
-    for (const connection of connections) {
-        const card = document.createElement("article");
-        card.className = "connection-card";
-        const top = document.createElement("div");
-        top.className = "connection-top";
-        const titleBlock = document.createElement("div");
-        const title = document.createElement("h3");
-        title.textContent = connection.name;
-        const meta = document.createElement("p");
-        meta.className = "connection-meta";
-        meta.textContent = `${connection.user}@${connection.host}:${connection.port} | ${t(`auth.${connection.authMethod}`)}`;
-        titleBlock.append(title, meta);
-        const trust = document.createElement("span");
-        trust.className = `status-pill ${connection.hostKey ? "trusted" : ""}`;
-        trust.textContent = connection.hostKey ? t("states.keyTrusted") : t("states.keyUntrusted");
-        top.append(titleBlock, trust);
-        card.append(top);
-        const writeLabel = document.createElement("label");
-        writeLabel.className = "switch-field card-writable";
-        const writeToggle = document.createElement("input");
-        writeToggle.type = "checkbox";
-        writeToggle.checked = connection.writable;
-        writeToggle.setAttribute("aria-label", t("a11y.writable", { name: connection.name }));
-        writeToggle.addEventListener("change", () => toggleWritable(connection, writeToggle));
-        const writeText = document.createElement("span");
-        writeText.textContent = t("fields.writable");
-        writeLabel.append(writeToggle, writeText);
-        card.append(writeLabel);
-        const buttons = document.createElement("div");
-        buttons.className = "connection-actions";
-        const action = (key, labelKey, handler, disabled = false, css = "p-btn p-btn-quiet") => {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = css;
-            button.textContent = t(labelKey);
-            button.disabled = disabled;
-            button.addEventListener("click", handler);
-            button.setAttribute("aria-label", t(key, { name: connection.name }));
-            buttons.append(button);
-            return button;
-        };
-        action("a11y.edit", "actions.edit", () => openForm(connection));
-        action("a11y.test", "actions.test", () => openForm(connection, true));
-        action("a11y.open", "actions.open", () => openTree(connection), !TREE_PROVIDER_INSTALLED || !connection.hostKey);
-        action("a11y.delete", "actions.delete", () => deleteConnection(connection), !hasDeleteApi(), "p-btn p-btn-danger");
-        if (refreshPending.has(connection.id)) action("a11y.retryRefresh", "actions.retryRefresh", () => refreshTree(connection));
-        card.append(buttons);
-        list.append(card);
-    }
+    byId("add-button").disabled = !storageReady;
+    if (grid) { grid.setRows(storageReady ? connections : []); grid.refresh(); }
+    const empty = byId("empty-state");
+    if (!storageReady) empty.textContent = storageMalformed ? t("errors.malformed") : t("states.loading");
+    else empty.textContent = t("connections.empty");
+    empty.hidden = storageReady && connections.length > 0;
 }
 
 function showDialog(target) {
@@ -414,24 +456,32 @@ confirmDialog.addEventListener("close", () => {
     if (resolve) resolve(confirmDialog.returnValue === "accept");
 });
 
-async function deleteConnection(connection) {
+async function deleteConnections(targets) {
+    if (!targets.length) return;
     if (!hasDeleteApi()) { setNotice(t("errors.bridgeDelete"), "error"); return; }
     const accepted = await askConfirm({
         title: t("confirm.deleteTitle"),
-        message: t("confirm.deleteMessage", { name: connection.name }),
+        message: targets.length === 1
+            ? t("confirm.deleteMessage", { name: targets[0].name })
+            : t("confirm.deleteManyMessage", { count: targets.length }),
         accept: t("actions.delete"),
     });
     if (!accepted) return;
     try {
-        const vars = secretNames(connection.id);
-        await deleteSecret(vars.password);
-        await deleteSecret(vars.passphrase);
-        const next = connections.filter((item) => item.id !== connection.id);
+        for (const connection of targets) {
+            const vars = secretNames(connection.id);
+            await deleteSecret(vars.password);
+            await deleteSecret(vars.passphrase);
+        }
+        const removed = new Set(targets.map((connection) => connection.id));
+        const next = connections.filter((item) => !removed.has(item.id));
         await persephone.var.set(STORAGE_KEY, JSON.stringify(next));
         connections = next;
-        refreshPending.delete(connection.id);
+        removed.forEach((id) => refreshPending.delete(id));
         renderConnections();
-        setNotice(t("notices.deleted", { name: connection.name }), "success");
+        setNotice(targets.length === 1
+            ? t("notices.deleted", { name: targets[0].name })
+            : t("notices.deletedMany", { count: targets.length }), "success");
     } catch (error) {
         setNotice(t("errors.deleteRetry", { detail: errorText(error) }), "error");
     }
@@ -474,9 +524,9 @@ async function refreshTree(connection) {
     }
 }
 
-async function toggleWritable(connection, toggle = null) {
+async function toggleWritable(connection) {
     try {
-        const saved = { ...connection, writable: toggle ? toggle.checked : !connection.writable };
+        const saved = { ...connection, writable: !connection.writable };
         const next = connections.map((item) => item.id === saved.id ? saved : item);
         await persephone.var.set(STORAGE_KEY, JSON.stringify(next));
         connections = next;
@@ -484,7 +534,6 @@ async function toggleWritable(connection, toggle = null) {
         setNotice(t("notices.writableSaved", { state: saved.writable ? t("states.writable") : t("states.readOnly") }), "success");
         await refreshTree(saved);
     } catch (error) {
-        if (toggle) toggle.checked = connection.writable;
         setNotice(t("errors.writableSave", { detail: errorText(error) }), "error");
     }
 }
@@ -512,4 +561,4 @@ form.addEventListener("submit", async (event) => {
 dialog.addEventListener("cancel", (event) => { event.preventDefault(); closeForm(); });
 document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
 document.title = t("app.title");
-loadConnections();
+loadLayout().then(() => { createGrid(); return loadConnections(); });

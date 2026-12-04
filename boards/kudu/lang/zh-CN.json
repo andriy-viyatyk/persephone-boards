@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "连接",
     "app.title": "Kudu 连接",
     "app.intro": "保存 Azure App Service Kudu 连接并浏览应用的主文件夹。默认使用 Azure CLI 登录。启用写入前，连接为只读。",
-    "connections.heading": "已保存的连接",
     "connections.empty": "还没有 Kudu 连接。添加一个以开始。",
+    "columns.name": "名称",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "登录方式",
+    "columns.startFolder": "起始文件夹",
+    "columns.access": "访问权限",
     "actions.add": "添加连接",
     "actions.edit": "编辑",
     "actions.delete": "删除",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "此 Persephone 版本不支持刷新树。",
     "errors.refreshFailed": "设置已保存，但树未刷新。请编辑后重试。",
     "confirm.deleteTitle": "删除连接？",
-    "confirm.deleteMessage": "删除 {name} 并清除已保存密码？"
+    "confirm.deleteMessage": "删除 {name} 并清除已保存密码？",
+    "confirm.deleteManyMessage": "删除 {count} 个连接并清除其保存的密码?"
   }
 }

@@ -8,7 +8,10 @@ read-only by default.
 ## Files
 
 - `board-manifest.json` declares the `kudu/connection` provider and tree, plus the module service.
-- `index.html`, `app.js`, `dialog.css`, `board-base.css`, and `lang/` implement the connection page.
+- `index.html`, `app.js`, `dialog.css`, `board-base.css`, and `lang/` implement the connection page:
+  a full-width top panel and an av-grid of connections (`lib/`, av-grid 2.14.0). Double-click opens
+  the tree; the context menu has Open, Edit, Copy and Delete. Column order and widths are saved in
+  `persephone.storage` under `grid-layout`.
 - `scripts/connections.mjs` validates drafts and records, normalizes SCM URLs, and stores passwords
   separately as `KUDU_<UUID_WITH_UNDERSCORES>_PASSWORD` using `persephone.var`.
 - `scripts/paths.mjs` validates home-relative paths and `kudu://<connection-id>/<segments>` links,

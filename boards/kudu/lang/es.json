@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Conexiones",
     "app.title": "Conexiones Kudu",
     "app.intro": "Guarda conexiones de Azure App Service Kudu y explora la carpeta principal de la aplicación. Azure CLI es el inicio de sesión predeterminado. Las conexiones son de solo lectura hasta que habilites la escritura.",
-    "connections.heading": "Conexiones guardadas",
     "connections.empty": "Aún no hay conexiones Kudu. Añade una para empezar.",
+    "columns.name": "Nombre",
+    "columns.scmUrl": "URL de SCM",
+    "columns.authMethod": "Inicio de sesión",
+    "columns.startFolder": "Carpeta inicial",
+    "columns.access": "Acceso",
     "actions.add": "Añadir conexión",
     "actions.edit": "Editar",
     "actions.delete": "Eliminar",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Esta versión de Persephone no permite actualizar el árbol.",
     "errors.refreshFailed": "Se guardó el ajuste, pero no se actualizó el árbol. Edita y vuelve a intentarlo.",
     "confirm.deleteTitle": "¿Eliminar conexión?",
-    "confirm.deleteMessage": "¿Eliminar {name} y borrar su contraseña guardada?"
+    "confirm.deleteMessage": "¿Eliminar {name} y borrar su contraseña guardada?",
+    "confirm.deleteManyMessage": "¿Eliminar {count} conexiones y borrar sus contraseñas guardadas?"
   }
 }

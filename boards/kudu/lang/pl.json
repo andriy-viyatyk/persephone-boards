@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Połączenia",
     "app.title": "Połączenia Kudu",
     "app.intro": "Zapisuj połączenia Azure App Service Kudu i przeglądaj folder domowy aplikacji. Domyślne logowanie odbywa się przez Azure CLI. Połączenia są tylko do odczytu, dopóki nie włączysz zapisu.",
-    "connections.heading": "Zapisane połączenia",
     "connections.empty": "Brak połączeń Kudu. Dodaj pierwsze.",
+    "columns.name": "Nazwa",
+    "columns.scmUrl": "Adres URL SCM",
+    "columns.authMethod": "Logowanie",
+    "columns.startFolder": "Folder początkowy",
+    "columns.access": "Dostęp",
     "actions.add": "Dodaj połączenie",
     "actions.edit": "Edytuj",
     "actions.delete": "Usuń",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Ta wersja Persephone nie obsługuje odświeżania drzewa.",
     "errors.refreshFailed": "Zapisano ustawienie, ale drzewo nie zostało odświeżone. Edytuj i ponów.",
     "confirm.deleteTitle": "Usunąć połączenie?",
-    "confirm.deleteMessage": "Usunąć {name} i wyczyścić zapisane hasło?"
+    "confirm.deleteMessage": "Usunąć {name} i wyczyścić zapisane hasło?",
+    "confirm.deleteManyMessage": "Usunąć połączenia ({count}) i wyczyścić ich zapisane hasła?"
   }
 }

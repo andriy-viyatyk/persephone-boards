@@ -5,7 +5,11 @@ This board keeps saved SSH connection profiles, credentials in Persephone's boar
 ## Key files
 
 - `board-manifest.json` declares identity `Persephone/SSH`, bridge 1.68.0, language packs, the service, and its permissions.
-- `index.html`, `app.js`, `dialog.css`, and `lang/` implement the connections page.
+- `index.html`, `app.js`, `dialog.css`, and `lang/` implement the connections page: a full-width top
+  panel and an av-grid of connections (`lib/av-grid.*`, 2.14.0). Double-click opens the tree, or the
+  editor with a test when the host key is not trusted yet. The context menu has Open, Edit, Test
+  connection, the writing toggle, Copy and Delete. Column order and widths are saved in
+  `persephone.storage` under `grid-layout`.
 - `scripts/service.mjs` registers the `ssh/connection` content and tree providers, handles `op: "test"` and `op: "home"`, and imports only `../lib/ssh2.bundle.cjs` at runtime. `scripts/sessions.mjs` selects one session-bound SFTP or exec backend after authentication; `sftp-ops.mjs` and `exec-ops.mjs` implement its file operations.
 - `scripts/build-ssh2.mjs` bundles the pinned `ssh2` build inputs and audits external runtime imports.
 - `lib/` contains the generated self-contained runtime, version information, and third-party licenses.

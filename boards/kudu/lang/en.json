@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Connections",
     "app.title": "Kudu connections",
     "app.intro": "Save Azure App Service Kudu profiles and browse the app's home folder. Azure CLI is the default sign-in. Connections are read-only until you enable writing.",
-    "connections.heading": "Saved connections",
     "connections.empty": "No Kudu connections yet. Add one to get started.",
+    "columns.name": "Name",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "Sign-in",
+    "columns.startFolder": "Start folder",
+    "columns.access": "Access",
     "actions.add": "Add connection",
     "actions.edit": "Edit",
     "actions.delete": "Delete",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Tree refresh is unavailable in this Persephone version.",
     "errors.refreshFailed": "The setting was saved, but the open tree did not refresh. Edit the connection and retry.",
     "confirm.deleteTitle": "Delete connection?",
-    "confirm.deleteMessage": "Delete {name} and clear its saved password?"
+    "confirm.deleteMessage": "Delete {name} and clear its saved password?",
+    "confirm.deleteManyMessage": "Delete {count} connections and clear their saved passwords?"
   }
 }

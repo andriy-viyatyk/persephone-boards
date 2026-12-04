@@ -1,0 +1,5 @@
+av-grid 2.14.0 (MIT; see LICENSE-av-grid)
+    Files: av-grid.umd.js (classic UMD, renamed from the package's av-grid.umd.cjs) and av-grid.css
+    Source: npm package av-grid@2.14.0 (dist/av-grid.umd.cjs and dist/av-grid.css)
+            https://github.com/andriy-viyatyk/av-grid
+    Role:   the connections grid (sorting, filtering, column resize/reorder, context menu).

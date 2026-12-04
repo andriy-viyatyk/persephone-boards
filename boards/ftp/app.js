@@ -1,10 +1,16 @@
 import { secretName, validateDraft, validStartFolder, loadConnections, persistConnections } from "./scripts/connections.mjs";
 const $ = (id) => document.getElementById(id);
 const t = (key, params) => persephone.i18n.t(key, params);
-const form = $("connection-form"), dialog = $("connection-dialog"), confirmDialog = $("confirm-dialog"), list = $("connection-list");
+const form = $("connection-form"), dialog = $("connection-dialog"), confirmDialog = $("confirm-dialog");
 let connections = [], storageReady = false, currentId = null, savedPassword = "", revision = 0, busy = false, pendingCert = null, trustCleared = false, refreshRetryId = null;
 const treeType = "ftp/connection";
 const treeProviderInstalled = true;
+const { AVGrid, showMenu } = window.AVGrid;
+// Column order and widths survive a board reload in the board's persistent storage (board pages
+// run in a non-persistent browser session, so localStorage would not).
+const LAYOUT_KEY = "grid-layout";
+const LAYOUT_SAVE_DELAY_MS = 300;
+let grid = null, layout = { order: [], widths: {} }, layoutTimer = null;
 
 function notice(message, kind = "") { const node = $("notice"); node.textContent = message || ""; node.className = `notice ${kind}`; node.hidden = !message; }
 function errorText(code) {
@@ -34,27 +40,75 @@ async function load() {
     try { connections = await loadConnections(); storageReady = true; notice(""); render(); }
     catch (e) { connections = []; notice(e?.message === "malformed" || e instanceof SyntaxError ? t("errors.malformed") : errorText(e?.code), "error"); $("retry-load").hidden = false; render(); }
 }
-function render() {
-    list.replaceChildren();
-    $("add-button").disabled = !storageReady;
-    if (!storageReady) { const empty = document.createElement("p"); empty.className = "empty-state"; empty.textContent = $("notice").textContent || t("connections.empty"); list.append(empty); return; }
-    if (!connections.length) { const empty = document.createElement("p"); empty.className = "empty-state"; empty.textContent = t("connections.empty"); list.append(empty); return; }
-    for (const c of connections) {
-        const card = document.createElement("article"); card.className = "connection-card";
-        const top = document.createElement("div"); top.className = "connection-top";
-        const heading = document.createElement("div"), title = document.createElement("h3"), meta = document.createElement("p");
-        title.textContent = c.name; meta.className = "connection-meta"; meta.textContent = `${c.user || t("fields.anonymous")} @ ${c.host}:${c.port} · ${t(`protocol.${c.protocol === "ftp" ? "ftp" : c.protocol === "ftps-explicit" ? "explicit" : "implicit"}`)}${c.protocol === "ftp" ? ` · ${t("warnings.unencrypted")}` : ""}`;
-        heading.append(title, meta); const pill = document.createElement("span"); pill.className = `status-pill${c.certificate ? " trusted" : ""}`; pill.textContent = c.certificate ? t("states.certificateTrusted") : t("states.noPin"); top.append(heading, pill); card.append(top);
-        const actions = document.createElement("div"); actions.className = "connection-actions";
-        const open = button("actions.open", () => openTree(c), "p-btn"); open.disabled = !treeProviderInstalled;
-        const edit = button("actions.edit", () => openEditor(c)); const remove = button("actions.delete", () => removeConnection(c), "p-btn p-btn-danger");
-        actions.append(open, edit, remove);
-        const openHint = document.createElement("small"); openHint.className = "muted open-hint"; openHint.textContent = t("states.openUnavailable"); openHint.hidden = treeProviderInstalled;
-        if (refreshRetryId === c.id) actions.append(button("actions.retry", () => refreshAfterSave(c)));
-        card.append(actions, openHint); list.append(card);
-    }
+function protocolLabel(c) { return t(`protocol.${c.protocol === "ftp" ? "ftp" : c.protocol === "ftps-explicit" ? "explicit" : "implicit"}`); }
+function certificateLabel(c) { return c.protocol === "ftp" ? "—" : t(c.certificate ? "states.pinned" : "states.notPinned"); }
+function columns() {
+    const defs = [
+        { key: "name", name: t("columns.name"), width: 200 },
+        { key: "host", name: t("fields.host"), width: 220 },
+        { key: "port", name: t("fields.port"), width: 70, dataType: "number" },
+        { key: "protocol", name: t("fields.protocol"), width: 160, formatValue: (_, c) => protocolLabel(c), cellClass: (cell) => cell.row.protocol === "ftp" ? "conn-warning" : undefined },
+        { key: "user", name: t("columns.user"), width: 130, formatValue: (_, c) => c.user || t("fields.anonymous") },
+        { key: "startFolder", name: t("columns.startFolder"), width: 170 },
+        { key: "certificate", name: t("columns.certificate"), width: 120, dataType: "string", formatValue: (_, c) => certificateLabel(c), sortValue: (c) => certificateLabel(c) },
+        { key: "writable", name: t("columns.access"), width: 110, dataType: "string", align: "left", formatValue: (_, c) => t(c.writable ? "states.writable" : "states.readOnly") },
+    ];
+    for (const d of defs) { const w = layout.widths[d.key]; if (Number.isFinite(w) && w > 0) d.width = w; }
+    const rank = (key) => { const i = layout.order.indexOf(key); return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
+    return defs.map((d, i) => ({ d, i })).sort((a, b) => rank(a.d.key) - rank(b.d.key) || a.i - b.i).map(({ d }) => d);
 }
-function button(key, action, cls = "p-btn p-btn-quiet") { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = t(key); b.addEventListener("click", action); return b; }
+function saveLayoutSoon() {
+    clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(() => { persephone.storage.set(LAYOUT_KEY, layout).catch(() => {}); }, LAYOUT_SAVE_DELAY_MS);
+}
+async function loadLayout() {
+    try {
+        const saved = await persephone.storage.get(LAYOUT_KEY);
+        if (saved && Array.isArray(saved.order) && saved.widths && typeof saved.widths === "object") layout = { order: saved.order.filter((k) => typeof k === "string"), widths: { ...saved.widths } };
+    } catch { /* first run or storage unavailable: default layout */ }
+}
+function menuItems(e) {
+    const c = e.row;
+    if (e.target !== "cell" || !c) return [];
+    const items = [
+        { id: "ftp-open", label: t("actions.open"), disabled: !treeProviderInstalled, onClick: () => openTree(c) },
+        { id: "ftp-edit", label: t("actions.edit"), onClick: () => openEditor(c) },
+    ];
+    if (refreshRetryId === c.id) items.push({ id: "ftp-retry", label: t("actions.retry"), onClick: () => refreshAfterSave(c) });
+    return items;
+}
+function showGridMenu(e, items) {
+    // Keep copy and delete from the grid's own items; paste and insert never apply to this list.
+    // Delete is relabelled because the grid's own label is English-only.
+    const own = items.filter((item) => item.id?.startsWith("ftp-"));
+    const kept = items.filter((item) => ["avg-copy", "avg-copy-as", "avg-delete-rows"].includes(item.id));
+    const copy = kept.find((item) => item.id === "avg-copy");
+    if (copy) copy.startGroup = true;
+    const del = kept.find((item) => item.id === "avg-delete-rows");
+    if (del) { del.label = t("actions.delete"); del.startGroup = true; }
+    const all = [...own, ...kept];
+    if (all.length) showMenu({ anchor: { x: e.x, y: e.y }, items: all });
+}
+function createGrid() {
+    grid = AVGrid.create("#grid", {
+        rows: connections, columns: columns(), getRowKey: (c) => c.id, name: "connections",
+        injectStyles: false, canDeleteRows: true, filterBar: true,
+        rowClass: (r) => refreshRetryId === r.row.id ? "conn-pending" : undefined,
+        onCellDoubleClick: (cell) => openTree(cell.row),
+        getContextMenuItems: menuItems,
+        onGridContextMenu: showGridMenu,
+        onDeleteRows: (e) => { removeConnections(e.rows); return false; },
+        onColumnResize: (key, width) => { layout.widths[key] = Math.round(width); saveLayoutSoon(); },
+        onColumnsChange: (cols) => { const order = cols.map((c) => String(c.key)); if (order.join() !== layout.order.join()) { layout.order = order; saveLayoutSoon(); } },
+    });
+}
+function render() {
+    $("add-button").disabled = !storageReady;
+    if (grid) { grid.setRows(connections); grid.refresh(); }
+    const empty = $("empty-state");
+    empty.textContent = !storageReady ? $("notice").textContent || t("connections.empty") : t("connections.empty");
+    empty.hidden = storageReady && connections.length > 0;
+}
 function resetEditor(c = null) {
     currentId = c?.id || null; savedPassword = ""; pendingCert = null; trustCleared = false; delete form.dataset.pendingCertificate; delete form.dataset.pendingSaveId; form.reset();
     form.elements.port.value = String(c?.port ?? 21); form.elements.protocol.value = c?.protocol ?? "ftp";
@@ -77,12 +131,16 @@ function confirm(title, message, accept) {
     $("confirm-title").textContent = title; $("confirm-message").textContent = message; $("confirm-accept").textContent = accept;
     return new Promise((resolve) => { const done = () => { confirmDialog.removeEventListener("close", done); resolve(confirmDialog.returnValue === "accept"); }; confirmDialog.addEventListener("close", done); confirmDialog.showModal(); });
 }
-async function removeConnection(c) {
-    if (!(await confirm(t("confirm.deleteTitle"), t("confirm.deleteMessage", { name: c.name }), t("actions.delete")))) return;
+async function removeConnections(targets) {
+    if (!targets.length) return;
+    const message = targets.length === 1 ? t("confirm.deleteMessage", { name: targets[0].name }) : t("confirm.deleteManyMessage", { count: targets.length });
+    if (!(await confirm(t("confirm.deleteTitle"), message, t("actions.delete")))) return;
     try {
-        await persephone.var.delete(secretName(c.id));
-        await persistConnections(connections.filter((row) => row.id !== c.id));
-        connections = connections.filter((row) => row.id !== c.id);
+        for (const c of targets) await persephone.var.delete(secretName(c.id));
+        const removed = new Set(targets.map((c) => c.id));
+        const rows = connections.filter((row) => !removed.has(row.id));
+        await persistConnections(rows);
+        connections = rows;
         render();
     } catch (e) { notice(errorText(e?.code), "error"); }
 }
@@ -178,4 +236,4 @@ $("dialog-title").setAttribute("aria-live", "polite");
 $("close-dialog").setAttribute("aria-label", t("actions.close"));
 document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
 document.title = t("app.title");
-load();
+loadLayout().then(() => { createGrid(); return load(); });

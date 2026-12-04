@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Pripojenia",
     "app.title": "Kudu pripojenia",
     "app.intro": "Ukladajte pripojenia Azure App Service Kudu a prehliadajte domovský priečinok aplikácie. Predvoleným prihlásením je Azure CLI. Pripojenia sú iba na čítanie, kým nepovolíte zápis.",
-    "connections.heading": "Uložené pripojenia",
     "connections.empty": "Zatiaľ nemáte Kudu pripojenie. Pridajte prvé.",
+    "columns.name": "Názov",
+    "columns.scmUrl": "URL adresa SCM",
+    "columns.authMethod": "Prihlásenie",
+    "columns.startFolder": "Počiatočný priečinok",
+    "columns.access": "Prístup",
     "actions.add": "Pridať pripojenie",
     "actions.edit": "Upraviť",
     "actions.delete": "Odstrániť",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "V tejto verzii Persephone nemožno obnoviť strom.",
     "errors.refreshFailed": "Nastavenie sa uložilo, ale strom sa neobnovil. Upravte a skúste znova.",
     "confirm.deleteTitle": "Odstrániť pripojenie?",
-    "confirm.deleteMessage": "Odstrániť {name} a vymazať uložené heslo?"
+    "confirm.deleteMessage": "Odstrániť {name} a vymazať uložené heslo?",
+    "confirm.deleteManyMessage": "Odstrániť pripojenia ({count}) a vymazať ich uložené heslá?"
   }
 }

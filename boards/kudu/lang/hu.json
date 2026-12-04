@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Kapcsolatok",
     "app.title": "Kudu-kapcsolatok",
     "app.intro": "Azure App Service Kudu-kapcsolatok mentése és az alkalmazás kezdőmappájának böngészése. Alapértelmezett bejelentkezés az Azure CLI. A kapcsolatok írásvédettek, amíg nem engedélyezed az írást.",
-    "connections.heading": "Mentett kapcsolatok",
     "connections.empty": "Még nincs Kudu-kapcsolat. Adjon hozzá egyet.",
+    "columns.name": "Név",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "Bejelentkezés",
+    "columns.startFolder": "Kezdőmappa",
+    "columns.access": "Hozzáférés",
     "actions.add": "Kapcsolat hozzáadása",
     "actions.edit": "Szerkesztés",
     "actions.delete": "Törlés",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Ebben a Persephone-verzióban nem frissíthető a fa.",
     "errors.refreshFailed": "A beállítás mentve, de a fa nem frissült. Szerkessze és próbálja újra.",
     "confirm.deleteTitle": "Törli a kapcsolatot?",
-    "confirm.deleteMessage": "Törli a(z) {name} kapcsolatot és a mentett jelszót?"
+    "confirm.deleteMessage": "Törli a(z) {name} kapcsolatot és a mentett jelszót?",
+    "confirm.deleteManyMessage": "Törli a(z) {count} kapcsolatot és a mentett jelszavaikat?"
   }
 }

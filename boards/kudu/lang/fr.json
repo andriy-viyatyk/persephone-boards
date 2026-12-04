@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Connexions",
     "app.title": "Connexions Kudu",
     "app.intro": "Enregistrez des connexions Azure App Service Kudu et parcourez le dossier personnel de l’application. Azure CLI est la méthode de connexion par défaut. Les connexions sont en lecture seule tant que vous n’activez pas l’écriture.",
-    "connections.heading": "Connexions enregistrées",
     "connections.empty": "Aucune connexion Kudu. Ajoutez-en une pour commencer.",
+    "columns.name": "Nom",
+    "columns.scmUrl": "URL SCM",
+    "columns.authMethod": "Connexion",
+    "columns.startFolder": "Dossier de départ",
+    "columns.access": "Accès",
     "actions.add": "Ajouter une connexion",
     "actions.edit": "Modifier",
     "actions.delete": "Supprimer",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Actualisation indisponible dans cette version de Persephone.",
     "errors.refreshFailed": "Paramètre enregistré, arborescence non actualisée. Modifiez puis réessayez.",
     "confirm.deleteTitle": "Supprimer la connexion ?",
-    "confirm.deleteMessage": "Supprimer {name} et effacer son mot de passe ?"
+    "confirm.deleteMessage": "Supprimer {name} et effacer son mot de passe ?",
+    "confirm.deleteManyMessage": "Supprimer {count} connexions et effacer leurs mots de passe enregistrés ?"
   }
 }

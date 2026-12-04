@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Connessioni",
     "app.title": "Connessioni Kudu",
     "app.intro": "Salva connessioni Azure App Service Kudu e sfoglia la cartella home dell’app. Azure CLI è il metodo di accesso predefinito. Le connessioni sono di sola lettura finché non abiliti la scrittura.",
-    "connections.heading": "Connessioni salvate",
     "connections.empty": "Nessuna connessione Kudu. Aggiungine una per iniziare.",
+    "columns.name": "Nome",
+    "columns.scmUrl": "URL SCM",
+    "columns.authMethod": "Accesso",
+    "columns.startFolder": "Cartella iniziale",
+    "columns.access": "Permessi",
     "actions.add": "Aggiungi connessione",
     "actions.edit": "Modifica",
     "actions.delete": "Elimina",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Aggiornamento albero non disponibile in questa versione.",
     "errors.refreshFailed": "Impostazione salvata, albero non aggiornato. Modifica e riprova.",
     "confirm.deleteTitle": "Eliminare la connessione?",
-    "confirm.deleteMessage": "Eliminare {name} e cancellare la password?"
+    "confirm.deleteMessage": "Eliminare {name} e cancellare la password?",
+    "confirm.deleteManyMessage": "Eliminare {count} connessioni e cancellare le password salvate?"
   }
 }

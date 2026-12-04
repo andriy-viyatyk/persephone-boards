@@ -8,3 +8,8 @@ Build inputs: esbuild 0.28.2 (dev dependency), with exact transitive versions in
 Build from boards/ssh with: node scripts/build-ssh2.mjs
 Runtime output: ssh2.bundle.cjs; runtime does not resolve packages from node_modules.
 Optional native cpu-features and *.node files are externalized; ssh2 uses its pure-JavaScript crypto path.
+
+av-grid 2.14.0 (MIT; see LICENSE-av-grid)
+Files: av-grid.umd.js (classic UMD, renamed from the package's av-grid.umd.cjs) and av-grid.css
+Source: npm package av-grid@2.14.0 (dist/av-grid.umd.cjs and dist/av-grid.css), https://github.com/andriy-viyatyk/av-grid
+Role: the connections grid on the board page (not used by the service).

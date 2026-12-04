@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Savienojumi",
     "app.title": "Kudu savienojumi",
     "app.intro": "Saglabājiet Azure App Service Kudu savienojumus un pārlūkojiet programmas sākumkatalogu. Pēc noklusējuma tiek izmantota Azure CLI pieteikšanās. Savienojumi ir tikai lasāmi, līdz atļausiet rakstīšanu.",
-    "connections.heading": "Saglabātie savienojumi",
     "connections.empty": "Kudu savienojumu vēl nav. Pievienojiet pirmo.",
+    "columns.name": "Nosaukums",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "Pierakstīšanās",
+    "columns.startFolder": "Sākuma mape",
+    "columns.access": "Piekļuve",
     "actions.add": "Pievienot savienojumu",
     "actions.edit": "Rediģēt",
     "actions.delete": "Dzēst",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Šajā Persephone versijā koku nevar atsvaidzināt.",
     "errors.refreshFailed": "Iestatījums saglabāts, bet koks nav atsvaidzināts. Rediģējiet un mēģiniet vēlreiz.",
     "confirm.deleteTitle": "Dzēst savienojumu?",
-    "confirm.deleteMessage": "Dzēst {name} un saglabāto paroli?"
+    "confirm.deleteMessage": "Dzēst {name} un saglabāto paroli?",
+    "confirm.deleteManyMessage": "Vai dzēst savienojumus ({count}) un notīrīt to saglabātās paroles?"
   }
 }

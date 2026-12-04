@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Verbindungen",
     "app.title": "Kudu-Verbindungen",
     "app.intro": "Azure App Service Kudu-Verbindungen speichern und den Homeordner der App durchsuchen. Azure CLI ist die Standardanmeldung. Verbindungen sind schreibgeschützt, bis Sie das Schreiben aktivieren.",
-    "connections.heading": "Gespeicherte Verbindungen",
     "connections.empty": "Noch keine Kudu-Verbindungen. Fügen Sie eine hinzu.",
+    "columns.name": "Name",
+    "columns.scmUrl": "SCM-URL",
+    "columns.authMethod": "Anmeldung",
+    "columns.startFolder": "Startordner",
+    "columns.access": "Zugriff",
     "actions.add": "Verbindung hinzufügen",
     "actions.edit": "Bearbeiten",
     "actions.delete": "Löschen",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Baumaktualisierung ist in dieser Persephone-Version nicht verfügbar.",
     "errors.refreshFailed": "Einstellung gespeichert, aber die Baumansicht wurde nicht aktualisiert. Bearbeiten und erneut versuchen.",
     "confirm.deleteTitle": "Verbindung löschen?",
-    "confirm.deleteMessage": "{name} und das gespeicherte Passwort löschen?"
+    "confirm.deleteMessage": "{name} und das gespeicherte Passwort löschen?",
+    "confirm.deleteManyMessage": "{count} Verbindungen löschen und ihre gespeicherten Kennwörter entfernen?"
   }
 }

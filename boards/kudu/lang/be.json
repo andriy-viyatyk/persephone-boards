@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Злучэнні",
     "app.title": "Kudu-злучэнні",
     "app.intro": "Захоўвайце падключэнні Azure App Service Kudu і праглядайце хатнюю папку праграмы. Па змаўчанні выкарыстоўваецца Azure CLI. Падключэнні даступныя толькі для чытання, пакуль вы не дазволіце запіс.",
-    "connections.heading": "Захаваныя злучэнні",
     "connections.empty": "Kudu-злучэнняў пакуль няма. Дадайце першае.",
+    "columns.name": "Назва",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "Уваход",
+    "columns.startFolder": "Пачатковая папка",
+    "columns.access": "Доступ",
     "actions.add": "Дадаць злучэнне",
     "actions.edit": "Змяніць",
     "actions.delete": "Выдаліць",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "У гэтай версіі Persephone абнаўленне дрэва недаступнае.",
     "errors.refreshFailed": "Налады захаваны, але дрэва не абноўлена. Змяніце і паўтарыце.",
     "confirm.deleteTitle": "Выдаліць злучэнне?",
-    "confirm.deleteMessage": "Выдаліць {name} і сцерці пароль?"
+    "confirm.deleteMessage": "Выдаліць {name} і сцерці пароль?",
+    "confirm.deleteManyMessage": "Выдаліць злучэнні ({count}) і ачысціць іх захаваныя паролі?"
   }
 }

@@ -7,3 +7,8 @@ Exact build inputs are recorded in ../package-lock.json. From boards/ftp, run:
 
 The build bundles the unmodified basic-ftp entry into basic-ftp.bundle.cjs and audits external imports. Runtime code imports this bundle and does not resolve node_modules.
 See LICENSE-basic-ftp.txt, LICENSE-Apache-2.0.txt, NOTICE-basic-ftp.txt and ../THIRD-PARTY-NOTICES.md for attribution and the missing upstream notice.
+
+av-grid 2.14.0 (MIT; see LICENSE-av-grid)
+Files: av-grid.umd.js (classic UMD, renamed from the package's av-grid.umd.cjs) and av-grid.css
+Source: npm package av-grid@2.14.0 (dist/av-grid.umd.cjs and dist/av-grid.css), https://github.com/andriy-viyatyk/av-grid
+Role: the connections grid on the board page (not used by the service).

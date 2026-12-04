@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Ühendused",
     "app.title": "Kudu-ühendused",
     "app.intro": "Salvesta Azure App Service Kudu ühendused ja sirvi rakenduse kodukausta. Vaikimisi kasutatakse Azure CLI sisselogimist. Ühendused on kirjutuskaitstud, kuni kirjutamise lubad.",
-    "connections.heading": "Salvestatud ühendused",
     "connections.empty": "Kudu-ühendusi pole veel. Lisa alustamiseks ühendus.",
+    "columns.name": "Nimi",
+    "columns.scmUrl": "SCM-i URL",
+    "columns.authMethod": "Sisselogimine",
+    "columns.startFolder": "Algkaust",
+    "columns.access": "Juurdepääs",
     "actions.add": "Lisa ühendus",
     "actions.edit": "Muuda",
     "actions.delete": "Kustuta",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Selles Persephone versioonis ei saa puud uuendada.",
     "errors.refreshFailed": "Seade salvestati, kuid puud ei värskendatud. Muuda ja proovi uuesti.",
     "confirm.deleteTitle": "Kustuta ühendus?",
-    "confirm.deleteMessage": "Kas kustutada {name} ja salvestatud parool?"
+    "confirm.deleteMessage": "Kas kustutada {name} ja salvestatud parool?",
+    "confirm.deleteManyMessage": "Kas kustutada {count} ühendust ja nende salvestatud paroolid?"
   }
 }

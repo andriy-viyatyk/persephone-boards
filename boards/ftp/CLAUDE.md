@@ -5,7 +5,10 @@ This board manages saved FTP and FTPS connection profiles and tests unsaved draf
 ## Files
 
 - `board-manifest.json` declares the `ftp/connection` content and tree type. `scripts/service.mjs` registers file and folder watches with a bounded client pool, range reads, staged writes, and guarded Explorer mutations.
-- `index.html`, `app.js`, `dialog.css`, `board-base.css`, and `lang/` implement the connection form and localized UI.
+- `index.html`, `app.js`, `dialog.css`, `board-base.css`, and `lang/` implement the connection form and localized UI:
+  a full-width top panel and an av-grid of connections (`lib/av-grid.*`, 2.14.0). Double-click opens the
+  tree; the context menu has Open, Edit, Copy and Delete. Column order and widths are saved in
+  `persephone.storage` under `grid-layout`.
 - `scripts/connections.mjs` validates saved metadata and drafts; passwords are stored separately as `FTP_<UUID_WITH_UNDERSCORES>_PASSWORD` using `persephone.var`.
 - `scripts/service.mjs`, `sessions.mjs`, `range-reader.mjs`, `paths.mjs`, `connection.mjs`, and `tls.mjs` provide saved FTP/FTPS sessions and test drafts. FTPS verifies the control-channel TLS handshake before login and uses the same trust policy for data TLS; the certificate probe is a separate unauthenticated connection.
 - `scripts/build-basic-ftp.mjs` bundles the pinned basic-ftp package into `lib/basic-ftp.bundle.cjs`. Runtime code imports only that generated bundle.

@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "연결",
     "app.title": "Kudu 연결",
     "app.intro": "Azure App Service Kudu 연결을 저장하고 앱의 홈 폴더를 탐색합니다. 기본 로그인은 Azure CLI입니다. 쓰기를 허용할 때까지 연결은 읽기 전용입니다.",
-    "connections.heading": "저장된 연결",
     "connections.empty": "Kudu 연결이 없습니다. 연결을 추가해 시작하세요.",
+    "columns.name": "이름",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "로그인",
+    "columns.startFolder": "시작 폴더",
+    "columns.access": "액세스",
     "actions.add": "연결 추가",
     "actions.edit": "편집",
     "actions.delete": "삭제",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "이 Persephone 버전에서는 트리를 새로 고칠 수 없습니다.",
     "errors.refreshFailed": "설정은 저장했지만 트리를 갱신하지 못했습니다. 편집 후 다시 시도하세요.",
     "confirm.deleteTitle": "연결을 삭제할까요?",
-    "confirm.deleteMessage": "{name} 및 저장된 비밀번호를 삭제할까요?"
+    "confirm.deleteMessage": "{name} 및 저장된 비밀번호를 삭제할까요?",
+    "confirm.deleteManyMessage": "연결 {count}개를 삭제하고 저장된 암호를 지우시겠습니까?"
   }
 }

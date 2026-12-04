@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "З’єднання",
     "app.title": "Kudu-з’єднання",
     "app.intro": "Зберігайте підключення Azure App Service Kudu та переглядайте домашню папку програми. За замовчуванням використовується вхід через Azure CLI. Підключення доступні лише для читання, доки ви не дозволите запис.",
-    "connections.heading": "Збережені з’єднання",
     "connections.empty": "Kudu-з’єднань ще немає. Додайте перше.",
+    "columns.name": "Назва",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "Вхід",
+    "columns.startFolder": "Початкова папка",
+    "columns.access": "Доступ",
     "actions.add": "Додати з’єднання",
     "actions.edit": "Змінити",
     "actions.delete": "Видалити",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "У цій версії Persephone оновлення дерева недоступне.",
     "errors.refreshFailed": "Налаштування збережено, але дерево не оновилося. Змініть і повторіть.",
     "confirm.deleteTitle": "Видалити з’єднання?",
-    "confirm.deleteMessage": "Видалити {name} і стерти збережений пароль?"
+    "confirm.deleteMessage": "Видалити {name} і стерти збережений пароль?",
+    "confirm.deleteManyMessage": "Видалити з’єднання ({count}) і очистити їхні збережені паролі?"
   }
 }

@@ -1,10 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kudu</title>
-<link rel="stylesheet" href="./board-base.css"><link rel="stylesheet" href="./dialog.css"></head>
+<link rel="stylesheet" href="./board-base.css"><link rel="stylesheet" href="./lib/av-grid.css"><link rel="stylesheet" href="./dialog.css"></head>
 <body><main class="shell">
-<header class="page-header"><div><p class="eyebrow" data-i18n="app.eyebrow"></p><h1 data-i18n="app.title"></h1><p class="intro" data-i18n="app.intro"></p></div><button class="p-btn p-btn-primary" id="add-button" data-i18n="actions.add"></button></header>
+<header class="top-panel">
+<div class="top-row"><h1 data-i18n="app.title"></h1><span class="spacer"></span><button class="p-btn p-btn-quiet" id="retry-load" data-i18n="actions.retry" hidden></button><button class="p-btn p-btn-primary" id="add-button" data-i18n="actions.add"></button></div>
+<p class="intro" data-i18n="app.intro"></p>
+</header>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-<section aria-labelledby="connections-heading"><div class="section-heading"><h2 id="connections-heading" data-i18n="connections.heading"></h2><button class="p-btn p-btn-quiet" id="retry-load" data-i18n="actions.retry" hidden></button></div><div id="connection-list" class="connection-list" aria-live="polite"></div></section>
+<div class="grid-area"><div id="grid" class="grid-host"></div><p id="empty-state" class="empty-state" hidden></p></div>
 </main>
 <dialog id="connection-dialog" aria-labelledby="dialog-title"><form id="connection-form" method="dialog" novalidate>
 <header class="dialog-header"><h2 id="dialog-title"></h2><button class="icon-button" type="button" id="close-dialog" data-i18n-aria-label="actions.close">×</button></header>
@@ -23,4 +26,5 @@
 <footer class="dialog-actions"><button class="p-btn p-btn-quiet" id="test-button" type="button" data-i18n="actions.test"></button><span class="spacer"></span><button class="p-btn p-btn-quiet" id="cancel-button" type="button" data-i18n="actions.cancel"></button><button class="p-btn p-btn-primary" id="save-button" type="submit" data-i18n="actions.save"></button></footer>
 </form></dialog>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title"><form method="dialog"><h2 id="confirm-title"></h2><p id="confirm-message"></p><footer class="dialog-actions"><button class="p-btn p-btn-quiet" value="cancel" data-i18n="actions.cancel"></button><button class="p-btn p-btn-danger" id="confirm-accept" value="accept"></button></footer></form></dialog>
+<script src="./lib/av-grid.umd.js"></script>
 <script type="module" src="./app.js"></script></body></html>

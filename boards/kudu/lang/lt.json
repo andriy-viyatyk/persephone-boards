@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "Ryšiai",
     "app.title": "Kudu ryšiai",
     "app.intro": "Įrašykite Azure App Service Kudu ryšius ir naršykite programos namų aplanką. Numatytoji prisijungimo priemonė yra Azure CLI. Ryšiai yra tik skaitomi, kol įjungsite rašymą.",
-    "connections.heading": "Išsaugoti ryšiai",
     "connections.empty": "Kudu ryšių dar nėra. Pridėkite pirmąjį.",
+    "columns.name": "Pavadinimas",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "Prisijungimas",
+    "columns.startFolder": "Pradinis aplankas",
+    "columns.access": "Prieiga",
     "actions.add": "Pridėti ryšį",
     "actions.edit": "Redaguoti",
     "actions.delete": "Ištrinti",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "Šioje Persephone versijoje medžio atnaujinimas negalimas.",
     "errors.refreshFailed": "Nustatymas išsaugotas, bet medis neatnaujintas. Redaguokite ir bandykite dar kartą.",
     "confirm.deleteTitle": "Ištrinti ryšį?",
-    "confirm.deleteMessage": "Ištrinti {name} ir jo slaptažodį?"
+    "confirm.deleteMessage": "Ištrinti {name} ir jo slaptažodį?",
+    "confirm.deleteManyMessage": "Ištrinti ryšius ({count}) ir išvalyti jų įrašytus slaptažodžius?"
   }
 }

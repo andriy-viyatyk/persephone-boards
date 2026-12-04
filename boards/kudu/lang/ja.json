@@ -1,10 +1,13 @@
 {
   "messages": {
-    "app.eyebrow": "接続",
     "app.title": "Kudu 接続",
     "app.intro": "Azure App Service Kudu 接続を保存し、アプリのホーム フォルダーを参照します。既定のサインイン方法は Azure CLI です。書き込みを有効にするまで接続は読み取り専用です。",
-    "connections.heading": "保存済み接続",
     "connections.empty": "Kudu 接続はまだありません。追加して開始してください。",
+    "columns.name": "名前",
+    "columns.scmUrl": "SCM URL",
+    "columns.authMethod": "サインイン",
+    "columns.startFolder": "開始フォルダー",
+    "columns.access": "アクセス",
     "actions.add": "接続を追加",
     "actions.edit": "編集",
     "actions.delete": "削除",
@@ -62,6 +65,7 @@
     "errors.refreshUnavailable": "この Persephone バージョンではツリー更新を利用できません。",
     "errors.refreshFailed": "設定を保存しましたがツリーを更新できません。編集して再試行してください。",
     "confirm.deleteTitle": "接続を削除しますか？",
-    "confirm.deleteMessage": "{name} と保存済みパスワードを削除しますか？"
+    "confirm.deleteMessage": "{name} と保存済みパスワードを削除しますか？",
+    "confirm.deleteManyMessage": "{count} 件の接続を削除し、保存されたパスワードを消去しますか?"
   }
 }

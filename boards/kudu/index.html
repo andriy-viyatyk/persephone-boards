@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kudu</title>
+<link rel="stylesheet" href="./board-base.css"><link rel="stylesheet" href="./dialog.css"></head>
+<body><main class="shell">
+<header class="page-header"><div><p class="eyebrow" data-i18n="app.eyebrow"></p><h1 data-i18n="app.title"></h1><p class="intro" data-i18n="app.intro"></p></div><button class="p-btn p-btn-primary" id="add-button" data-i18n="actions.add"></button></header>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<section aria-labelledby="connections-heading"><div class="section-heading"><h2 id="connections-heading" data-i18n="connections.heading"></h2><button class="p-btn p-btn-quiet" id="retry-load" data-i18n="actions.retry" hidden></button></div><div id="connection-list" class="connection-list" aria-live="polite"></div></section>
+</main>
+<dialog id="connection-dialog" aria-labelledby="dialog-title"><form id="connection-form" method="dialog" novalidate>
+<header class="dialog-header"><h2 id="dialog-title"></h2><button class="icon-button" type="button" id="close-dialog" data-i18n-aria-label="actions.close">×</button></header>
+<div class="form-grid">
+<label class="field field-wide"><span data-i18n="fields.name"></span><input name="name" required autocomplete="off"></label>
+<label class="field field-wide"><span data-i18n="fields.scmUrl"></span><input name="scmUrl" required autocomplete="url" spellcheck="false"></label>
+<label class="field field-wide"><span data-i18n="fields.authMethod"></span><select name="authMethod"><option value="azure-cli" data-i18n="auth.azureCli"></option><option value="publishing" data-i18n="auth.publishing"></option></select></label>
+<label class="field field-wide auth-azure"><span data-i18n="fields.tenant"></span><input name="tenant" autocomplete="off" spellcheck="false"></label>
+<label class="field auth-publishing" hidden><span data-i18n="fields.user"></span><input name="user" autocomplete="username"></label>
+<label class="field auth-publishing" hidden><span data-i18n="fields.password"></span><input name="password" type="password" autocomplete="new-password"><small id="password-hint"></small></label>
+<div class="field field-wide secret-clear auth-publishing" hidden><label><input type="checkbox" name="clearPassword"><span data-i18n="fields.clearPassword"></span></label></div>
+<label class="field field-wide"><span data-i18n="fields.startFolder"></span><input name="startFolder" autocomplete="off" spellcheck="false" placeholder="site/wwwroot"></label>
+<label class="switch-field field-wide"><input name="writable" type="checkbox"><span data-i18n="fields.writable"></span></label>
+</div>
+<p id="unencrypted-warning" class="warning" data-i18n="warnings.unencrypted" hidden></p><p id="form-error" class="inline-error" role="alert" hidden></p><div id="test-result" class="test-result" aria-live="polite" hidden></div>
+<footer class="dialog-actions"><button class="p-btn p-btn-quiet" id="test-button" type="button" data-i18n="actions.test"></button><span class="spacer"></span><button class="p-btn p-btn-quiet" id="cancel-button" type="button" data-i18n="actions.cancel"></button><button class="p-btn p-btn-primary" id="save-button" type="submit" data-i18n="actions.save"></button></footer>
+</form></dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title"><form method="dialog"><h2 id="confirm-title"></h2><p id="confirm-message"></p><footer class="dialog-actions"><button class="p-btn p-btn-quiet" value="cancel" data-i18n="actions.cancel"></button><button class="p-btn p-btn-danger" id="confirm-accept" value="accept"></button></footer></form></dialog>
+<script type="module" src="./app.js"></script></body></html>

@@ -1,0 +1,13 @@
+[Unit]
+Description=Kudu VFS mock server for Persephone board tests
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/kudu-vfs-mock.env
+ExecStart=/usr/bin/node %h/persephone-boards/_test/kudu-vfs-mock/server.mjs --root %h/kudu-vfs-data --host 0.0.0.0 --port 8090
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "name": "Kudu",
+  "author": "Persephone",
+  "repository": "https://github.com/andriy-viyatyk/persephone-boards",
+  "version": "1.0.0",
+  "screenshot": "screenshot.png",
+  "description": "Saved Azure App Service Kudu connections for browsing home files. Connections are read-only until writing is enabled.",
+  "minAppVersion": "5.0.24",
+  "minBridgeVersion": "1.68.0",
+  "languages": {
+    "folder": "lang",
+    "default": "en"
+  },
+  "contentProviders": [
+    {
+      "type": "kudu/connection",
+      "schemes": ["kudu"],
+      "tree": true
+    }
+  ],
+  "permissions": {
+    "execute": false,
+    "service": true,
+    "fileSystem": false,
+    "openExternal": false,
+    "appScripting": false,
+    "network": false,
+    "clipboardRead": false,
+    "camera": false,
+    "microphone": false,
+    "geolocation": false,
+    "notifications": false,
+    "themes": false
+  },
+  "service": "scripts/service.mjs"
+}

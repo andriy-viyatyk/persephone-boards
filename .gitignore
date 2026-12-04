@@ -16,6 +16,7 @@ _test/*
 # the repo. publish-board.mjs scans only boards/, so these still cannot reach the catalog.
 !_test/range-provider-test/
 !_test/content-open-test-fixture/
+!_test/kudu-vfs-mock/
 
 # OS junk
 .DS_Store

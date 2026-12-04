@@ -15,7 +15,7 @@ Overview of active and planned board work in this repo.
 
 ## Planned
 
-- [ ] Publish the `ssh` and `ftp` boards 1.0.0 (BT-103..BT-111) once Persephone 5.0.24 with bridge 1.68.0 is released: merge `develop` → `main`.
+- [ ] Publish the `ssh`, `ftp` and `kudu` boards 1.0.0 (BT-103..BT-111, BT-117..BT-120) once Persephone 5.0.24 with bridge 1.68.0 is released: merge `develop` → `main`.
 - [ ] [BT-092: Make the Wake Word detection gate tunable from board settings](tasks/BT-092-wake-gate-settings/README.md)
 - [ ] [BT-096: Wake Word — identify the speaker with a speaker-verification model](tasks/BT-096-wake-speaker-verification/README.md)
 

@@ -1,0 +1,4 @@
+## 1.0.0
+- Save Azure App Service Kudu connections and open the app's home files in Explorer.
+- Azure CLI sign-in is the default; publishing credentials are optional, and connections are read-only by default.
+- Browse and save remote files with polling updates and staged uploads.

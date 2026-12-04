@@ -148,7 +148,8 @@ async function connect(entry, record, getAuth) {
             const finish = (error) => { if (settled) return; settled = true; error ? reject(error) : resolve(); };
             client.on("ready", () => finish());
             client.on("timeout", () => finish(coded("timeout", "The SSH connection timed out.")));
-            client.on("error", (error) => finish(hostKeyFailure(record, observed) || coded(classifyError(error), "The SSH connection failed.")));
+            // A connect timeout or refused connection fails before the server sends its key: no key to judge.
+            client.on("error", (error) => finish((observed && hostKeyFailure(record, observed)) || coded(classifyError(error), "The SSH connection failed.")));
             try {
                 client.connect({ host: record.host, port: record.port, username: record.user,
                     readyTimeout: CONNECT_TIMEOUT_MS, tryKeyboard: false,

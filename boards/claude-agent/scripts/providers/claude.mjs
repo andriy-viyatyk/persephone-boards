@@ -11,7 +11,7 @@ import { resolveClaudeExecutable } from "../claude-executable.mjs";
 import { installSdk, loadSdk, sdkIsInstalled } from "../sdk-install.mjs";
 
 const MODE_NATIVE = Object.freeze({ "read-only": "default", ask: "default", "auto-edit": "acceptEdits", "full-auto": "bypassPermissions" });
-function normalizeModel(info) { return { id: String(info.value ?? info.resolvedModel ?? ""), label: String(info.displayName ?? info.value ?? "Claude model"), efforts: Array.isArray(info.supportedEffortLevels) ? info.supportedEffortLevels.filter((x) => typeof x === "string") : [] }; }
+function normalizeModel(info) { return { id: String(info.value ?? info.resolvedModel ?? ""), label: String(info.displayName ?? info.value ?? "Claude model"), resolved: String(info.resolvedModel ?? ""), efforts: Array.isArray(info.supportedEffortLevels) ? info.supportedEffortLevels.filter((x) => typeof x === "string") : [] }; }
 function resultReason(message) {
   if (message.subtype === "error_max_turns" || message.subtype === "error_max_budget_usd") return "limit";
   // A successful turn's result is the agent's own reply; matching words in it ("login") would misreport it.
@@ -141,18 +141,25 @@ export function normalizeNativeMessage(message, state = { pendingFiles: new Map(
 }
 
 const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
-const MODEL_ALIASES = [
-  { id: "", label: "Default", efforts: [] },
-  { id: "sonnet", label: "Sonnet (CLI alias)", efforts: EFFORT_LEVELS },
-  { id: "opus", label: "Opus (CLI alias)", efforts: EFFORT_LEVELS },
-  { id: "haiku", label: "Haiku (CLI alias)", efforts: EFFORT_LEVELS },
+// Used only while Claude Code cannot be asked for its own list (no SDK yet, no CLI, or the query failed).
+const FALLBACK_MODELS = [
+  { id: "opus", label: "Opus", efforts: EFFORT_LEVELS },
+  { id: "fable", label: "Fable", efforts: EFFORT_LEVELS },
+  { id: "sonnet", label: "Sonnet", efforts: EFFORT_LEVELS },
+  { id: "haiku", label: "Haiku", efforts: EFFORT_LEVELS },
 ];
+// How long the board waits for Claude Code to list its models before it shows FALLBACK_MODELS.
+const MODEL_DISCOVERY_TIMEOUT_MS = 20000;
 const CAPABILITIES = Object.freeze({ providerSetup: true, sessionStore: true, transcriptFollow: true, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: true, mcpPanel: true, subagents: true, tokenUsage: true, costUsage: true, contextUsage: true, rateLimits: true, steer: true, images: true });
 // Follow-up ("steer") messages pushed into a running turn. If steers are still pending when a turn result
 // arrives, the provider waits this long for their follow-up turn to start before it ends the turn anyway
 // (a CLI that neither folds them nor reports them would otherwise leave the session busy).
 const STEER_FOLLOW_UP_WAIT_MS = 8000;
+// The models the Claude Code CLI reports (its aliases such as opus and fable, then pinned versions), for the
+// executable in cachedModelsExecutable. Filled by discoverModels() and refreshed whenever a session starts.
 let cachedModels = null;
+let cachedModelsExecutable = "";
+let modelDiscovery = null;
 let settings = {};
 const settingIds = ["claude-executable", "default-model", "default-effort", "cross-board-permission-ceiling"];
 let adapter;
@@ -538,9 +545,58 @@ async function getSdkModels(session) {
   try {
     const models = await session.query.supportedModels();
     cachedModels = models.map(normalizeModel).filter((model) => model.id);
+    cachedModelsExecutable = session.executable;
   } catch (error) {
     await send(session.channel, { type: "notice", message: `Could not refresh available model metadata: ${error.message || "SDK query unavailable"}` }, session);
   }
+}
+
+// Asks the CLI for its model list without starting a turn: it spawns, answers the SDK's initialize request, and is
+// closed. No prompt is sent, so nothing is billed and no transcript is written. Settings files are not loaded
+// (their hooks must not run here); a session's own listing replaces this one when it starts.
+async function queryModels(executable) {
+  const sdk = await loadSdk();
+  const abortController = new AbortController();
+  let release;
+  const idle = new Promise((resolve) => { release = resolve; });
+  async function* noInput() { await idle; }
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Claude Code did not list its models in time.")), MODEL_DISCOVERY_TIMEOUT_MS); });
+  const query = sdk.query({ prompt: noInput(), options: {
+    cwd: os.homedir(), abortController, pathToClaudeCodeExecutable: executable,
+    spawnClaudeCodeProcess: (spawnOptions) => {
+      const childEnv = { ...spawnOptions.env };
+      delete childEnv.ANTHROPIC_API_KEY;
+      delete childEnv.ANTHROPIC_AUTH_TOKEN;
+      return spawn(executable, spawnOptions.args, { cwd: spawnOptions.cwd || os.homedir(), env: childEnv, stdio: "pipe", windowsHide: true, signal: spawnOptions.signal });
+    },
+  } });
+  try {
+    const models = await Promise.race([query.supportedModels(), timeout]);
+    return (models || []).map(normalizeModel).filter((model) => model.id);
+  } finally {
+    clearTimeout(timer);
+    release();
+    abortController.abort();
+  }
+}
+
+// One query per executable at a time; the answer is kept until the executable changes.
+function discoverModels(executable) {
+  if (cachedModels && cachedModelsExecutable === executable) return Promise.resolve(cachedModels);
+  if (modelDiscovery?.executable === executable) return modelDiscovery.promise;
+  const promise = queryModels(executable).then((models) => {
+    if (modelDiscovery?.promise === promise) { cachedModels = models; cachedModelsExecutable = executable; }
+    return models;
+  }).finally(() => { if (modelDiscovery?.promise === promise) modelDiscovery = null; });
+  modelDiscovery = { executable, promise };
+  return promise;
+}
+
+// The models a page can pick, in Claude Code's order. Its "default" entry is left out: the page offers its own Default.
+function modelChoices(models) {
+  const listed = models?.filter((model) => model.id && model.id !== "default");
+  return listed?.length ? listed : FALLBACK_MODELS;
 }
 
 // Permission modes the board's own chat page can pick, as the terminal names them. Cross-board sessions use the
@@ -840,10 +896,11 @@ async function startSession(channel, openRequest, info) {
   const defaults = await sessionDefaults(open.cwd);
   const selectedModel = open.model || settings["default-model"] || "";
   const selectedEffort = open.effort || settings["default-effort"] || "";
-  const cliAlias = ["opus", "sonnet", "haiku"].includes(selectedModel);
-  if (selectedModel && cachedModels && !cliAlias && !cachedModels.some((model) => model.id === selectedModel)) throw Object.assign(new Error("The selected model is not in the current SDK model listing."), { code: "model-unavailable" });
+  // The listing names aliases ("fable") and pinned ids; a full id an alias resolves to ("claude-fable-5-2") counts too.
+  const listedModel = (id) => cachedModels?.find((model) => model.id === id) || cachedModels?.find((model) => model.resolved === id);
+  if (selectedModel && cachedModels && !listedModel(selectedModel)) throw Object.assign(new Error("The selected model is not in the current SDK model listing."), { code: "model-unavailable" });
   if (selectedEffort && cachedModels && selectedModel) {
-    const modelInfo = cachedModels.find((model) => model.id === selectedModel);
+    const modelInfo = listedModel(selectedModel);
     if (modelInfo && !modelInfo.efforts.includes(selectedEffort)) throw Object.assign(new Error("The selected effort is not supported by this model."), { code: "protocol-error" });
   }
   const endpoint = await issueOpenEndpoint(prepared);
@@ -1067,10 +1124,11 @@ function createClaudeProvider(serviceHost) {
     async describe({ cwd }) {
       await refreshSettings();
       const ready = await sdkIsInstalled();
-      const cliAvailable = await resolveClaudeExecutable(settings["claude-executable"] || "", process.env)
-        .then(() => true, () => false);
+      const executable = await resolveClaudeExecutable(settings["claude-executable"] || "", process.env).catch(() => "");
+      const cliAvailable = Boolean(executable);
+      const models = ready && executable ? await discoverModels(executable).catch(() => null) : null;
       return {
-        provider: "claude", providerLabelKey: "provider.claude", icon: "claude", iconColor: "#d97757", models: [...MODEL_ALIASES.filter((alias) => alias.id), ...(cachedModels || []).filter((model) => !["opus", "sonnet", "haiku"].includes(model.id))], defaults: { ...(await sessionDefaults(cwd)), mode: "auto" },
+        provider: "claude", providerLabelKey: "provider.claude", icon: "claude", iconColor: "#d97757", models: modelChoices(models), defaults: { ...(await sessionDefaults(cwd)), mode: "auto" },
         cliAvailable,
         capabilities: CAPABILITIES,
         setup: { required: true, ready },

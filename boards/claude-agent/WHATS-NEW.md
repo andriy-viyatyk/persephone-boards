@@ -1,3 +1,8 @@
+## 1.8.1
+- The model menu for a new chat and the profile editor list the models your installed Claude Code offers, so newer ones such as Fable appear without a board update. The list loads when the board opens.
+- The model menu lists only the models of the engine picked on the first chip (Claude or Codex), without the engine name before each model.
+- The ring around a running session's icon in the session list is drawn at full strength, so it is easy to see on rows that are not selected, also with a dark accent color.
+
 ## 1.8.0
 - A search box over the session list filters chats by name as you type. Turn on **Search in chats** (the chat icon) to match message text too; matches are highlighted in the list and in the open chat.
 - A subagent's chat shows its earlier messages again.

@@ -617,8 +617,7 @@ function groupProfiles(view = current) { return view?.groupProfiles ?? state.pro
 function profileAvailability(profile) {
   const description = state.descriptions.get(profile.provider);
   if (!description || description.available === false || (profile.provider === "claude" && !description.setup?.ready)) return { available: false, reason: t("profiles.providerUnavailable") };
-  const alias = profile.provider === "claude" && ["opus", "sonnet", "haiku"].includes(profile.model);
-  if (!alias && !(description.models || []).some((model) => model.id === profile.model)) return { available: false, reason: t("profiles.modelUnavailable") };
+  if (!(description.models || []).some((model) => model.id === profile.model)) return { available: false, reason: t("profiles.modelUnavailable") };
   return { available: true, reason: "" };
 }
 function renderParticipantBadges(view = current) {
@@ -734,18 +733,21 @@ async function showModelMenu() {
   const live = isLive(view);
   const { models, selected } = await modelListing(view);
   if (view !== current) return;
-  const groups = live ? [{ description: providerDescription(view), models }] : (state.catalog.length ? state.catalog.filter((description) => description.capabilities?.modelSelection).map((description) => ({ description, models: description.models || [] })) : [{ description: providerDescription(view), models }]);
-  openChoiceMenu(anchor, groups.flatMap(({ description, models: groupModels }) => description.available === false ? [{ label: description.providerLabel || t(description.providerLabelKey || "provider.claude"), desc: t(description.unavailableReasonKey || "providerUnavailable"), disabled: true, run: () => {} }] : groupModels.filter((model) => model.id && model.id !== "default").map((model) => ({
-    label: `${description.providerLabel || t(description.providerLabelKey || "provider.claude")} · ${modelLabel(model.id, groupModels)}`, desc: model.description || "", current: description.provider === view.provider && model.id === selected, disabled: live && view.busy,
+  // Only the engine the view uses (the engine chip picks it for a new chat): its models, without other engines'.
+  const description = providerDescription(view);
+  const items = description.available === false
+    ? [{ label: description.providerLabel || t(description.providerLabelKey || "provider.claude"), desc: t(description.unavailableReasonKey || "providerUnavailable"), disabled: true, run: () => {} }]
+    : models.filter((model) => model.id && model.id !== "default").map((model) => ({
+    label: modelLabel(model.id, models), desc: model.description || "", current: model.id === selected, disabled: live && view.busy,
     run: async () => {
-      if (description.provider !== view.provider) changeEngine(view, description);
-      if (live) { await control(view, "set-model", { model: model.id }); addDivider(view, t("modelSet", { model: modelLabel(model.id, groupModels) })); return; }
+      if (live) { await control(view, "set-model", { model: model.id }); addDivider(view, t("modelSet", { model: modelLabel(model.id, models) })); return; }
       view.model = model.id;
       const efforts = model.efforts || [];
       if (efforts.length && !efforts.includes(viewEffort(view))) view.effort = efforts.includes("medium") ? "medium" : efforts[0];
       renderChips();
     },
-  }))), live ? t(view.busy ? "changeBusy" : "modelSwitchNote") : "");
+  }));
+  openChoiceMenu(anchor, items, live ? t(view.busy ? "changeBusy" : "modelSwitchNote") : "");
 }
 async function showEffortMenu() {
   if (!capabilities().effortSelection) return;
@@ -1592,13 +1594,11 @@ function profileSelect(field, choices, selected) {
 }
 function profileProviderChoices() { return state.catalog.map((description) => [description.provider, description.providerLabel || t(description.providerLabelKey)]); }
 function profileModelChoices(provider) {
-  const description = state.descriptions.get(provider); let models = (description?.models || []).filter((model) => model.id);
-  if (provider === "claude") models = [{ id: "opus", label: t("model.alias.opus"), efforts: ["low", "medium", "high", "xhigh", "max"] }, { id: "sonnet", label: t("model.alias.sonnet"), efforts: ["low", "medium", "high", "xhigh", "max"] }, { id: "haiku", label: t("model.alias.haiku"), efforts: ["low", "medium", "high", "xhigh", "max"] }, ...models.filter((item) => !["opus", "sonnet", "haiku"].includes(item.id))];
-  return models;
+  // The provider's own list, aliases included (Claude Code reports opus, fable, sonnet and haiku itself).
+  return (state.descriptions.get(provider)?.models || []).filter((model) => model.id);
 }
 function profileEffortChoices(provider, model) {
-  const info = state.descriptions.get(provider)?.models?.find((item) => item.id === model);
-  return info?.efforts || (["opus", "sonnet", "haiku"].includes(model) ? ["low", "medium", "high", "xhigh", "max"] : []);
+  return state.descriptions.get(provider)?.models?.find((item) => item.id === model)?.efforts || [];
 }
 // The shared-folder warning sits in each panel whose preset can change files, not above the whole list.
 function updateProfileWarning() {

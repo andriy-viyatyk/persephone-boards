@@ -123,11 +123,10 @@ async function validateProfile(profile, { catalog = true } = {}) {
   await assertProfileFolder(cwd);
   const description = await providers.get(profile.provider).describe({ cwd: "" });
   if (description.available === false) throw new Error("The selected provider is unavailable.");
-  const aliases = profile.provider === "claude" ? ["opus", "sonnet", "haiku"] : [];
+  // The provider's list carries its aliases too (Claude Code lists opus, fable, sonnet and haiku itself).
   const model = description.models?.find((entry) => entry.id === profile.model);
-  if (!model && !aliases.includes(profile.model)) throw new Error("The selected model is unavailable.");
-  const efforts = model?.efforts || (aliases.includes(profile.model) ? ["low", "medium", "high", "xhigh", "max"] : []);
-  if (profile.effort && !efforts.includes(profile.effort)) throw new Error("The selected effort is unavailable.");
+  if (!model) throw new Error("The selected model is unavailable.");
+  if (profile.effort && !(model.efforts || []).includes(profile.effort)) throw new Error("The selected effort is unavailable.");
   return normalized;
 }
 async function readParticipants(id) {

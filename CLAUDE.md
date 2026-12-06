@@ -26,6 +26,8 @@ boards/                     one folder per board (folder name = board id)
     ...board files...
     versions-manifest.json  full version history (machine-written by the publish script)
 boards-manifest.json        catalog: the LATEST version of every board (machine-written)
+catalog.json                git catalog: { id, path } per board folder (machine-written); git
+                            board sources in Persephone read it plus the release tags
 how-to/                     board-building recipes (esp. Persephone integration cases); repo
                             docs only, never shipped in a board ZIP. See how-to/README.md
 scripts/publish-board.mjs   zip + release + manifest updater (CI and local fallback)
@@ -67,6 +69,10 @@ runs `scripts/publish-board.mjs`, which for **every** board whose `version` has 
 - prepends the version to `boards/<id>/versions-manifest.json` (full history),
 - commits the manifest changes back to `main`.
 
+Every run also rewrites `catalog.json` (`{ schemaVersion: 1, boards: [{ id, path }] }`, one entry
+per board folder with a readable `board-manifest.json`). If nothing was released but the board list
+changed, it commits `catalog.json` alone ("Update catalog.json").
+
 Commits made by the workflow's `GITHUB_TOKEN` do **not** retrigger the workflow, so there is no
 publish loop.
 
@@ -81,7 +87,7 @@ PATH. The GitHub Action is the normal path; this is only a fallback.
 
 ## Rules
 
-- **Never hand-edit `boards-manifest.json` or any `versions-manifest.json`.** They are
+- **Never hand-edit `boards-manifest.json`, `catalog.json` or any `versions-manifest.json`.** They are
   machine-written by the publish script. Hand edits will be overwritten and can desync the
   `sha256`/`size` the app verifies on download.
 - **Never commit board changes to `main` directly** — go through `develop` and let the merge

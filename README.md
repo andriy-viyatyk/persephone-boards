@@ -29,6 +29,7 @@ boards/                     one folder per board (folder name = board id)
     ...board files...
     versions-manifest.json  full version history (written by the publish script)
 boards-manifest.json        catalog: the LATEST version of every board (machine-written)
+catalog.json                git catalog: { id, path } per board folder (machine-written)
 how-to/                     board-building recipes (esp. Persephone integration cases); repo
                             docs only — never shipped in a board ZIP
 scripts/
@@ -62,7 +63,8 @@ The GitHub Action then, for every board whose `version` has no matching `‹id�
 release tag: zips the board's contents, creates the tagged Release with the ZIP asset,
 computes its `sha256` + `size`, rewrites that board's entry in `boards-manifest.json`, prepends
 the version to `boards/<id>/versions-manifest.json`, and commits the manifest changes back to
-`main`. (Commits made with the default `GITHUB_TOKEN` do not retrigger the workflow.)
+`main`. Every run also rewrites `catalog.json`, the board list that Persephone's git board sources
+read together with the `‹id›-v‹version›` tags. (Commits made with the default `GITHUB_TOKEN` do not retrigger the workflow.)
 
 Both catalog manifests are **machine-written — never hand-edit them.**
 

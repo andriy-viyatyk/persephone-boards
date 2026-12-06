@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "boards": [
+    {
+      "id": "agent-log-viewer",
+      "path": "boards/agent-log-viewer"
+    },
+    {
+      "id": "aivision-explorer",
+      "path": "boards/aivision-explorer"
+    },
+    {
+      "id": "audio-player",
+      "path": "boards/audio-player"
+    },
+    {
+      "id": "cert-viewer",
+      "path": "boards/cert-viewer"
+    },
+    {
+      "id": "chess",
+      "path": "boards/chess"
+    },
+    {
+      "id": "claude-agent",
+      "path": "boards/claude-agent"
+    },
+    {
+      "id": "drawio-viewer",
+      "path": "boards/drawio-viewer"
+    },
+    {
+      "id": "excel-viewer",
+      "path": "boards/excel-viewer"
+    },
+    {
+      "id": "font-viewer",
+      "path": "boards/font-viewer"
+    },
+    {
+      "id": "force-graph",
+      "path": "boards/force-graph"
+    },
+    {
+      "id": "ftp",
+      "path": "boards/ftp"
+    },
+    {
+      "id": "gem-keep",
+      "path": "boards/gem-keep"
+    },
+    {
+      "id": "kudu",
+      "path": "boards/kudu"
+    },
+    {
+      "id": "notebook",
+      "path": "boards/notebook"
+    },
+    {
+      "id": "pdf-viewer",
+      "path": "boards/pdf-viewer"
+    },
+    {
+      "id": "pe-viewer",
+      "path": "boards/pe-viewer"
+    },
+    {
+      "id": "powerpoint-viewer",
+      "path": "boards/powerpoint-viewer"
+    },
+    {
+      "id": "speech-to-text",
+      "path": "boards/speech-to-text"
+    },
+    {
+      "id": "sqlite-viewer",
+      "path": "boards/sqlite-viewer"
+    },
+    {
+      "id": "ssh",
+      "path": "boards/ssh"
+    },
+    {
+      "id": "text-to-speech",
+      "path": "boards/text-to-speech"
+    },
+    {
+      "id": "theme-editor",
+      "path": "boards/theme-editor"
+    },
+    {
+      "id": "todo",
+      "path": "boards/todo"
+    },
+    {
+      "id": "torrent-viewer",
+      "path": "boards/torrent-viewer"
+    },
+    {
+      "id": "translate",
+      "path": "boards/translate"
+    },
+    {
+      "id": "wake-word",
+      "path": "boards/wake-word"
+    },
+    {
+      "id": "word-viewer",
+      "path": "boards/word-viewer"
+    }
+  ]
+}

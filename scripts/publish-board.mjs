@@ -15,7 +15,13 @@
 //   5. prepends the version to boards/<id>/versions-manifest.json (full history),
 //   6. commits + pushes the manifest changes.
 //
-// The board-manifest.json `version` is the single source of truth. Both catalog
+// Every run also rewrites catalog.json at the repo root — the git catalog that
+// Persephone's git board sources read: `{ schemaVersion, boards: [{ id, path }] }`, one
+// entry per board folder with a readable board-manifest.json. Releases are the
+// `<id>-v<version>` tags this script already creates. When nothing is released but
+// catalog.json changed (a new or removed board folder), only catalog.json is committed.
+//
+// The board-manifest.json `version` is the single source of truth. All catalog
 // manifests are machine-written here — never hand-edited.
 
 import { execFileSync } from "node:child_process";
@@ -29,6 +35,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 const boardsDir = path.join(repoRoot, "boards");
 const catalogPath = path.join(repoRoot, "boards-manifest.json");
+const gitCatalogPath = path.join(repoRoot, "catalog.json");
 
 // Names excluded from a published ZIP (dev junk + catalog metadata that is not board content).
 // NOTE: WHATS-NEW.md is intentionally NOT in this set — it ships inside the ZIP so the app can
@@ -208,8 +215,41 @@ function buildCatalogEntry(id, m, archive) {
     return entry;
 }
 
+/**
+ * Rewrite catalog.json from the board folders: one `{ id, path }` per folder with a readable
+ * board-manifest.json, sorted by id. The id is the folder name (Persephone's rule: the last
+ * segment of `path` is the board id). Writes only when the content changes; returns whether it did.
+ */
+function writeGitCatalog(boardIds) {
+    const boards = boardIds
+        .filter((id) => readJson(path.join(boardsDir, id, "board-manifest.json"), null))
+        .sort((a, b) => a.localeCompare(b))
+        .map((id) => ({ id, path: `boards/${id}` }));
+    const text = JSON.stringify({ schemaVersion: 1, boards }, null, 2) + "\n";
+    let current = null;
+    try {
+        current = fs.readFileSync(gitCatalogPath, "utf8").replace(/\r\n/g, "\n");
+    } catch {
+        // Missing file: write it.
+    }
+    if (current === text) return false;
+    fs.writeFileSync(gitCatalogPath, text);
+    return true;
+}
+
 function isoDate() {
     return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Push explicitly to the current branch. actions/checkout can leave HEAD detached or on a
+ * branch without a tracking upstream, so a bare `git push` is unreliable in CI — resolve
+ * the branch (falling back to GITHUB_REF_NAME) and push HEAD to it.
+ */
+function pushCurrentBranch() {
+    let branch = run("git", ["-C", repoRoot, "rev-parse", "--abbrev-ref", "HEAD"]);
+    if (branch === "HEAD") branch = process.env.GITHUB_REF_NAME || "main";
+    run("git", ["-C", repoRoot, "push", "origin", `HEAD:${branch}`]);
 }
 
 function main() {
@@ -295,22 +335,26 @@ function main() {
         published.push({ id, tag, size, sha256 });
     }
 
+    const gitCatalogChanged = writeGitCatalog(boardIds);
+
     if (published.length === 0) {
         console.log("Nothing to publish — all board versions are already released.");
+        if (!gitCatalogChanged) return;
+        // Only the board list changed: commit catalog.json alone.
+        console.log("catalog.json changed — committing it.");
+        run("git", ["-C", repoRoot, "add", "--", "catalog.json"]);
+        run("git", ["-C", repoRoot, "commit", "-m", "Update catalog.json"]);
+        pushCurrentBranch();
         return;
     }
 
-    // 6. Commit + push the manifest changes. In CI the checkout token + configured
-    //    identity make the push work; GITHUB_TOKEN commits don't retrigger the workflow.
+    // 6. Commit + push the manifest changes (catalog.json included when it changed). In CI
+    //    the checkout token + configured identity make the push work; GITHUB_TOKEN commits
+    //    don't retrigger the workflow.
     run("git", ["-C", repoRoot, "add", "-A"]);
     const summary = published.map((p) => p.tag).join(", ");
     run("git", ["-C", repoRoot, "commit", "-m", `Publish ${summary}`]);
-    // Push explicitly to the current branch. actions/checkout can leave HEAD detached
-    // or on a branch without a tracking upstream, so a bare `git push` is unreliable in
-    // CI — resolve the branch (falling back to GITHUB_REF_NAME) and push HEAD to it.
-    let branch = run("git", ["-C", repoRoot, "rev-parse", "--abbrev-ref", "HEAD"]);
-    if (branch === "HEAD") branch = process.env.GITHUB_REF_NAME || "main";
-    run("git", ["-C", repoRoot, "push", "origin", `HEAD:${branch}`]);
+    pushCurrentBranch();
 
     console.log(`\nPublished: ${summary}`);
     for (const p of published) console.log(`  ${p.tag}  ${p.size} bytes  sha256=${p.sha256}`);

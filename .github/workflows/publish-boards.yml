@@ -1,16 +1,25 @@
 name: Publish Boards
 
-# Publishing happens only from main: merging develop → main runs this workflow,
-# which releases any board whose manifest version has no release tag yet.
+# Publishing happens from main: merging develop → main runs this workflow, which releases any
+# board whose manifest version has no release tag yet. A pushed `<id>-v<version>` tag (Persephone
+# releases a board by pushing one) also runs it: the script creates the GitHub release for every
+# tag that has none, from the tagged commit. Every run checks out main, scans all boards and tags,
+# and commits the updated manifests to main, so a run started by either event does the whole job.
+# A manual run (Actions → Publish Boards → Run workflow) catches up anything a run missed: GitHub
+# starts no workflow for a push of more than three tags at once, nor for a tag on a commit made
+# before this workflow listened to tags.
 on:
   push:
     branches: [main]
+    tags: ["*-v*"]
+  workflow_dispatch:
 
 # The script creates releases and commits the updated manifests back to main.
 permissions:
   contents: write
 
-# One publish at a time; don't cancel an in-flight release.
+# One publish at a time; don't cancel an in-flight release. A branch push and a tag push that
+# arrive together queue one behind the other; the second finds the work done and publishes nothing.
 concurrency:
   group: publish-boards
   cancel-in-progress: false
@@ -22,8 +31,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # Full history + tags so the script can detect already-released versions
-          # and push the manifest commit back.
+          # Always main, also in a tag run: the manifest commit goes to main.
+          ref: main
+          # Full history + tags so the script can read tagged commits and push the manifest commit.
           fetch-depth: 0
 
       - name: Setup Node
@@ -37,6 +47,24 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Publish boards
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/publish-board.mjs
+
+      # Rebuild the site so a new release shows within minutes, not at its daily build. Needs the
+      # SITE_DEPLOY_TOKEN secret: a fine-grained token with Actions read and write on
+      # andriy-viyatyk/andriy-viyatyk.github.io (see CLAUDE.md). Without it the step only leaves a
+      # notice; a failed start (an expired token) leaves a warning and does not fail the run.
+      - name: Start the site deploy
+        if: steps.publish.outputs.published == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::SITE_DEPLOY_TOKEN is not set; the site shows this release after its daily build."
+            exit 0
+          fi
+          gh workflow run deploy.yml --repo andriy-viyatyk/andriy-viyatyk.github.io --ref main \
+            || { echo "::warning::Could not start the site deploy; check SITE_DEPLOY_TOKEN."; exit 1; }

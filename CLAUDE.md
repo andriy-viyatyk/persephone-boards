@@ -1,9 +1,10 @@
 # persephone-boards — repo guide
 
 This repo is the **catalog source** for [Persephone](https://github.com/andriy-viyatyk/persephone)'s
-Published Boards installer. Persephone periodically fetches `boards-manifest.json` from the
-`main` branch and advertises the boards it lists; each board version is shipped as a ZIP asset
-on a per-board GitHub **Release**.
+Published Boards installer. Persephone versions with git board sources read `catalog.json` and
+the `‹id›-v‹version›` tags; older ones fetch `boards-manifest.json` from `main` and install the
+ZIP asset of a per-board GitHub **Release**. Both are kept: `boards-manifest.json` is also the
+board list the site (`andriy-viyatyk.github.io`) builds from.
 
 For the user-facing overview (what this repo is, layout, licensing), see [README.md](README.md).
 This file is the working reference for making changes here.
@@ -31,7 +32,8 @@ catalog.json                git catalog: { id, path } per board folder (machine-
 how-to/                     board-building recipes (esp. Persephone integration cases); repo
                             docs only, never shipped in a board ZIP. See how-to/README.md
 scripts/publish-board.mjs   zip + release + manifest updater (CI and local fallback)
-.github/workflows/publish-boards.yml   runs the publish script on push to main
+.github/workflows/publish-boards.yml   runs the publish script on a push to main, a pushed
+                            ‹id›-v‹version› tag, or a manual run; then starts the site deploy
 .github/workflows/build-whisper-runtime.yml   manually builds and releases the separately versioned Whisper runtime; manual only
 doc/                        task tracking (repo docs only, never shipped in a board ZIP)
   active-work.md            dashboard — Active / Planned board tasks
@@ -58,32 +60,79 @@ To cut a new release:
 6. **Merge `develop` → `main`** (this is the publish trigger).
 
 On push to `main`, the **Publish Boards** GitHub Action (`.github/workflows/publish-boards.yml`)
-runs `scripts/publish-board.mjs`, which for **every** board whose `version` has no matching
-`‹id›-v‹version›` release tag yet:
+runs `scripts/publish-board.mjs`. A release is a tag `‹id›-v‹version›` (semver) for a board folder
+on `main`, and the script publishes every release that has **no GitHub release** yet:
 
-- zips the board folder contents (excluding `ui.log`, `versions-manifest.json`, `.git`,
-  `node_modules`),
-- creates the tagged GitHub Release `‹id›-v‹version›` with the ZIP asset,
-- computes the asset's `size` + `sha256`,
-- rewrites that board's entry in `boards-manifest.json` (latest only),
-- prepends the version to `boards/<id>/versions-manifest.json` (full history),
-- commits the manifest changes back to `main`.
+- a board whose `version` on `main` has no tag: the release is created at `main`'s HEAD (`gh`
+  creates the tag) — the usual develop → main path;
+- a tag that exists without a release — **Persephone pushed it** (a board released from
+  Persephone's Publish and Release): the release is created on the existing tag
+  (`gh release create --verify-tag`) from the files of the **tagged commit**, not `main`'s tip.
+
+For each release it:
+
+- checks that `boards/<id>/board-manifest.json` at the release commit has that version (a tag that
+  does not match is reported and skipped),
+- zips the board folder contents at that commit (excluding `ui.log`, `versions-manifest.json`,
+  `.git`, `node_modules`, `screenshot.png`),
+- creates the GitHub Release with the ZIP asset (a pre-release version such as `1.2.0-beta.1` is
+  marked as a pre-release and gets no manifest entry: Persephone versions that read
+  `boards-manifest.json` have no pre-release opt-in),
+- rewrites that board's entry in `boards-manifest.json` — only when the version is not older than
+  the entry there, so the entry is always the board's newest release,
+- adds the version to `boards/<id>/versions-manifest.json` on `main` (full history, semver order),
+- commits the manifest changes back to `main` (if `main` moved during the run, it rebases the
+  commit once and pushes again).
+
+A tag released this way can be ahead of, or behind, the board's `version` on `main`: `main`'s
+folder is not touched, only its manifests.
+
+Every `boards-manifest.json` entry carries **`size`**: the bytes of the board folder at the release
+commit without the files the ZIP leaves out (the unpacked size of the ZIP). It is the board's size
+once the ZIPs go; entries written before `size` existed get it from their release tag. Nothing
+reads it yet — the site will, once `archive` goes.
 
 Every run also rewrites `catalog.json` (`{ schemaVersion: 1, boards: [{ id, path }] }`, one entry
-per board folder with a readable `board-manifest.json`). If nothing was released but the board list
-changed, it commits `catalog.json` alone ("Update catalog.json").
+per board folder with a readable `board-manifest.json`). If nothing was released but a manifest
+changed (a board folder added or removed, a missing `size` filled in), it commits that alone
+("Update catalog.json", "Update boards-manifest.json").
+
+**When the workflow runs:** a push to `main`; a pushed tag matching `*-v*` (the workflow checks out
+`main` in that run too, so the manifest commit goes to `main`); a manual run (Actions → Publish
+Boards → Run workflow). Every run scans all boards and tags, so whichever run comes first does the
+work and the others publish nothing; the `publish-boards` concurrency group runs them one at a time.
+GitHub starts **no** run for a push of more than three tags at once, or for a tag on a commit made
+before the workflow listened to tags — the next run (or a manual one) releases those.
 
 Commits made by the workflow's `GITHUB_TOKEN` do **not** retrigger the workflow, so there is no
 publish loop.
 
-> **A version is released exactly once.** If `‹id›-v‹version›` already has a release tag, the
+**Site deploy:** a run that released something (not only pre-releases) starts the site's
+`deploy.yml` (`andriy-viyatyk/andriy-viyatyk.github.io`), so the release shows on the site within
+minutes, not at its daily build. It needs the `SITE_DEPLOY_TOKEN` secret; without it the step
+leaves a notice and the site picks the release up at its daily build. To set it up:
+
+1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** →
+   Generate new token. Resource owner: `andriy-viyatyk`. Repository access: **Only select
+   repositories** → `andriy-viyatyk.github.io`. Permissions → Repository permissions →
+   **Actions: Read and write** (Metadata: Read-only is added automatically). Nothing else.
+2. `persephone-boards` → Settings → Secrets and variables → Actions → New repository secret:
+   name **`SITE_DEPLOY_TOKEN`**, value the token.
+3. When the token expires the step leaves a warning (the publish itself still succeeds): generate a
+   new one and update the secret.
+
+> **A version is released exactly once.** If `‹id›-v‹version›` already has a GitHub release, the
 > board is skipped — re-merging does nothing. To ship a change you MUST bump `version`.
+>
+> **Check before merging:** `node scripts/publish-board.mjs --dry-run` lists what the next run
+> would release and commit, and changes nothing (needs `gh` for the release list).
 
 ### Manual / local publish (fallback)
 
-`node scripts/publish-board.mjs` does the same thing locally. Requires the
-[`gh` CLI](https://cli.github.com/) authenticated with `repo` + `workflow` scopes and `git` on
-PATH. The GitHub Action is the normal path; this is only a fallback.
+`node scripts/publish-board.mjs` does the same thing locally, on a clean, up-to-date `main`.
+Requires the [`gh` CLI](https://cli.github.com/) authenticated with `repo` + `workflow` scopes,
+and `git` and `tar` on PATH. It reads tags from `origin`, never local-only ones. The GitHub Action
+is the normal path; this is only a fallback.
 
 ## Rules
 
@@ -104,7 +153,8 @@ PATH. The GitHub Action is the normal path; this is only a fallback.
 - **Check version consistency before releasing.** Before merging `develop → main`, the top
   version heading in `boards/<id>/WHATS-NEW.md` MUST match `version` in
   `boards/<id>/board-manifest.json`, and that version MUST NOT already have a `‹id›-v‹version›`
-  release tag. A mismatch desyncs the shipped changelog from the released version; a stale
+  release tag. (A tag Persephone pushed with no GitHub release yet is still released by the next
+  run — from its own commit, not from your merge.) A mismatch desyncs the shipped changelog from the released version; a stale
   version silently ships nothing. If they disagree, fix them before publishing.
 - **Every board should carry a `screenshot.png`** and declare it as
   `"screenshot": "screenshot.png"` in `board-manifest.json`. Persephone shows it on the board's

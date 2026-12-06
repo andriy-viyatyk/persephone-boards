@@ -8,9 +8,10 @@ via its Published Boards catalog.
 
 ## What this repo is
 
-This repository is the **catalog source** for Persephone's board installer. Persephone
-periodically fetches `boards-manifest.json` from the `main` branch and advertises the boards
-it lists; each board version is published as a ZIP asset on a per-board GitHub **Release**.
+This repository is the **catalog source** for Persephone's board installer. Persephone versions
+with git board sources read `catalog.json` and the `‹id›-v‹version›` release tags; older versions
+fetch `boards-manifest.json` from the `main` branch and install the ZIP asset of a per-board
+GitHub **Release**. `boards-manifest.json` is also the board list the site builds from.
 
 - `main` — **published**. What the app sees. Only ever updated by the publish automation.
 - `develop` — **working branch**. New boards and changes land here first; merged to `main`
@@ -35,7 +36,8 @@ how-to/                     board-building recipes (esp. Persephone integration 
 scripts/
   publish-board.mjs         zip + release + manifest updater (CI and local fallback)
 .github/workflows/
-  publish-boards.yml        runs the publish script on push to main
+  publish-boards.yml        runs the publish script on a push to main, a pushed ‹id›-v‹version›
+                            tag, or a manual run; then starts the site deploy
   build-whisper-runtime.yml manually builds and releases the separately versioned Whisper runtime; manual only
 ```
 
@@ -59,20 +61,29 @@ renaming at release. Keep entries terse — e.g. `- Added zooming and panning.` 
 `WHATS-NEW.md` **ships inside the release ZIP** (it is not excluded by the publish script), so
 Persephone can display a board's changelog on its properties screen.
 
-The GitHub Action then, for every board whose `version` has no matching `‹id›-v‹version›`
-release tag: zips the board's contents, creates the tagged Release with the ZIP asset,
-computes its `sha256` + `size`, rewrites that board's entry in `boards-manifest.json`, prepends
-the version to `boards/<id>/versions-manifest.json`, and commits the manifest changes back to
-`main`. Every run also rewrites `catalog.json`, the board list that Persephone's git board sources
-read together with the `‹id›-v‹version›` tags. (Commits made with the default `GITHUB_TOKEN` do not retrigger the workflow.)
+The GitHub Action then publishes every `‹id›-v‹version›` release that has no GitHub release yet:
+a board whose `version` on `main` has no tag (released at `main`'s HEAD), and a tag that
+Persephone pushed when releasing a board from the app (released from the tagged commit's files).
+For each it zips the board's contents, creates the Release with the ZIP asset, rewrites the board's
+entry in `boards-manifest.json` (only when it is the newest version; the entry also carries
+`size`, the board folder's unpacked size), adds the version to
+`boards/<id>/versions-manifest.json`, and commits the manifest changes back to `main`. Every run
+also rewrites `catalog.json`, the board list that Persephone's git board sources read together
+with the tags. A run that released something starts the site's deploy when the
+`SITE_DEPLOY_TOKEN` secret is set (see [CLAUDE.md](CLAUDE.md)). (Commits made with the default
+`GITHUB_TOKEN` do not retrigger the workflow.)
 
-Both catalog manifests are **machine-written — never hand-edit them.**
+The workflow runs on a push to `main`, on a pushed tag matching `*-v*`, and on demand (Actions →
+Publish Boards → Run workflow). `node scripts/publish-board.mjs --dry-run` shows what the next run
+would do without changing anything.
+
+The catalog manifests are **machine-written — never hand-edit them.**
 
 ### Manual / local publish (fallback)
 
-`node scripts/publish-board.mjs` does the same thing locally. Requires the
-[`gh` CLI](https://cli.github.com/) authenticated with `repo` + `workflow` scopes and `git` on
-PATH. Intended as a fallback; the GitHub Action is the normal path.
+`node scripts/publish-board.mjs` does the same thing locally, on a clean, up-to-date `main`.
+Requires the [`gh` CLI](https://cli.github.com/) authenticated with `repo` + `workflow` scopes,
+and `git` and `tar` on PATH. Intended as a fallback; the GitHub Action is the normal path.
 
 ## License / attribution
 

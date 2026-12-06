@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "ftp",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-06",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/ftp-v1.0.0/ftp.zip",
+        "size": 179684,
+        "sha256": "f44c9ba8df6cb931811ba22eb2dbeebacf3a8b94e2faa7a7f816a1c4aecfc760"
+      },
+      "minAppVersion": "5.0.24"
+    }
+  ]
+}

@@ -3,6 +3,16 @@
   "id": "excel-viewer",
   "versions": [
     {
+      "version": "1.3.2",
+      "date": "2026-12-06",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/excel-viewer-v1.3.2/excel-viewer.zip",
+        "size": 473765,
+        "sha256": "c7ee857f4f5dce991b266325158d531e6e0192dd09c223d088931fe5ead51184"
+      },
+      "minAppVersion": "5.0.10"
+    },
+    {
       "version": "1.3.1",
       "date": "2026-11-19",
       "archive": {

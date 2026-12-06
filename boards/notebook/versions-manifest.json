@@ -3,6 +3,16 @@
   "id": "notebook",
   "versions": [
     {
+      "version": "1.0.2",
+      "date": "2026-12-06",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/notebook-v1.0.2/notebook.zip",
+        "size": 450836,
+        "sha256": "016601db3fe63f544c6d061b273c9592385df0c9f68d0b470a099e51a0e5ebdd"
+      },
+      "minAppVersion": "5.0.18"
+    },
+    {
       "version": "1.0.1",
       "date": "2026-11-19",
       "archive": {

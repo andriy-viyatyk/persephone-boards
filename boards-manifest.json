@@ -385,16 +385,16 @@
     },
     {
       "id": "claude-agent",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "name": "Agent Chat",
       "description": "A resumable agent session provider and chat board for the installed Claude and Codex CLIs.",
       "standalone": true,
       "minAppVersion": "5.0.18",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.7.0/claude-agent.zip",
-        "size": 342910,
-        "sha256": "bdbd1ccd1bc54c69fa34a65af0611175cd9d232535fbd6a49de0cd532ba07f64"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.8.0/claude-agent.zip",
+        "size": 350543,
+        "sha256": "1d7d8e43a41636e1e642771c86ab228d73dae2b81a8db86c42aa3f3463a1bbbd"
       },
       "localized": {
         "be": {
@@ -558,7 +558,7 @@
     },
     {
       "id": "excel-viewer",
-      "version": "1.3.1",
+      "version": "1.3.2",
       "name": "Excel Viewer",
       "description": "Read-only viewer for Excel spreadsheets (.xlsx / .xls) — one tab per worksheet, sortable/filterable grid.",
       "fileMasks": [
@@ -571,9 +571,9 @@
       "minAppVersion": "5.0.10",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/excel-viewer-v1.3.1/excel-viewer.zip",
-        "size": 473709,
-        "sha256": "1667e66a638483206a8469c34dd3ad825c11713cc8a72ecfe6bf1878962e948e"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/excel-viewer-v1.3.2/excel-viewer.zip",
+        "size": 473765,
+        "sha256": "c7ee857f4f5dce991b266325158d531e6e0192dd09c223d088931fe5ead51184"
       },
       "localized": {
         "be": {
@@ -670,7 +670,7 @@
     },
     {
       "id": "force-graph",
-      "version": "1.1.3",
+      "version": "1.2.0",
       "name": "Force Graph",
       "description": "Force-directed graph viewer and editor for .fg.json files - a content-host board with a canvas renderer, a live d3-force simulation, six node shapes, five levels, group containers and BFS visibility for large graphs.",
       "fileMasks": [
@@ -682,9 +682,9 @@
       "minAppVersion": "5.0.10",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/force-graph-v1.1.3/force-graph.zip",
-        "size": 254349,
-        "sha256": "dc646c2d1db291d0a9142640cca0123bd26b5e2f69da78c0601e6adce09887cd"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/force-graph-v1.2.0/force-graph.zip",
+        "size": 254886,
+        "sha256": "58401bae94d3e6b992ef016d5b5868ca36b5118fce0a1c7636a337019a580808"
       },
       "localized": {
         "be": {
@@ -758,6 +758,20 @@
       }
     },
     {
+      "id": "ftp",
+      "version": "1.0.0",
+      "name": "FTP",
+      "description": "Saved FTP and FTPS connection profiles with explicit certificate trust. FTP is unencrypted; writes are off by default.",
+      "standalone": true,
+      "minAppVersion": "5.0.24",
+      "screenshot": "screenshot.png",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/ftp-v1.0.0/ftp.zip",
+        "size": 179684,
+        "sha256": "f44c9ba8df6cb931811ba22eb2dbeebacf3a8b94e2faa7a7f816a1c4aecfc760"
+      }
+    },
+    {
       "id": "gem-keep",
       "version": "1.0.1",
       "name": "Gem Keep",
@@ -772,8 +786,22 @@
       }
     },
     {
+      "id": "kudu",
+      "version": "1.0.0",
+      "name": "Kudu",
+      "description": "Saved Azure App Service Kudu connections for browsing home files. Connections are read-only until writing is enabled.",
+      "standalone": true,
+      "minAppVersion": "5.0.24",
+      "screenshot": "screenshot.png",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/kudu-v1.0.0/kudu.zip",
+        "size": 145210,
+        "sha256": "24dd307829b71bb55e968c891e1875cafa831f2da198ad23f12b1f695f480ca6"
+      }
+    },
+    {
       "id": "notebook",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "name": "Notebook",
       "description": "Organize notes, code snippets, Markdown and JSON grids in one searchable notebook.",
       "fileMasks": [
@@ -785,9 +813,9 @@
       "minAppVersion": "5.0.18",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/notebook-v1.0.1/notebook.zip",
-        "size": 450774,
-        "sha256": "7f597254dde060e4c765a998aeb81c4c59460a19ed1732e100d31c591e8c93d0"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/notebook-v1.0.2/notebook.zip",
+        "size": 450836,
+        "sha256": "016601db3fe63f544c6d061b273c9592385df0c9f68d0b470a099e51a0e5ebdd"
       }
     },
     {
@@ -1151,7 +1179,7 @@
     },
     {
       "id": "sqlite-viewer",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "name": "SQLite Viewer",
       "description": "Read-only SQL browser for SQLite databases (.db / .sqlite / .sqlite3 / .db3) — tables in the sidebar, free-form SELECT queries (FTS5 included), results in a sortable/filterable grid.",
       "fileMasks": [
@@ -1166,9 +1194,9 @@
       "minAppVersion": "5.0.10",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/sqlite-viewer-v1.2.1/sqlite-viewer.zip",
-        "size": 286399,
-        "sha256": "8e411c6a95d29322c0fa5c7835df5562b2d92f19c612bd54b200ce3b7d1a9f26"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/sqlite-viewer-v1.2.2/sqlite-viewer.zip",
+        "size": 286456,
+        "sha256": "c1e2bd9433abc8228bb2acbab0af2d4d8ff4385787318c805ef57c1f7a4ce740"
       },
       "localized": {
         "be": {
@@ -1239,6 +1267,20 @@
           "name": "SQLite 查看器",
           "description": "只读浏览 SQLite 数据库（.db / .sqlite / .sqlite3 / .db3），在侧边栏查看表，并运行自由格式的 SELECT 查询（包括 FTS5）；结果显示在可排序和筛选的网格中。"
         }
+      }
+    },
+    {
+      "id": "ssh",
+      "version": "1.0.0",
+      "name": "SSH",
+      "description": "Browse, edit and save files on SSH servers from Persephone's Explorer, over SFTP or plain shell commands. Saved connections, explicit host-key trust, read-only by default.",
+      "standalone": true,
+      "minAppVersion": "5.0.24",
+      "screenshot": "screenshot.png",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/ssh-v1.0.0/ssh.zip",
+        "size": 304692,
+        "sha256": "11002d319610216319cc725ec02c9b3209bf121a5e25f63c8fb3c9c5a8bcbc6a"
       }
     },
     {

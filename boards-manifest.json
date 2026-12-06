@@ -88,7 +88,8 @@
           "name": "智能体日志查看器",
           "description": "查看 Claude Code 和 Codex CLI 会话日志（.jsonl）：单个会话以对话形式显示，并配对展示工具调用、差异和令牌用量；整个文件夹则显示可排序的会话列表和每日用量。支持从磁盘读取大型日志（400 MB 以上）。"
         }
-      }
+      },
+      "size": 351854
     },
     {
       "id": "aivision-explorer",
@@ -172,7 +173,8 @@
           "name": "AiVision 浏览器",
           "description": "浏览 Persephone 实时 AiVision 模型：探索对象树、检查成员、查看帮助并搜索描述符。"
         }
-      }
+      },
+      "size": 214727
     },
     {
       "id": "audio-player",
@@ -201,7 +203,8 @@
         "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/audio-player-v1.0.6/audio-player.zip",
         "size": 231901,
         "sha256": "9de64df4b1dda59993df4e1d8aadda23433125f6dc632b691d95a50f17ae5541"
-      }
+      },
+      "size": 752229
     },
     {
       "id": "cert-viewer",
@@ -297,7 +300,8 @@
           "name": "证书查看器",
           "description": "离线、只读地检查 X.509 证书、证书请求和证书包。"
         }
-      }
+      },
+      "size": 728771
     },
     {
       "id": "chess",
@@ -381,7 +385,8 @@
           "name": "智能体国际象棋",
           "description": "与自己的 AI 智能体对弈。您用鼠标走棋；连接到 Persephone 的智能体（Claude Code、Codex 等）会读取局面，通过面板模型走棋，在侧边聊天中与您交流，并用箭头说明思路。非法走棋将被拒绝。"
         }
-      }
+      },
+      "size": 280875
     },
     {
       "id": "claude-agent",
@@ -465,7 +470,8 @@
           "name": "智能体聊天",
           "description": "适用于已安装 Claude 和 Codex CLI 的可恢复智能体会话提供程序及聊天面板。"
         }
-      }
+      },
+      "size": 1189399
     },
     {
       "id": "drawio-viewer",
@@ -554,7 +560,8 @@
           "name": "DrawIO 查看器",
           "description": "只读查看 diagrams.net / draw.io（.drawio）图表。"
         }
-      }
+      },
+      "size": 4192597
     },
     {
       "id": "excel-viewer",
@@ -644,7 +651,8 @@
           "name": "Excel 查看器",
           "description": "只读 Excel 电子表格查看器（.xlsx / .xls），每个工作表各占一个选项卡，并提供可排序和筛选的网格。"
         }
-      }
+      },
+      "size": 1401689
     },
     {
       "id": "font-viewer",
@@ -666,7 +674,8 @@
         "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/font-viewer-v1.0.1/font-viewer.zip",
         "size": 253411,
         "sha256": "66114e4bcf5f507ecc35e70383f537e67787f01c817b99b2a256283bff75a849"
-      }
+      },
+      "size": 888182
     },
     {
       "id": "force-graph",
@@ -755,7 +764,8 @@
           "name": "力导向图",
           "description": ".fg.json 文件的力导向图查看器和编辑器 — 内容面板使用画布呈现、运行实时 d3-force 模拟，支持六种节点形状、五个层级、组容器，以及面向大型图的 BFS 可见性控制。"
         }
-      }
+      },
+      "size": 909175
     },
     {
       "id": "ftp",
@@ -769,7 +779,8 @@
         "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/ftp-v1.0.0/ftp.zip",
         "size": 179684,
         "sha256": "f44c9ba8df6cb931811ba22eb2dbeebacf3a8b94e2faa7a7f816a1c4aecfc760"
-      }
+      },
+      "size": 608553
     },
     {
       "id": "gem-keep",
@@ -783,7 +794,8 @@
         "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/gem-keep-v1.0.1/gem-keep.zip",
         "size": 2595598,
         "sha256": "548689d3f2813a00f43b7146e7edb7bc25b32f60148f26a8e1cc728567df523e"
-      }
+      },
+      "size": 6109889
     },
     {
       "id": "kudu",
@@ -797,7 +809,8 @@
         "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/kudu-v1.0.0/kudu.zip",
         "size": 145210,
         "sha256": "24dd307829b71bb55e968c891e1875cafa831f2da198ad23f12b1f695f480ca6"
-      }
+      },
+      "size": 475311
     },
     {
       "id": "notebook",
@@ -816,7 +829,8 @@
         "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/notebook-v1.0.2/notebook.zip",
         "size": 450836,
         "sha256": "016601db3fe63f544c6d061b273c9592385df0c9f68d0b470a099e51a0e5ebdd"
-      }
+      },
+      "size": 1451391
     },
     {
       "id": "pdf-viewer",
@@ -905,7 +919,8 @@
           "name": "PDF 查看器",
           "description": "PDF 文档查看器 — 使用标准 PDF.js 查看器，支持搜索、缩略图、文档大纲、缩放/适合页面、旋转和打印。"
         }
-      }
+      },
+      "size": 9723937
     },
     {
       "id": "pe-viewer",
@@ -998,7 +1013,8 @@
           "name": "PE 查看器",
           "description": "只读检查 Windows PE 二进制文件（.exe / .dll / .sys / .ocx / .scr），查看版本信息、标头、节、导入/导出、数字签名、哈希等内容。"
         }
-      }
+      },
+      "size": 157709
     },
     {
       "id": "powerpoint-viewer",
@@ -1091,7 +1107,8 @@
           "name": "PowerPoint 查看器",
           "description": "只读 PowerPoint 演示文稿查看器（.pptx）。"
         }
-      }
+      },
+      "size": 1647159
     },
     {
       "id": "speech-to-text",
@@ -1175,7 +1192,8 @@
           "name": "语音转文字",
           "description": "使用 whisper.cpp 在本地转录语音。"
         }
-      }
+      },
+      "size": 276568
     },
     {
       "id": "sqlite-viewer",
@@ -1267,7 +1285,8 @@
           "name": "SQLite 查看器",
           "description": "只读浏览 SQLite 数据库（.db / .sqlite / .sqlite3 / .db3），在侧边栏查看表，并运行自由格式的 SELECT 查询（包括 FTS5）；结果显示在可排序和筛选的网格中。"
         }
-      }
+      },
+      "size": 752674
     },
     {
       "id": "ssh",
@@ -1281,7 +1300,8 @@
         "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/ssh-v1.0.0/ssh.zip",
         "size": 304692,
         "sha256": "11002d319610216319cc725ec02c9b3209bf121a5e25f63c8fb3c9c5a8bcbc6a"
-      }
+      },
+      "size": 1321268
     },
     {
       "id": "text-to-speech",
@@ -1369,7 +1389,8 @@
           "name": "文本转语音",
           "description": "使用 Supertonic 3 进行本地语音合成。"
         }
-      }
+      },
+      "size": 123043
     },
     {
       "id": "theme-editor",
@@ -1453,7 +1474,8 @@
           "name": "主题编辑器",
           "description": "创建自己的 Persephone 颜色主题。选择背景色、文本色和强调色，其余颜色会自动派生；您可以调整任意派生颜色、检查文本对比度、实时预览，然后保存、重命名、导入或导出主题，并在“设置”中选择主题。"
         }
-      }
+      },
+      "size": 388944
     },
     {
       "id": "todo",
@@ -1542,7 +1564,8 @@
           "name": "待办事项列表",
           "description": "用于 .todo.json 文件的待办事项列表编辑器，包含列表和标签侧边栏、匹配项高亮搜索、标签和项目评论。"
         }
-      }
+      },
+      "size": 171252
     },
     {
       "id": "torrent-viewer",
@@ -1631,7 +1654,8 @@
           "name": "Torrent 查看器",
           "description": "浏览 Torrent 中的文件，并从群集流式传输到 Persephone 中打开。打开文件前只读取元数据。"
         }
-      }
+      },
+      "size": 2952436
     },
     {
       "id": "translate",
@@ -1715,7 +1739,8 @@
           "name": "翻译",
           "description": "在本地翻译文本和 HTML，并由用户明确选择下载模型。"
         }
-      }
+      },
+      "size": 6489108
     },
     {
       "id": "wake-word",
@@ -1729,7 +1754,8 @@
         "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/wake-word-v1.2.1/wake-word.zip",
         "size": 6170190,
         "sha256": "e82c614d08a13f2dce7193fe0b7822d1f0927ba48b4c0d52c7335316bf10bf42"
-      }
+      },
+      "size": 15184300
     },
     {
       "id": "word-viewer",
@@ -1818,7 +1844,8 @@
           "name": "Word 查看器",
           "description": "只读 Word 文档查看器（.docx），按页面精确呈现标题、列表、表格和图像。"
         }
-      }
+      },
+      "size": 338291
     }
   ]
 }

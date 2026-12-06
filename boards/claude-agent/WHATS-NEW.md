@@ -1,3 +1,8 @@
+## 1.8.0
+- A search box over the session list filters chats by name as you type. Turn on **Search in chats** (the chat icon) to match message text too; matches are highlighted in the list and in the open chat.
+- A subagent's chat shows its earlier messages again.
+- The session and subagent lists use Persephone's thin scrollbar, shown on hover.
+
 ## 1.7.0
 - Paste images into a message with Ctrl+V: up to five per message, each with a removable preview; send them with or without text. In group chats only the main agent sees the images.
 

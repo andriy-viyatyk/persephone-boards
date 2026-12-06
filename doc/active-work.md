@@ -9,13 +9,9 @@ Overview of active and planned board work in this repo.
 ## Active
 
 - [ ] [BT-102: Agent Chat — a working folder per agent profile](tasks/BT-102-agent-profile-working-folder/README.md)
-- [ ] BT-113: Agent Chat — a subagent's chat shows its earlier messages (the replayed history threw on the agent's first user turn)
-- [ ] BT-114: Agent Chat — the session and subagent lists use Persephone's thin, hover-only scrollbar
-- [ ] BT-115: Agent Chat — search box over the session list: filter by name, or with **Search in chats** also by message text; matches are highlighted
 
 ## Planned
 
-- [ ] Publish the `ssh`, `ftp` and `kudu` boards 1.0.0 (BT-103..BT-111, BT-117..BT-120) once Persephone 5.0.24 with bridge 1.68.0 is released: merge `develop` → `main`.
 - [ ] [BT-092: Make the Wake Word detection gate tunable from board settings](tasks/BT-092-wake-gate-settings/README.md)
 - [ ] [BT-096: Wake Word — identify the speaker with a speaker-verification model](tasks/BT-096-wake-speaker-verification/README.md)
 

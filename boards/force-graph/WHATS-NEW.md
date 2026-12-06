@@ -1,6 +1,7 @@
 # What's new
 
 ## 1.2.0
+- The selection outline of a grid without focus is easier to see in dark and light themes.
 - Added: a link in a node property with its own URL scheme (for example `db://a.b.c`) is opened as written, so a board that handles the scheme can receive it. `javascript:` links are no longer clickable.
 
 ## 1.1.3

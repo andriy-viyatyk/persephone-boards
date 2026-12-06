@@ -1,5 +1,8 @@
 # What's New — Notebook
 
+## 1.0.2
+- The selection outline of a grid without focus is easier to see in dark and light themes.
+
 ## 1.0.1
 
 - Added examples for the notebook model's result values.

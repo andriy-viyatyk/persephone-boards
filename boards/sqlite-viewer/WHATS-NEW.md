@@ -1,5 +1,8 @@
 # What's New
 
+## 1.2.2
+- The selection outline of a grid without focus is easier to see in dark and light themes.
+
 ## 1.2.1
 - Added verified table and query result examples to the agent guide.
 

@@ -3,6 +3,9 @@
 One line per change, newest first. Keep it short. Record pending changes under a heading for
 the **next version** you'll release (the version `board-manifest.json` will be bumped to).
 
+## 1.3.2
+- The selection outline of a grid without focus is easier to see in dark and light themes.
+
 ## 1.3.1
 - Added examples for workbook reads, grid changes and exports.
 

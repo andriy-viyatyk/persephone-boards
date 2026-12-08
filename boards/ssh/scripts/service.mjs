@@ -5,6 +5,7 @@ import * as sftpOps from "./sftp-ops.mjs";
 import { validatePath, parseHref, encodeHref, childPath, basename, parentPath, assertMutablePath, MAX_HREF_LENGTH } from "./paths.mjs";
 import { beginPublishing, resumeConnection, shutdownWatches, subscribe } from "./watch.mjs";
 import { resumeTreeConnection, shutdownTreeWatches, subscribeTree } from "./tree-watch.mjs";
+import { closeTerminals, registerTerminalProvider } from "./terminal.mjs";
 
 const TREE_TYPE = "ssh/connection";
 const MAX_ITEMS = 5000;
@@ -474,6 +475,8 @@ persephone.treeProviders.register(TREE_TYPE, {
     watch(config, path, onChange) { return subscribeTree(config, path, onChange); },
 });
 
+registerTerminalProvider();
+
 persephone.service.onRequest(async (message) => {
     if (message?.op === "test") {
         try {
@@ -492,6 +495,7 @@ persephone.service.onRequest(async (message) => {
 });
 
 persephone.service.onShutdown(async () => {
+    closeTerminals();
     shutdownTreeWatches();
     shutdownWatches();
     for (const session of [...stagedWrites.values()]) await abortStage(session).catch(() => {});

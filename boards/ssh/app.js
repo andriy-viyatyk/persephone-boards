@@ -9,6 +9,7 @@ const notice = byId("notice");
 const STORAGE_KEY = "SSH_CONNECTIONS";
 const TREE_TYPE = "ssh/connection";
 const TREE_PROVIDER_INSTALLED = true;
+const TERMINAL_CAPABILITY = "terminal.session";
 
 let connections = [];
 let storageReady = false;
@@ -169,6 +170,7 @@ function menuItems(event) {
     if (event.target !== "cell" || !connection) return [];
     const items = [
         { id: "ssh-open", label: t("actions.open"), disabled: !TREE_PROVIDER_INSTALLED || !connection.hostKey, onClick: () => openTree(connection) },
+        { id: "ssh-terminal", label: t("actions.openTerminal"), disabled: !connection.hostKey, onClick: () => openTerminal(connection) },
         { id: "ssh-edit", label: t("actions.edit"), onClick: () => openForm(connection) },
         { id: "ssh-test", label: t("actions.test"), onClick: () => openForm(connection, true) },
         { id: "ssh-writable", label: t("fields.writable"), icon: connection.writable ? CHECK_ICON : undefined, startGroup: true, onClick: () => toggleWritable(connection) },
@@ -503,6 +505,20 @@ async function openTree(connection) {
         await persephone.openTree({ type: TREE_TYPE, config: { connectionId: connection.id },
             rootPath, title: connection.name });
     } catch (error) { setNotice(errorText(error, "errors.openTree"), "error"); }
+}
+
+// The Terminal board opens a fresh page per request and finds this board's provider from the
+// connection ID alone. A failed open resolves with `{ error }` and discards its page.
+async function openTerminal(connection) {
+    if (!connection.hostKey) return;
+    try {
+        const reply = await persephone.capabilities.invoke(TERMINAL_CAPABILITY, { connection: connection.id }, { version: 1 });
+        const failure = reply?.result?.error;
+        if (failure) setNotice(t("errors.openTerminal", { detail: failure.message || failure.code || "" }), "error");
+    } catch (error) {
+        setNotice(error?.code === "no-handler" ? t("errors.terminalMissing")
+            : t("errors.openTerminal", { detail: error?.message || error?.code || "" }), "error");
+    }
 }
 
 async function refreshTree(connection) {

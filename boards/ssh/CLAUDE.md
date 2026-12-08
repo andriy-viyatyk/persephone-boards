@@ -11,6 +11,11 @@ This board keeps saved SSH connection profiles, credentials in Persephone's boar
   connection, the writing toggle, Copy and Delete. Column order and widths are saved in
   `persephone.storage` under `grid-layout`.
 - `scripts/service.mjs` registers the `ssh/connection` content and tree providers, handles `op: "test"` and `op: "home"`, and imports only `../lib/ssh2.bundle.cjs` at runtime. `scripts/sessions.mjs` selects one session-bound SFTP or exec backend after authentication; `sftp-ops.mjs` and `exec-ops.mjs` implement its file operations.
+- `scripts/terminal.mjs` provides the `terminal@1` methods and remote PTY channel, holding an
+  existing pooled SSH lease for each shell. `scripts/terminal-integration/bash.sh` is vendored
+  from Persephone's `assets/terminal-integration/bash.sh` for the 5.0.25 contract. Keep it byte-for-
+  byte synchronized with that source (LF line endings) when updating shell integration; it is read
+  locally by the service and never uploaded to a remote host.
 - `scripts/build-ssh2.mjs` bundles the pinned `ssh2` build inputs and audits external runtime imports.
 - `lib/` contains the generated self-contained runtime, version information, and third-party licenses.
 
@@ -35,6 +40,18 @@ sorted visible entry names, displayed type, size, and mtime, with explicit unkno
 authentication failures pause until a successful foreground operation resumes the folder watches.
 Only folders the active Explorer subscribes to are polled. The service stops tree watches before
 session shutdown, invalidating late results and releasing each connection watch reference.
+
+## Remote terminal provider
+
+The `terminal@1` provider exposes saved IDs and display names only. It re-reads connection storage
+on each open, verifies the trusted host key through `acquireSession()`, and keeps one active pool
+lease until the terminal channel closes. Do not close the shared SSH client for a terminal event.
+Shell access can modify the server even when the Explorer tree is read-only.
+
+The bash rcfile is inlined into a PTY exec command; no remote setup file is created. Integration
+startup waits up to five seconds for OSC 133 A and preserves buffered bytes whether the marker
+arrives or times out. The markers are cooperative. A PTY close requests hangup of the attached
+shell, but detached processes or processes that ignore hangup may survive.
 
 ## Servers without SFTP
 

@@ -2,7 +2,7 @@
 
 Browse and edit files on SSH servers from Persephone's Explorer.
 
-The board page keeps a list of saved connections. **Open** on a connection shows the remote folder
+The board page keeps a list of saved connections. **Open Explorer** on a connection shows the remote folder
 as an Explorer tree; files open in ordinary Persephone pages and save back to the server.
 
 ## Connections
@@ -23,6 +23,27 @@ as an Explorer tree; files open in ordinary Persephone pages and save back to th
 
 Connection details are stored in Persephone's variables for this board (`SSH_CONNECTIONS`).
 Passwords and passphrases are stored as separate secret variables and never in the board folder.
+
+## Remote terminals
+
+Right-click a trusted connection and choose **Open Terminal** to open a Terminal page on that server
+(this needs the Terminal board, which uses this board as its `terminal@1` provider). Agents can open
+the same page through `terminal.session` with the connection's ID or name. Only the saved connection ID
+and display name leave this board; credentials stay in the SSH board's variable store. Unknown and changed host
+keys remain blocked until you test the connection on this page, verify the fingerprint, and trust
+it explicitly.
+
+A remote shell can change files and run commands regardless of the connection's **Allow changes**
+tree setting. Treat terminal access as full control of that remote account. Each terminal holds a
+lease on the shared SSH session. Closing a terminal ends its attached shell and releases only that
+lease; file trees, watches, and other terminals keep the connection alive. After the last lease ends,
+the connection follows the normal 60-second idle disconnect.
+
+Shell integration is available for bash. It loads `/etc/profile` and then the first readable
+`~/.bash_profile`, `~/.bash_login`, or `~/.profile`, and reports command completion through OSC 133
+markers. Unsupported shells and servers that reject or constrain remote exec run without
+integration. Closing the terminal asks the server to end its attached shell through PTY hangup;
+detached processes and processes or servers that ignore hangup can continue running.
 
 ## Working with remote files
 
@@ -50,4 +71,4 @@ contain a line break cannot be shown in this mode.
 - One connection per saved server is shared by all open trees and files; it closes a minute after
   the last remote page is closed.
 - A crash during a save can leave a hidden `.<name>.persephone-<id>.tmp` file next to the target.
-- Requires Persephone 5.0.24 or later.
+- Requires Persephone 5.0.25 or later.

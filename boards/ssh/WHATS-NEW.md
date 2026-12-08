@@ -1,3 +1,8 @@
+## 1.1.0
+
+- Added a trusted remote terminal provider for saved SSH connections.
+- **Open Terminal** in a connection's context menu opens a Terminal page on that server.
+
 ## 1.0.0
 
 - First release: saved SSH connections with agent, private key or password authentication, stored in Persephone's variables.

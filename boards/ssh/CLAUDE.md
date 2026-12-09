@@ -17,6 +17,7 @@ This board keeps saved SSH connection profiles, credentials in Persephone's boar
   byte synchronized with that source (LF line endings) when updating shell integration; it is read
   locally by the service and never uploaded to a remote host.
 - `scripts/build-ssh2.mjs` bundles the pinned `ssh2` build inputs and audits external runtime imports.
+- `scripts/terminal-resume.mjs` is shared terminal-resume logic (headless screen mirror, session registry and limits, attach validation, `sessions` and `onOwnerReleased` registration). It is an **identical copy** of `boards/kudu/scripts/terminal-resume.mjs`: edit both and check with `cmp`. The mirror (`@xterm/headless`, `@xterm/addon-serialize`, `@xterm/addon-unicode11`) is bundled into `lib/xterm-mirror.bundle.cjs`; rebuild with `npm run build:mirror` (`scripts/build-xterm-mirror.mjs`, `scripts/xterm-mirror-entry.cjs`).
 - `lib/` contains the generated self-contained runtime, version information, and third-party licenses.
 
 ## Data and security
@@ -46,6 +47,10 @@ session shutdown, invalidating late results and releasing each connection watch 
 The `terminal@1` provider exposes saved IDs and display names only. It re-reads connection storage
 on each open, verifies the trusted host key through `acquireSession()`, and keeps one active pool
 lease until the terminal channel closes. Do not close the shared SSH client for a terminal event.
+
+### Terminal resume
+
+A session opened by a board page (the service gets `info.ownerKey`) survives a `channel-detached` close: the shell stream and the lease keep running and a headless mirror (fed from `queueOutput`) keeps the screen. `sessions()` lists the owner's sessions and `attach({ sessionId, cols, rows })` replays the screen as `output` chunks, then streams live. A consumer `close()` still ends the session; `persephone.service.onOwnerReleased` ends every session of the page. The `busy` and `no-session` error texts are fixed English strings (the Terminal board maps the codes). Callers without an owner key get the old behaviour with no mirror.
 Shell access can modify the server even when the Explorer tree is read-only.
 
 The bash rcfile is inlined into a PTY exec command; no remote setup file is created. Integration

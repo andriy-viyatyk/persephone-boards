@@ -2,6 +2,7 @@ import {
   P,
   createId,
   el,
+  bindingSupportsResume,
   isCurrent,
   report,
   run,
@@ -27,7 +28,7 @@ const INPUT_LIMIT = 4 * 1024 * 1024;
 const INPUT_CHUNK = 64 * 1024;
 let tornDown = false;
 
-function capability() {
+export function capability() {
   if (!state.binding) throw new Error(t("error.notBound"));
   return P.getCapability("terminal", {
     version: 1,
@@ -66,9 +67,26 @@ function makeTab(shellId, label) {
     host: null,
     resizeTimer: null,
     webgl: null,
+    // The provider's id of this tab's kept session (terminal@1 resume); persisted, never output or an owner key.
+    sessionId: "",
   };
   tab.closedPromise = new Promise((resolve) => { tab.closeResolve = resolve; });
   return tab;
+}
+
+/** A tab rebuilt from page state: ended until a resume or a Restart; carries every field a live tab has. */
+export function restoredTab(saved) {
+  const tab = makeTab(saved.shellId, saved.title);
+  const title = saved.title || saved.fallbackLabel || t("tab.ended");
+  return Object.assign(tab, {
+    id: saved.id,
+    title,
+    fallbackLabel: saved.fallbackLabel || saved.title || t("tab.ended"),
+    status: "ended",
+    generation: 0,
+    exitReceived: true,
+    sessionId: typeof saved.sessionId === "string" ? saved.sessionId : "",
+  });
 }
 
 function createTerminal(tab) {
@@ -313,6 +331,14 @@ function onMessage(tab, message) {
   if (!isCurrent(tab) || !message || typeof message.type !== "string") return;
   if (message.type === "opened") {
     tab.opened = message;
+    if (message.resumed === true) {
+      // The screen chunks that follow are the whole state; markers refer to the old screen.
+      tab.term.reset();
+      tab.markers.length = 0;
+    }
+    if (typeof message.sessionId === "string" && message.sessionId && bindingSupportsResume()) {
+      tab.sessionId = message.sessionId;
+    }
     tab.status = "running";
     tab.shellId = message.shellId || tab.shellId;
     // The title given at open time is provisional (a provider name or "Terminal") until the shell reports its label;
@@ -342,6 +368,7 @@ function onMessage(tab, message) {
 function onExit(tab, message) {
   clearAgentState(tab);
   tab.exitReceived = true;
+  tab.sessionId = ""; // the session is over for every provider
   writeAfterOutput(tab, `\r\n${exitMessage(message)}\r\n`, () => {
     if (!isCurrent(tab)) return;
     tab.status = "ended";
@@ -356,7 +383,12 @@ function onTerminalError(tab, message) {
   clearAgentState(tab);
   tab.exitReceived = true;
   const detail = message.message || message.code || t("error.unknown");
-  writeAfterOutput(tab, `\r\n${t("error.providerMessage", { message: detail })}\r\n`, () => {
+  let line = t("error.providerMessage", { message: detail });
+  if (message.code === "no-session") {
+    tab.sessionId = "";
+    line = t("state.sessionGone");
+  }
+  writeAfterOutput(tab, `\r\n${line}\r\n`, () => {
     if (!isCurrent(tab)) return;
     tab.status = "ended";
     tab.live = false;
@@ -376,6 +408,17 @@ function onChannelClose(tab, reason) {
   if (!tab.opened) tab.openedReject?.(new Error(t("agent.error.openFailed")));
   clearAgentState(tab);
   if (!isCurrent(tab)) return;
+  if (reason?.code === "channel-detached") {
+    // Another view of this page took the session over: not an error. Keep the session id and do not save page
+    // state (the new owner of the session writes it; saving from this stale frame could overwrite its ids).
+    tab.exitReceived = true;
+    tab.term?.write(`\r\n${t("state.takenOver")}\r\n`);
+    tab.status = "ended";
+    tab.live = false;
+    tab.channel = null;
+    run("renderTabs");
+    return;
+  }
   if (tab.status !== "ended" && !tab.exitReceived) {
     const detail = reason?.message || reason?.code || t("state.closedUnexpectedly");
     writeAfterOutput(tab, `\r\n${t("state.closed", { reason: detail })}\r\n`);
@@ -484,6 +527,11 @@ async function openChannel(tab, shellId, cwd = "") {
     channel.close();
     return;
   }
+  bindChannel(tab, channel);
+  await sendResize(tab);
+}
+
+function bindChannel(tab, channel) {
   tab.channel = channel;
   tab.live = true;
   tab.disposers.push(channel.onMessage((message) => onMessage(tab, message)));
@@ -491,10 +539,49 @@ async function openChannel(tab, shellId, cwd = "") {
   tab.status = "running";
   run("renderTabs");
   if (tab.id === state.selected) tab.term.focus();
+}
+
+function endTab(tab, text) {
+  tab.term?.write(`\r\n${text}\r\n`);
+  tab.status = "ended";
+  tab.live = false;
+  tab.channel = null;
+  run("renderTabs");
+  void run("savePageState");
+}
+
+/** Re-attaches a kept session; the tab keeps its session id when the attach is rejected. */
+export async function attachTab(tab, size) {
+  tab.status = "starting";
+  tab.generation = ++state.generation;
+  tab.exitReceived = false;
+  // A hidden tab's xterm was never fitted; give it the attach size so the screen replay and the first resize agree.
+  if (tab.term && (tab.term.cols !== size.cols || tab.term.rows !== size.rows)) {
+    tab.term.resize(size.cols, size.rows);
+  }
+  run("renderTabs");
+  let channel;
+  try {
+    const cap = await capability();
+    channel = await cap.attach({ sessionId: tab.sessionId, cols: size.cols, rows: size.rows });
+  } catch (error) {
+    if (!isCurrent(tab)) return false;
+    tab.exitReceived = true;
+    endTab(tab, t("error.attach", { detail: error.message }));
+    report(t("error.attach", { detail: error.message }), "error");
+    return false;
+  }
+  if (!isCurrent(tab)) {
+    channel.close(); // the tab was closed meanwhile: close is the kill, as in openChannel
+    return false;
+  }
+  bindChannel(tab, channel);
   await sendResize(tab);
+  return true;
 }
 
 export async function openTab(shellId = "", label = "", cwd = "", discardFailed = false) {
+  await state.resumeGate;
   if (state.tabs.filter((tab) => tab.live).length >= 16) {
     report(t("error.channelLimit"), "error");
     return null;
@@ -542,7 +629,8 @@ export function createRestoredTerminal(tab) {
   if (tab.term) return;
   try {
     createTerminal(tab);
-    tab.term.write(`${t("state.restoredEnded")}\r\n`);
+    // A tab with a session id gets its text from session-resume.js once it is known whether the session exists.
+    if (!tab.sessionId) tab.term.write(`${t("state.restoredEnded")}\r\n`);
   } catch (error) {
     report(error.message, "error");
   }
@@ -698,7 +786,9 @@ export function teardownAll() {
     tab.generation = -1;
     clearTimeout(tab.resizeTimer);
     try {
-      tab.channel?.close();
+      // A tab with a session id is kept by the provider (a vanished channel is a detach) and re-attached on the next
+      // load; any other tab ends its process as before. An explicit tab close (closeTab) still closes: the kill.
+      if (!tab.sessionId) tab.channel?.close();
     } catch {
       // Teardown continues even if the peer is already gone.
     }

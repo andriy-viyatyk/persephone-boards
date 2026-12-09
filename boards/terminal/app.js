@@ -16,6 +16,7 @@ import { restorePageState, savePageState } from "./page-state.js";
 import { applyTheme } from "./theme.js";
 import { publishAgentModel, teardownAgentModel } from "./agent-model.js";
 import { initializeSettings } from "./settings.js";
+import { resumeSavedTabs } from "./session-resume.js";
 import { declareToolbar } from "./toolbar.js";
 import {
   createRestoredTerminal,
@@ -73,6 +74,14 @@ async function startApp() {
     void handleOpenIntent(request);
   });
   window.addEventListener("pagehide", () => unsubscribe?.(), { once: true });
+  // Re-attach the sessions the provider kept while this frame was away; new tabs wait for it (state.resumeGate).
+  try {
+    await resumeSavedTabs();
+  } catch (error) {
+    report(t("error.resumeList", { detail: error.message }), "error");
+  } finally {
+    state.resumeRelease?.();
+  }
 }
 
 async function handleOpenIntent(request) {

@@ -14,6 +14,9 @@ function providerRecord(candidate) {
     providerLabel: platform ? t("provider.local") : title,
     boardName: platform ? "" : String(candidate.name || ""),
     supportsConnections: Boolean(methods.connections || candidate.connections),
+    // terminal@1 resume: the provider lists its kept sessions and re-attaches them (declared methods, passed through unchanged).
+    supportsResume: methods.sessions?.kind === "call"
+      && methods.attach?.kind === "channel" && methods.attach.resumable === true,
   };
 }
 

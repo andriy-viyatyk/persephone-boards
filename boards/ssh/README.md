@@ -35,7 +35,9 @@ it explicitly.
 
 A remote shell can change files and run commands regardless of the connection's **Allow changes**
 tree setting. Treat terminal access as full control of that remote account. Each terminal holds a
-lease on the shared SSH session. Closing a terminal ends its attached shell and releases only that
+lease on the shared SSH session. A terminal keeps running (shell and lease) while its Terminal page is
+moved to another window or the board reloads, and reconnects with its screen and scrollback; it ends when
+you close its tab, close the Terminal page or its window, or quit Persephone. Closing a terminal ends its attached shell and releases only that
 lease; file trees, watches, and other terminals keep the connection alive. After the last lease ends,
 the connection follows the normal 60-second idle disconnect.
 

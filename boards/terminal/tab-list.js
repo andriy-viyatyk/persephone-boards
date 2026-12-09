@@ -1,6 +1,6 @@
 import { el, registerAction, report, run, state, t, visibleTab } from "./board-context.js";
 import { closeTab, fitTerminal, openDefaultTab, openShellChoice, restartTab } from "./terminal-tab.js";
-import { setPanelWidth } from "./page-state.js";
+import { rememberPanelWidth, setPanelWidth } from "./page-state.js";
 import { showRestart } from "./toolbar.js";
 
 // Persephone's close (24-unit box) and chevron-down (16-unit box) icons.
@@ -326,6 +326,7 @@ function connectSplitter() {
   el.splitter.addEventListener("pointerup", () => {
     if (!drag) return;
     drag = null;
+    rememberPanelWidth();
     void run("savePageState");
   });
   el.splitter.addEventListener("keydown", (event) => {
@@ -333,6 +334,7 @@ function connectSplitter() {
     event.preventDefault();
     const direction = event.key === "ArrowRight" ? 12 : -12;
     setPanelWidth(state.width + direction);
+    rememberPanelWidth();
     void run("savePageState");
   });
 }

@@ -4,11 +4,11 @@ Terminal binds each Persephone page to one local or remote v1 terminal provider,
 
 ## Use
 
-A new page opens its default shell right away. **New terminal** and `+` open another default-shell session; click the chevron next to it for a menu of every shell (the default first, checked); one click opens the chosen shell. Tabs keep their own terminal and process while inactive. Close a tab to close its channel and process. Ended tabs can be started again with **Restart**. Reloading or restarting Persephone restores the binding and tab layout as ended tabs; choose **Restart** to start a process again.
+A new page opens its default shell right away. **New terminal** and `+` open another default-shell session; click the chevron next to it for a menu of every shell (the default first, checked); one click opens the chosen shell. Tabs keep their own terminal and process while inactive. Close a tab to end its process. Ended tabs can be started again with **Restart**. Reloading the board or moving the page to another window keeps the running processes when the provider supports it, and the tabs come back with their screen and scrollback. Restarting Persephone, or a provider without that support, restores the binding and tab layout as ended tabs; choose **Restart** to start a process again.
 
 The board has no toolbar or footer of its own; it uses Persephone's. The page toolbar shows the page's target (`Local`, or the connection and provider) and has **Restart** (while the visible tab has ended), Find (the search icon, or `Ctrl+Shift+F`) and the font size (the **f** icon; its menu checks the current size). The font size applies to every tab and saves its choice for the board. Notices and errors appear in the page footer.
 
-The left panel can be resized and tabs dragged to reorder them. Like the browser page's tab panel, it narrows to one icon column: hover a tab there to see its title and close button, and hover `+` to reach the shell chevron. `Ctrl+Arrow Up/Down` also reorders the focused tab.
+The left panel opens collapsed to its icon column; it can be resized, and the last width you set is remembered for new Terminal pages. Tabs can be dragged to reorder them. Like the browser page's tab panel, it narrows to one icon column: hover a tab there to see its title and close button, and hover `+` to reach the shell chevron. `Ctrl+Arrow Up/Down` also reorders the focused tab.
 
 ## Agent access
 
@@ -36,7 +36,7 @@ With focus outside the terminal, Persephone's normal app shortcuts work. Right-c
 
 ## Lifecycle and limits
 
-Each page owns its terminal channels. Page state stores provider and connection identifiers, shell IDs, tab titles and order, selection, and panel width; it never stores credentials, environment variables, output, or channel handles. Restored tabs stay ended until restarted. Closing a tab or page closes its channel; providers may not stop processes detached from their process tree. Each page can have up to 16 live channels. A lost provider or connection leaves the saved binding available for recovery.
+Each page owns its terminal channels. Page state stores provider and connection identifiers, shell IDs, each tab's provider session ID, tab titles and order, selection, and panel width; it never stores credentials, environment variables, output, or channel handles. When the page frame goes away (a reload or a page move) a provider that supports resume keeps the sessions, and the board re-attaches them on load with their screen and scrollback; the agent `run` waits for the next prompt after that, because prompt markers are not restored. A session that ended meanwhile shows its final output and exit status. Tabs whose session is gone, and tabs of a provider without resume, stay ended until restarted. Closing a tab ends its process; closing the page ends all of its sessions; providers may not stop processes detached from their process tree. Each page can have up to 16 live channels. A lost provider or connection leaves the saved binding available for recovery.
 
 ## Rebuild
 

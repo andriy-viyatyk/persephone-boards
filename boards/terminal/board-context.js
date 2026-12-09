@@ -3,7 +3,7 @@ export const state = {
   binding: null,
   tabs: [],
   selected: null,
-  width: 240,
+  width: 40,
   providers: [],
   settings: {},
   fontSize: 14,
@@ -11,7 +11,18 @@ export const state = {
   writeState: Promise.resolve(),
   generation: 0,
   toolbarReady: false,
+  restoredFromSaved: false,
+  // New tabs wait on this while saved sessions are re-attached, so a tab opened meanwhile is not taken for an orphan.
+  resumeGate: Promise.resolve(),
+  resumeRelease: null,
 };
+
+/** True when the page's bound provider can list and re-attach its sessions (terminal@1 resume). */
+export function bindingSupportsResume() {
+  const binding = state.binding;
+  return Boolean(binding && state.providers.some((item) => item.provider === binding.provider
+    && item.handlerKey === binding.handlerKey && item.supportsResume));
+}
 
 export const actions = {};
 

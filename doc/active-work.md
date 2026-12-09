@@ -15,6 +15,10 @@ Overview of active and planned board work in this repo.
 - [ ] [BT-092: Make the Wake Word detection gate tunable from board settings](tasks/BT-092-wake-gate-settings/README.md)
 - [ ] [BT-096: Wake Word — identify the speaker with a speaker-verification model](tasks/BT-096-wake-speaker-verification/README.md)
 
+Board work for Persephone's **EPIC-232** (*Board processes and sessions survive a page move*) is finished:
+BT-127 made the `terminal` board keep and re-attach its sessions, BT-128 added detach and re-attach to the `ssh` and `kudu`
+`terminal@1` providers. All three stay unpublished on `develop` until Persephone 5.0.25 ships. See [`tasks/completed.md`](tasks/completed.md).
+
 Board work for Persephone's **EPIC-231** (*Terminal board and `terminal@1` capability*) is finished:
 BT-122 – BT-126 built the `terminal` board 1.0.0 and the `terminal@1` providers in `ssh` 1.1.0 and `kudu` 1.1.0.
 All three stay unpublished on `develop` until Persephone 5.0.25 ships. See [`tasks/completed.md`](tasks/completed.md).

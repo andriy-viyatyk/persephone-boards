@@ -1,4 +1,5 @@
 import { P, el, report, state, t } from "./board-context.js";
+import { restoredTab } from "./terminal-tab.js";
 
 const STATE_KEY = "terminal-page-v1";
 // Tab panel widths, matching Persephone's browser page: it narrows to one icon column, rows lose their titles
@@ -7,6 +8,10 @@ const PANEL_MIN_WIDTH = 32;
 const PANEL_MAX_WIDTH = 520;
 const PANEL_COMPACT_WIDTH = 70;
 const PANEL_CLOSE_BUTTON_WIDTH = 100;
+// A new page opens with the tab panel collapsed to its icon column until the user has resized one.
+const PANEL_DEFAULT_WIDTH = 40;
+// The last width the user dragged to, in board storage (shared by every Terminal page): a new page opens with it.
+const PANEL_WIDTH_STORAGE_KEY = "panelWidth";
 
 function validState(value) {
   if (!value || value.version !== 1 || !Array.isArray(value.tabs) || value.tabs.length > 100) {
@@ -19,7 +24,8 @@ function validState(value) {
   return value.tabs.every((tab) => tab
     && typeof tab.id === "string"
     && typeof tab.shellId === "string"
-    && typeof tab.title === "string");
+    && typeof tab.title === "string"
+    && (tab.sessionId === undefined || typeof tab.sessionId === "string"));
 }
 
 function snapshot() {
@@ -31,6 +37,7 @@ function snapshot() {
       shellId: tab.shellId || "",
       title: tab.title || tab.fallbackLabel || "",
       fallbackLabel: tab.fallbackLabel || "",
+      sessionId: tab.sessionId || "",
     })),
     selected: state.selected,
     width: state.width,
@@ -53,7 +60,27 @@ export function setPanelWidth(width) {
   el.panel.classList.toggle("no-close", state.width < PANEL_CLOSE_BUTTON_WIDTH);
 }
 
+function validWidth(width) {
+  return Number.isFinite(width) && width >= PANEL_MIN_WIDTH && width <= PANEL_MAX_WIDTH;
+}
+
+/** The width a page without its own saved width opens with: the remembered one, else collapsed. */
+async function rememberedPanelWidth() {
+  try {
+    const stored = await P.storage.get(PANEL_WIDTH_STORAGE_KEY);
+    return validWidth(stored) ? stored : PANEL_DEFAULT_WIDTH;
+  } catch {
+    return PANEL_DEFAULT_WIDTH;
+  }
+}
+
+/** Saves the current width as the one new pages open with (after a drag or a keyboard resize). */
+export function rememberPanelWidth() {
+  void P.storage.set(PANEL_WIDTH_STORAGE_KEY, state.width).catch(() => {});
+}
+
 export async function restorePageState() {
+  setPanelWidth(await rememberedPanelWidth());
   let raw;
   try {
     raw = await P.pageState.get(STATE_KEY);
@@ -68,26 +95,13 @@ export async function restorePageState() {
     state.binding = saved.binding && typeof saved.binding.provider === "string"
       ? saved.binding
       : null;
-    setPanelWidth(saved.width || 240);
-    state.tabs = saved.tabs.map((tab) => ({
-      id: tab.id,
-      shellId: tab.shellId || "",
-      title: tab.title || tab.fallbackLabel || t("tab.ended"),
-      fallbackLabel: tab.fallbackLabel || tab.title || t("tab.ended"),
-      status: "ended",
-      generation: 0,
-      opened: null,
-      exitReceived: true,
-      term: null,
-      addons: [],
-      channel: null,
-      disposers: [],
-      outstanding: 0,
-      queuedInput: 0,
-      flowPaused: false,
-      writeQueue: Promise.resolve(),
-      live: false,
-    }));
+    if (saved.width) setPanelWidth(saved.width);
+    state.tabs = saved.tabs.map(restoredTab);
+    state.restoredFromSaved = true;
+    if (state.tabs.some((tab) => tab.sessionId)) {
+      // New tabs wait until the saved sessions are re-attached (released by app.js after resumeSavedTabs).
+      state.resumeGate = new Promise((resolve) => { state.resumeRelease = resolve; });
+    }
     state.selected = state.tabs.some((tab) => tab.id === saved.selected)
       ? saved.selected
       : state.tabs[0]?.id || null;

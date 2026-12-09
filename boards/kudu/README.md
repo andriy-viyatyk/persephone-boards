@@ -20,8 +20,9 @@ Use **Open Terminal** in a saved connection's context menu to open a fresh Termi
 supports Linux App Service WebSSH over HTTP long-polling; connections without the Linux WebSSH route
 show a Linux-only message. The login banner and first prompt appear before shell integration is
 reported. Polling has noticeably higher keystroke latency than a local terminal. The remote session
-lives with its Terminal page and closes when the page or service closes; abandoned sessions expire
-after the server's ping timeout. The transport does not report a process exit code.
+keeps running while its Terminal page is moved to another window or the board reloads, and reconnects
+with its screen and scrollback; it closes when you close its tab, the page or its window, or Persephone
+quits. Abandoned sessions expire after the server's ping timeout. The transport does not report a process exit code.
 
 Terminal access is an explicit root shell and works even while Explorer writing is off. Read-only
 Explorer mode does not limit commands typed into the terminal. Connection names are shown to the

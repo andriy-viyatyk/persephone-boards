@@ -7,7 +7,7 @@
   "description": "Browse, edit and save files on SSH servers from Persephone's Explorer, over SFTP or plain shell commands. Saved connections, explicit host-key trust, read-only by default.",
   "screenshot": "screenshot.png",
   "minAppVersion": "5.0.25",
-  "minBridgeVersion": "1.68.0",
+  "minBridgeVersion": "1.72.0",
   "languages": { "folder": "lang", "default": "en" },
   "contentProviders": [{ "type": "ssh/connection", "schemes": ["ssh"], "tree": true }],
   "capabilities": [
@@ -19,11 +19,25 @@
         "open": {
           "kind": "channel",
           "agent": false,
+          "resumable": true,
           "summary": "Open a terminal on a saved, trusted SSH connection.",
           "args": [{
             "name": "options",
             "type": "TerminalOpenOptions",
             "description": "SSH terminal options and connection ID."
+          }],
+          "returns": "TerminalProviderMessage channel",
+          "timeoutMs": 60000
+        },
+        "attach": {
+          "kind": "channel",
+          "agent": false,
+          "resumable": true,
+          "summary": "Re-attach to a kept SSH terminal session of this page and replay its screen.",
+          "args": [{
+            "name": "options",
+            "type": "{ sessionId: string; cols: number; rows: number }",
+            "description": "Kept terminal session ID and the new terminal size."
           }],
           "returns": "TerminalProviderMessage channel",
           "timeoutMs": 60000
@@ -34,6 +48,14 @@
           "summary": "List the SSH provider's default shell choice.",
           "args": [],
           "returns": "TerminalShells",
+          "timeoutMs": 10000
+        },
+        "sessions": {
+          "kind": "call",
+          "agent": false,
+          "summary": "List the terminal sessions this page kept running in the SSH provider.",
+          "args": [],
+          "returns": "TerminalSessions",
           "timeoutMs": 10000
         },
         "connections": {

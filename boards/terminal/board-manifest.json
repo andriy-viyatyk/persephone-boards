@@ -6,7 +6,7 @@
   "repository": "https://github.com/andriy-viyatyk/persephone-boards",
   "version": "1.0.0",
   "minAppVersion": "5.0.25",
-  "minBridgeVersion": "1.71.0",
+  "minBridgeVersion": "1.72.0",
   "languages": {
     "folder": "lang",
     "default": "en"

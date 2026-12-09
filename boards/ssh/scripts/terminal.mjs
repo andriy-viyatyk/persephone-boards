@@ -1,9 +1,17 @@
 import { StringDecoder } from "node:string_decoder";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { coded, getConnection, identityOf, loadAuth, readConnections } from "./connections.mjs";
 import { acquireSession } from "./sessions.mjs";
+import {
+    DETACHED_CODE, OWNER_RELEASED_CODE, ScreenMirror, SessionRegistry,
+    chunkScreen, isDetachReason, parseAttach, registerResume,
+} from "./terminal-resume.mjs";
 
 const MAX_DIMENSION = 65535;
+// While a screen is being handed to a re-attached page, live output is held; pause the stream before the held
+// bytes get near MAX_OUTPUT_BUFFER.
+const HOLD_PAUSE_BYTES = 256 * 1024;
 const MAX_OUTPUT_BUFFER = 1024 * 1024;
 const MAX_INPUT_BUFFER = 1024 * 1024;
 const OUTPUT_BATCH_BYTES = 4096;
@@ -12,6 +20,8 @@ const INTEGRATION_TIMEOUT_MS = 5000;
 const MARKER_A = "\u001b]133;A\u0007";
 const INTEGRATION_PATH = "./terminal-integration/bash.sh";
 const sessions = new Set();
+// Sessions opened by a board page (with an owner key); they survive a detach of their channel.
+const registry = new SessionRegistry();
 const integrationScript = readFileSync(new URL(INTEGRATION_PATH, import.meta.url), "utf8");
 
 function localized(key, fallback) {
@@ -291,27 +301,80 @@ function terminalError(channel, code, message) {
 }
 
 function openTerminal(channel, openMessage, info) {
-    if (info?.interface?.id !== "terminal" || info.interface.version !== 1 || openMessage?.type !== "open") {
+    const isAttach = openMessage?.type === "attach";
+    if (info?.interface?.id !== "terminal" || info.interface.version !== 1
+        || (openMessage?.type !== "open" && !isAttach)) {
         terminalError(channel, "invalid-open", "The SSH terminal channel request is not supported.");
         return;
     }
-    let options;
+    const ownerKey = typeof info.ownerKey === "string" && info.ownerKey ? info.ownerKey : undefined;
     const { type: _type, ...rawOptions } = openMessage;
+    if (isAttach) {
+        void attachTerminal(channel, rawOptions, ownerKey);
+        return;
+    }
+    let options;
     try { options = validateOpen(rawOptions); }
     catch (error) {
         terminalError(channel, error.code || "invalid-open", error.message);
         return;
     }
-    const session = makeSession(channel, options);
+    const session = makeSession(channel, options, ownerKey);
+    // The slot is reserved before any async work, so detached sessions never need eviction.
+    if (ownerKey && registry.add(session) === "busy") {
+        terminalError(channel, "busy", "Too many terminal sessions are open. Close one and retry.");
+        return;
+    }
     sessions.add(session);
     void session.start().catch((error) => session.fail(error));
 }
 
-function makeSession(channel, options) {
+async function attachTerminal(channel, rawOptions, ownerKey) {
+    const noSession = () => terminalError(channel, "no-session", "This terminal session is no longer available.");
+    if (!ownerKey) { noSession(); return; }
+    let request;
+    try { request = parseAttach(rawOptions); }
+    catch (error) {
+        terminalError(channel, error.code || "invalid-open", error.message);
+        return;
+    }
+    const session = registry.find(ownerKey, request.sessionId);
+    if (!session || session.closed || !session.opened) { noSession(); return; }
+    // The channel may close while the saved connection is re-read.
+    let channelGone = false;
+    const stopWatching = channel.onClose(() => { channelGone = true; });
+    let unchanged = false;
+    try {
+        const record = await getConnection(session.options.connection);
+        unchanged = identityOf(record) === session.connectionIdentity;
+    } catch { unchanged = false; }
+    stopWatching?.();
+    if (channelGone) return;
+    if (!unchanged) {
+        // A deleted or changed saved connection ends the session.
+        session.close(false);
+        noSession();
+        return;
+    }
+    if (session.closed || registry.find(ownerKey, request.sessionId) !== session) { noSession(); return; }
+    await session.attach(channel, request);
+}
+
+function makeSession(channel, options, ownerKey) {
     const decoder = new StringDecoder("utf8");
     const session = {
         channel,
         options,
+        ownerKey,
+        sessionId: randomUUID(),
+        resumable: Boolean(ownerKey),
+        mirror: null,
+        cols: options.cols,
+        rows: options.rows,
+        holdOutput: false,
+        exited: null,
+        connectionIdentity: "",
+        channelDisposers: [],
         decoder,
         stream: null,
         lease: null,
@@ -335,14 +398,45 @@ function makeSession(channel, options) {
         exitSent: false,
         sendChain: Promise.resolve(),
         disposers: [],
+        // Listeners belong to one channel; a re-attached page gets a new channel and new listeners.
+        bind(newChannel) {
+            this.channel = newChannel;
+            this.sendChain = Promise.resolve();
+            this.channelDisposers.push(newChannel.onMessage((message) => this.onMessage(message)));
+            this.channelDisposers.push(newChannel.onClose((reason) => this.onChannelClose(reason)));
+        },
+        unbind() {
+            for (const dispose of this.channelDisposers) { try { dispose?.(); } catch { /* best effort */ } }
+            this.channelDisposers.length = 0;
+            clearTimeout(this.outputTimer);
+            this.outputTimer = null;
+            this.outputQueue.length = 0;
+            this.outputBytes = 0;
+            this.inputQueue.length = 0;
+            this.inputBytes = 0;
+            this.consumerPaused = false;
+            this.waitingWritable = false;
+            this.holdOutput = false;
+            this.channel = null;
+            // A detached session keeps its shell running and never pauses the stream.
+            if (this.transportPaused && this.stream) {
+                this.transportPaused = false;
+                try { this.stream.resume(); } catch { /* best effort */ }
+            }
+        },
+        onChannelClose(reason) {
+            if (this.closed) return;
+            if (this.resumable && this.opened && isDetachReason(reason)) this.unbind();
+            else this.close(false);
+        },
         async start() {
-            this.disposers.push(channel.onMessage((message) => this.onMessage(message)));
-            this.disposers.push(channel.onClose(() => this.close(false)));
-            const { lease } = await connectWithLease(options.connection, this.abortController?.signal);
+            this.bind(channel);
+            const { record, lease } = await connectWithLease(options.connection, this.abortController?.signal);
             if (this.closed) {
                 lease.release();
                 return;
             }
+            this.connectionIdentity = identityOf(record);
             this.lease = lease;
             const shell = await shellProbe(lease.entry.client, this.abortController?.signal);
             if (this.closed) return;
@@ -382,6 +476,7 @@ function makeSession(channel, options) {
                 this.stream.close();
                 return;
             }
+            if (this.resumable) this.mirror = new ScreenMirror(options.cols, options.rows);
             this.attachStream();
             this.openedMessage = {
                 type: "opened",
@@ -446,12 +541,16 @@ function makeSession(channel, options) {
         publishOpened() {
             if (this.opened || this.closed) return;
             this.opened = true;
-            void this.send(this.openedMessage).then(() => {
+            const message = this.resumable ? { ...this.openedMessage, sessionId: this.sessionId } : this.openedMessage;
+            void this.send(message).then(() => {
                 void this.flushOutput();
                 this.flushInput();
             }).catch(() => this.close(false));
         },
         queueOutput(text) {
+            // The mirror sees exactly what the consumer would see (after the shell-integration handling).
+            this.mirror?.write(text);
+            if (!this.channel) return;
             this.outputBytes += Buffer.byteLength(text, "utf8");
             if (this.outputBytes > MAX_OUTPUT_BUFFER) {
                 this.fail(coded("channel-backpressure", "The SSH terminal output buffer exceeded its limit."));
@@ -471,9 +570,10 @@ function makeSession(channel, options) {
             }
             if (batch) this.outputQueue.push(batch);
             this.scheduleOutput();
+            if (this.holdOutput) this.applyFlow();
         },
         scheduleOutput() {
-            if (this.outputTimer || this.closed) return;
+            if (this.outputTimer || this.closed || !this.channel) return;
             this.outputTimer = setTimeout(() => {
                 this.outputTimer = null;
                 void this.flushOutput();
@@ -481,9 +581,14 @@ function makeSession(channel, options) {
             this.outputTimer.unref?.();
         },
         async flushOutput() {
-            if (this.closed || !this.integrationReady) return;
-            while (this.outputQueue.length && !this.closed) {
-                if (!this.channel.writable) {
+            const channel = this.channel;
+            if (this.closed || !this.integrationReady || !channel) return;
+            if (this.holdOutput) {
+                this.applyFlow();
+                return;
+            }
+            while (this.outputQueue.length && !this.closed && this.channel === channel) {
+                if (!channel.writable) {
                     this.applyFlow();
                     return;
                 }
@@ -491,35 +596,46 @@ function makeSession(channel, options) {
                 this.outputBytes -= Buffer.byteLength(data, "utf8");
                 try { await this.send({ type: "output", data }); }
                 catch {
-                    this.close(false);
+                    if (this.channel === channel) this.close(false);
                     return;
                 }
             }
+            if (this.channel !== channel || this.holdOutput) return;
             this.applyFlow();
             if (this.ended && !this.outputQueue.length) this.completeExit();
         },
+        // Resolves quietly when the channel was replaced or dropped meanwhile (a detach is not an error).
         send(message) {
+            const channel = this.channel;
             const sending = this.sendChain.then(async () => {
-                while (!this.closed) {
-                    if (!this.channel.writable) await this.channel.whenWritable();
-                    if (this.closed) return;
-                    try {
-                        this.channel.send(message);
-                        return;
-                    } catch (error) {
-                        if (error?.code !== "channel-backpressure") throw error;
-                        this.applyFlow();
-                        await this.channel.whenWritable();
+                try {
+                    while (!this.closed && channel && this.channel === channel) {
+                        if (!channel.writable) await channel.whenWritable();
+                        if (this.closed || this.channel !== channel) return;
+                        try {
+                            channel.send(message);
+                            return;
+                        } catch (error) {
+                            if (error?.code !== "channel-backpressure") throw error;
+                            this.applyFlow();
+                            await channel.whenWritable();
+                        }
                     }
+                } catch (error) {
+                    if (this.channel !== channel) return;
+                    throw error;
                 }
             });
-            this.sendChain = sending.catch(() => this.close(false));
+            this.sendChain = sending.catch(() => { if (this.channel === channel) this.close(false); });
             return sending;
         },
         applyFlow() {
             if (!this.stream || this.closed) return;
-            const shouldPause = this.consumerPaused || !this.channel.writable
-                || this.outputBytes >= MAX_OUTPUT_BUFFER || this.inputBytes >= MAX_INPUT_BUFFER;
+            const channel = this.channel;
+            // Unbound: the shell keeps running and nothing is queued, so the stream is never paused.
+            const shouldPause = Boolean(channel) && (this.consumerPaused || !channel.writable
+                || this.outputBytes >= MAX_OUTPUT_BUFFER || this.inputBytes >= MAX_INPUT_BUFFER
+                || (this.holdOutput && this.outputBytes >= HOLD_PAUSE_BYTES));
             if (shouldPause && !this.transportPaused) {
                 this.transportPaused = true;
                 this.stream.pause();
@@ -527,15 +643,16 @@ function makeSession(channel, options) {
                 this.transportPaused = false;
                 this.stream.resume();
             }
-            if (!this.channel.writable && !this.waitingWritable) {
+            if (channel && !channel.writable && !this.waitingWritable) {
                 this.waitingWritable = true;
-                void this.channel.whenWritable().then(() => {
+                void channel.whenWritable().then(() => {
+                    if (this.channel !== channel) return;
                     this.waitingWritable = false;
                     if (!this.closed) {
                         void this.flushOutput();
                         this.applyFlow();
                     }
-                }).catch(() => this.close(false));
+                }).catch(() => { if (this.channel === channel) this.close(false); });
             }
         },
         onMessage(message) {
@@ -559,7 +676,10 @@ function makeSession(channel, options) {
                 && Number.isInteger(message.cols) && message.cols >= 1 && message.cols <= MAX_DIMENSION
                 && Number.isInteger(message.rows) && message.rows >= 1 && message.rows <= MAX_DIMENSION) {
                 try { this.stream?.setWindow(message.rows, message.cols, 0, 0); }
-                catch { this.fail(coded("spawn-failed", "The remote terminal could not be resized.")); }
+                catch { this.fail(coded("spawn-failed", "The remote terminal could not be resized.")); return; }
+                this.cols = message.cols;
+                this.rows = message.rows;
+                this.mirror?.resize(message.cols, message.rows);
                 return;
             }
             if (message.type === "input" && Object.keys(message).length === 2 && typeof message.data === "string"
@@ -601,11 +721,80 @@ function makeSession(channel, options) {
             const tail = this.decoder.end();
             if (tail) this.processOutput(tail);
             if (this.integrationPending && !this.integrationReady) this.finishIntegration(false);
+            if (!this.channel && this.resumable && this.opened) {
+                // Exited while the page was away: keep the session (and its final screen) listed until the
+                // next attach delivers it; release what the shell held.
+                const code = this.exitInfo?.code;
+                this.exited = { exitCode: Number.isInteger(code) ? code : null, signal: null };
+                this.lease?.release();
+                this.lease = null;
+                return;
+            }
             this.scheduleOutput();
-            if (!this.outputQueue.length) this.completeExit();
+            if (!this.outputQueue.length && !this.holdOutput) this.completeExit();
+        },
+        async attach(newChannel, request) {
+            if (this.closed) {
+                terminalError(newChannel, "no-session", "This terminal session is no longer available.");
+                return;
+            }
+            // Take-over: a still-bound old channel is told it was superseded; its late disposal must not end us.
+            if (this.channel) {
+                const old = this.channel;
+                this.unbind();
+                try { old.close({ code: DETACHED_CODE, message: "Another page took over this terminal." }); }
+                catch { /* already closed */ }
+            }
+            // No await between binding, the hold and the snapshot: nothing is lost or duplicated.
+            this.bind(newChannel);
+            this.holdOutput = true;
+            if (!this.exited && (request.cols !== this.cols || request.rows !== this.rows)) {
+                try { this.stream?.setWindow(request.rows, request.cols, 0, 0); } catch { /* best effort */ }
+                this.cols = request.cols;
+                this.rows = request.rows;
+                this.mirror?.resize(request.cols, request.rows);
+            }
+            const snapshot = this.mirror ? this.mirror.snapshot() : Promise.resolve("");
+            try {
+                const screen = await snapshot;
+                if (this.channel !== newChannel || this.closed) return;
+                await this.send({ ...this.openedMessage, sessionId: this.sessionId, resumed: true });
+                for (const data of chunkScreen(screen)) {
+                    if (this.channel !== newChannel || this.closed) return;
+                    await this.send({ type: "output", data });
+                }
+                if (this.channel !== newChannel || this.closed) return;
+                if (this.exited) {
+                    await this.send({ type: "exit", exitCode: this.exited.exitCode, signal: this.exited.signal });
+                    try { newChannel.close(); } catch { /* already closed */ }
+                    this.close(true);
+                    return;
+                }
+                this.holdOutput = false;
+                void this.flushOutput();
+                this.applyFlow();
+            } catch {
+                if (this.channel === newChannel) this.close(false);
+            }
+        },
+        summary() {
+            return {
+                id: this.sessionId,
+                label: this.openedMessage?.label ?? "shell",
+                shellId: "default",
+                cols: this.cols,
+                rows: this.rows,
+                attached: Boolean(this.channel),
+                exited: this.exited,
+            };
+        },
+        endForOwnerRelease() {
+            const old = this.channel;
+            this.close(false);
+            if (old) { try { old.close({ code: OWNER_RELEASED_CODE }); } catch { /* already closed */ } }
         },
         async completeExit() {
-            if (this.closed || this.exitSent) return;
+            if (this.closed || this.exitSent || !this.channel) return;
             this.exitSent = true;
             const code = this.exitInfo?.code;
             try {
@@ -634,10 +823,13 @@ function makeSession(channel, options) {
             else if (error?.code === "host-key-untrusted" || error?.code === "host-key-changed") {
                 message = actionableConnectionError(error);
             }
-            if (code === "channel-backpressure") {
-                try { channel.close({ code, message }); } catch { /* channel may already be closed */ }
+            const target = this.channel;
+            if (!target) {
+                // Detached: nobody to tell.
+            } else if (code === "channel-backpressure") {
+                try { target.close({ code, message }); } catch { /* channel may already be closed */ }
             } else {
-                terminalError(channel, code, message);
+                terminalError(target, code, message);
             }
             this.close(false);
         },
@@ -649,6 +841,11 @@ function makeSession(channel, options) {
             clearTimeout(this.outputTimer);
             for (const dispose of this.disposers) { try { dispose?.(); } catch { /* best effort */ } }
             this.disposers.length = 0;
+            for (const dispose of this.channelDisposers) { try { dispose?.(); } catch { /* best effort */ } }
+            this.channelDisposers.length = 0;
+            registry.remove(this);
+            this.mirror?.dispose();
+            this.mirror = null;
             this.outputQueue.length = 0;
             this.outputBytes = 0;
             this.inputQueue.length = 0;
@@ -669,8 +866,10 @@ export function registerTerminalProvider() {
     persephone.capabilities.handle("terminal", "shells", shellList);
     persephone.capabilities.handle("terminal", "connections", connectionList);
     persephone.service.onChannel(openTerminal);
+    registerResume(registry);
 }
 
 export function closeTerminals() {
     for (const session of [...sessions]) session.close(false);
+    registry.closeAll();
 }

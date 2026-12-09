@@ -9,16 +9,15 @@ Overview of active and planned board work in this repo.
 ## Active
 
 - [ ] [BT-102: Agent Chat — a working folder per agent profile](tasks/BT-102-agent-profile-working-folder/README.md)
-- [ ] [BT-122: Terminal board — pages bound to a provider, left tab panel, sessions](tasks/BT-122-terminal-board/README.md)
-- [ ] [BT-123: SSH board `terminal@1` provider](tasks/BT-123-ssh-terminal-provider/README.md)
-- [ ] [BT-125: Kudu board `terminal@1` provider](tasks/BT-125-kudu-terminal-provider/README.md)
-- [ ] [BT-126: Terminal board — agent access (AiVision model + `open` capability)](tasks/BT-126-terminal-agent-access/README.md)
-- [ ] [BT-124: Terminal epic — verification and release prep](tasks/BT-124-terminal-release-prep/README.md)
 
 ## Planned
 
 - [ ] [BT-092: Make the Wake Word detection gate tunable from board settings](tasks/BT-092-wake-gate-settings/README.md)
 - [ ] [BT-096: Wake Word — identify the speaker with a speaker-verification model](tasks/BT-096-wake-speaker-verification/README.md)
+
+Board work for Persephone's **EPIC-231** (*Terminal board and `terminal@1` capability*) is finished:
+BT-122 – BT-126 built the `terminal` board 1.0.0 and the `terminal@1` providers in `ssh` 1.1.0 and `kudu` 1.1.0.
+All three stay unpublished on `develop` until Persephone 5.0.25 ships. See [`tasks/completed.md`](tasks/completed.md).
 
 Board work for Persephone's **EPIC-134** (*Live transcription and meeting transcripts*) is finished:
 BT-060 – BT-068 added live segmentation, hour-long live sessions and the language picker to

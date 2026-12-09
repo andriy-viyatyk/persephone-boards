@@ -1,6 +1,7 @@
-# 1.1.0
-- Add Linux terminal access through saved connections.
+## 1.1.0
+- Add Linux terminal access through saved connections: **Open Terminal** in a connection's context menu.
 - Rename the context-menu item **Open** to **Open Explorer**.
+- Translate the new terminal messages into all 17 languages.
 
 ## 1.0.0
 - Save Azure App Service Kudu connections and open the app's home files in Explorer.

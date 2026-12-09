@@ -114,6 +114,8 @@ const messageSources = new WeakMap();
 function renderMarkdown(node, text) {
   messageSources.set(node, text || "");
   node.innerHTML = window.DOMPurify.sanitize(window.marked.parse(text || "", { gfm: true, breaks: false }));
+  // A code block scrolls sideways, so its copy button sits on a wrapper that does not scroll.
+  for (const pre of node.querySelectorAll("pre")) { const block = element("div", "code-block"); pre.replaceWith(block); block.append(pre); }
 }
 function splitAgentChatInstructions(text) {
   const value = String(text || "");
@@ -407,9 +409,28 @@ for (const [action, label] of [["copy", "message.copy"], ["open", "message.open"
   button.innerHTML = ICONS[action];
   messageActions.append(button);
 }
+// One copy button for code blocks, moved into whichever block the pointer is over, like the message toolbar.
+const codeCopy = element("button", "msg-action code-copy");
+codeCopy.type = "button"; codeCopy.title = t("code.copy"); codeCopy.setAttribute("aria-label", t("code.copy"));
+codeCopy.innerHTML = ICONS.copy;
 $("#views").addEventListener("mouseover", (event) => {
   const message = event.target.closest?.(".msg");
   if (message && messageSources.has(message) && messageActions.parentNode !== message) message.append(messageActions);
+  const block = event.target.closest?.(".code-block");
+  if (block && codeCopy.parentNode !== block) block.append(codeCopy);
+});
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); } catch { await persephone.clipboard.writeText(text); }
+}
+codeCopy.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const pre = codeCopy.parentNode?.querySelector("pre");
+  if (!pre) return;
+  // marked ends every fenced block with a newline; the copy leaves it out.
+  void copyText(pre.textContent.replace(/\n$/, "")).then(() => {
+    codeCopy.innerHTML = ICONS.copied;
+    setTimeout(() => { codeCopy.innerHTML = ICONS.copy; }, 1200);
+  }, (error) => showError(error.message));
 });
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 // Rendered HTML of a message without the toolbar, so formatted text pastes into apps like Teams.
@@ -417,6 +438,7 @@ function messageHtml(message) {
   if (!message.classList.contains("markdown-body")) return `<div style="white-space:pre-wrap">${escapeHtml(messageSources.get(message))}</div>`;
   const copy = message.cloneNode(true);
   copy.querySelector(".msg-actions")?.remove();
+  copy.querySelector(".code-copy")?.remove();
   return copy.innerHTML;
 }
 async function copyMessage(message, button) {

@@ -126,6 +126,7 @@
     "tool": "Rīks",
     "task": "Uzdevums",
     "message.copy": "Kopēt",
+    "code.copy": "Kopēt kodu",
     "message.open": "Atvērt jaunā lapā",
     "message.untitled": "Ziņojums",
     "file": "Faila izmaiņas",

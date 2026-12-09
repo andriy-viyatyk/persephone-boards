@@ -126,6 +126,7 @@
     "tool": "ツール",
     "task": "タスク",
     "message.copy": "コピー",
+    "code.copy": "コードをコピー",
     "message.open": "新しいページで開く",
     "message.untitled": "メッセージ",
     "file": "ファイルの変更",

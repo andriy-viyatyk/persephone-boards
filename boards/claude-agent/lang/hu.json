@@ -126,6 +126,7 @@
     "tool": "Eszköz",
     "task": "Feladat",
     "message.copy": "Másolás",
+    "code.copy": "Kód másolása",
     "message.open": "Megnyitás új lapon",
     "message.untitled": "Üzenet",
     "file": "Fájlmódosítás",

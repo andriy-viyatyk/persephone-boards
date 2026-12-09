@@ -126,6 +126,7 @@
     "tool": "Tool",
     "task": "Task",
     "message.copy": "Copy",
+    "code.copy": "Copy code",
     "message.open": "Open in a new page",
     "message.untitled": "Message",
     "file": "File change",

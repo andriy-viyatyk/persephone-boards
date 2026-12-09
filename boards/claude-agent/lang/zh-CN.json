@@ -126,6 +126,7 @@
     "tool": "工具",
     "task": "任务",
     "message.copy": "复制",
+    "code.copy": "复制代码",
     "message.open": "在新页面中打开",
     "message.untitled": "消息",
     "file": "文件更改",

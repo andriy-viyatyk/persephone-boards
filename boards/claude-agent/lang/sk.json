@@ -126,6 +126,7 @@
     "tool": "Nástroj",
     "task": "Úloha",
     "message.copy": "Kopírovať",
+    "code.copy": "Kopírovať kód",
     "message.open": "Otvoriť na novej stránke",
     "message.untitled": "Správa",
     "file": "Zmena súboru",

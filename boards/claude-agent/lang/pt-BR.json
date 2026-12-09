@@ -126,6 +126,7 @@
     "tool": "Ferramenta",
     "task": "Tarefa",
     "message.copy": "Copiar",
+    "code.copy": "Copiar código",
     "message.open": "Abrir em uma nova página",
     "message.untitled": "Mensagem",
     "file": "Alteração de arquivo",

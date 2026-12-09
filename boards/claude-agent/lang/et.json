@@ -126,6 +126,7 @@
     "tool": "Tööriist",
     "task": "Ülesanne",
     "message.copy": "Kopeeri",
+    "code.copy": "Kopeeri kood",
     "message.open": "Ava uuel lehel",
     "message.untitled": "Sõnum",
     "file": "Failimuudatus",

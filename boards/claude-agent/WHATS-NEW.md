@@ -1,3 +1,6 @@
+## 1.8.2
+- A code block in a reply shows a **Copy code** button on its top-right corner when you point at it, so you can copy the whole block, long lines included, without selecting it.
+
 ## 1.8.1
 - The model menu for a new chat and the profile editor list the models your installed Claude Code offers, so newer ones such as Fable appear without a board update. The list loads when the board opens.
 - The model menu lists only the models of the engine picked on the first chip (Claude or Codex), without the engine name before each model.

@@ -167,6 +167,14 @@ label { display: flex; flex-direction: column; gap: 4px; color: var(--p-text-mut
 .msg.agent { align-self: flex-start; padding: 2px 14px; border-radius: 14px 14px 14px 4px; background: var(--p-panel); border: 1px solid var(--p-border); }
 .msg.agent.markdown-body > :first-child { margin-top: 8px; }
 .msg.agent.markdown-body > :nth-last-child(1 of :not(.msg-actions)) { margin-bottom: 8px; }
+/* Code blocks: the hovered block's copy button sits on its top-right corner, half over the border. The wrapper takes
+   the <pre> margin, so the button stays put while the code scrolls sideways. */
+.markdown-body .code-block { position: relative; margin: 0 0 var(--p-space-lg, 12px); }
+.markdown-body .code-block > pre { margin: 0; }
+.code-copy { position: absolute; top: -11px; right: 8px; display: none; border: 1px solid var(--p-border); border-radius: var(--p-radius-sm, 4px); background: var(--p-panel); }
+.code-block:hover > .code-copy, .code-copy:focus-visible { display: flex; }
+/* A message that opens with a code block leaves room, so the block's button clears the message toolbar. */
+.msg.markdown-body > .code-block:first-child { margin-top: 22px; }
 /* Approval cards: a tool call auto mode could not decide, or a plan to approve. */
 .msg.approval { align-self: stretch; max-width: none; padding: 10px 14px; border-radius: 10px; background: var(--p-panel); border: 1px solid var(--p-accent); }
 .approval-title { font-weight: 600; margin-bottom: 6px; }

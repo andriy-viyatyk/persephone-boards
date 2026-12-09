@@ -5,6 +5,7 @@ import { createReadStream } from "node:fs";
 import { mkdir, open, readdir, rm, stat, unlink } from "node:fs/promises";
 import { loadSavedConnection, validRecord } from "./connections.mjs";
 import { testDraft, requestVfs, mapError, shutdownHttp } from "./http.mjs";
+import { closeTerminals, registerTerminalProvider } from "./terminal.mjs";
 import { validatePath, validateSegment, childPath, parentPath, basename, encodeHref, parseHref, encodeVfsPath, assertMutablePath } from "./paths.mjs";
 import { configureWatches, subscribeFile, subscribeFolder, beginPublishing, resumeConnection, shutdownWatches, noteListing } from "./watch.mjs";
 
@@ -18,6 +19,8 @@ const tempRoot = path.join(os.tmpdir(), `persephone-kudu-${process.pid}-${random
 const coded = (code, message) => Object.assign(new Error(message), { code });
 let shuttingDown = false;
 let staleSweepDone = false;
+
+registerTerminalProvider();
 
 function checkSignal(signal) { if (signal?.aborted) throw coded("aborted", "The Kudu operation was cancelled."); }
 function validMtime(value) {
@@ -321,6 +324,7 @@ persephone.service.onRequest(async (message) => {
 persephone.service.onShutdown(async () => {
     shuttingDown = true;
     shutdownWatches();
+    await closeTerminals();
     await shutdownHttp();
     for (const stage of [...staged.values()]) {
         if (stage.commitPromise) {

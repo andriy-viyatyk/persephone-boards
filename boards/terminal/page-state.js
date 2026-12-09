@@ -1,13 +1,19 @@
-import { P, report, state, t } from "./board-context.js";
+import { P, el, report, state, t } from "./board-context.js";
 
 const STATE_KEY = "terminal-page-v1";
+// Tab panel widths, matching Persephone's browser page: it narrows to one icon column, rows lose their titles
+// below the compact width (a hover shows the floating tab instead), and their close buttons below the close width.
+const PANEL_MIN_WIDTH = 32;
+const PANEL_MAX_WIDTH = 520;
+const PANEL_COMPACT_WIDTH = 70;
+const PANEL_CLOSE_BUTTON_WIDTH = 100;
 
 function validState(value) {
   if (!value || value.version !== 1 || !Array.isArray(value.tabs) || value.tabs.length > 100) {
     return false;
   }
   if (value.width !== undefined
-      && (!Number.isFinite(value.width) || value.width < 180 || value.width > 520)) {
+      && (!Number.isFinite(value.width) || value.width < PANEL_MIN_WIDTH || value.width > PANEL_MAX_WIDTH)) {
     return false;
   }
   return value.tabs.every((tab) => tab
@@ -41,8 +47,10 @@ export function savePageState() {
 }
 
 export function setPanelWidth(width) {
-  state.width = Math.max(180, Math.min(520, Math.round(width)));
+  state.width = Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, Math.round(width)));
   document.documentElement.style.setProperty("--panel-width", `${state.width}px`);
+  el.panel.classList.toggle("compact", state.width < PANEL_COMPACT_WIDTH);
+  el.panel.classList.toggle("no-close", state.width < PANEL_CLOSE_BUTTON_WIDTH);
 }
 
 export async function restorePageState() {

@@ -1,3 +1,7 @@
+# 1.1.0
+- Add Linux terminal access through saved connections.
+- Rename the context-menu item **Open** to **Open Explorer**.
+
 ## 1.0.0
 - Save Azure App Service Kudu connections and open the app's home files in Explorer.
 - Azure CLI sign-in is the default; publishing credentials are optional, and connections are read-only by default.

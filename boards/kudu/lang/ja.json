@@ -11,7 +11,7 @@
     "actions.add": "接続を追加",
     "actions.edit": "編集",
     "actions.delete": "削除",
-    "actions.open": "開く",
+    "actions.open": "エクスプローラーを開く",
     "actions.test": "接続をテスト",
     "actions.testing": "テスト中…",
     "actions.cancel": "キャンセル",

@@ -2,7 +2,7 @@
 
 Browse and edit files in an Azure App Service's home folder from Persephone's Explorer using Kudu's file API.
 
-The board page stores connections. **Open** shows the selected start folder as an Explorer tree; remote files open in Persephone pages and can be saved back to the app.
+The board page stores connections. **Open Explorer** in a connection's context menu (or a double-click) shows the selected start folder as an Explorer tree; remote files open in Persephone pages and can be saved back to the app.
 
 ## Connections
 
@@ -11,8 +11,23 @@ The board page stores connections. **Open** shows the selected start folder as a
 - **Publishing credentials** use the publishing user and password. Azure policy often disables these credentials. HTTP is allowed only with publishing credentials and is labeled **UNENCRYPTED** because credentials and file data travel without encryption; prefer HTTPS.
 - **Start folder** is relative to the app's home folder. The default is `site/wwwroot`; an empty value starts at the home folder.
 - **Writable** is off by default, so an opened tree is read-only. Turn it on to create folders, delete items, upload, and save files. The board checks the current setting when each write is attempted.
-- **Test connection** checks the current form, including an unsaved connection. **Open** saves the connection and opens its selected start folder.
+- **Test connection** checks the current form, including an unsaved connection.
 - **Delete** removes a saved connection and its saved password.
+
+## Terminal access
+
+Use **Open Terminal** in a saved connection's context menu to open a fresh Terminal page. The provider
+supports Linux App Service WebSSH over HTTP long-polling; connections without the Linux WebSSH route
+show a Linux-only message. The login banner and first prompt appear before shell integration is
+reported. Polling has noticeably higher keystroke latency than a local terminal. The remote session
+lives with its Terminal page and closes when the page or service closes; abandoned sessions expire
+after the server's ping timeout. The transport does not report a process exit code.
+
+Terminal access is an explicit root shell and works even while Explorer writing is off. Read-only
+Explorer mode does not limit commands typed into the terminal. Connection names are shown to the
+Terminal agent as labels: do not put passwords, tokens, or other credentials in a connection name.
+Azure CLI sign-in uses the same authenticated request path as Explorer. Publishing credentials use
+that path too, but their live WebSSH behavior has not been verified.
 
 Saved pages and links contain only the connection id and home-relative path, in the form `kudu://<connection-id>/<path>`; they do not contain a host. Credentials live in Persephone's encrypted board variables. Nothing secret is logged.
 
@@ -28,4 +43,4 @@ Saves overwrite the target using `If-Match: *`. A server-side change to an open 
 - Kudu writes directly to the target. A failed upload can leave a partial file.
 - Azure CLI account changes take effect when the cached token expires (up to about an hour) or when the server refuses it and the board refreshes the token.
 - Publishing credentials may be disabled by Azure policy. Use Azure CLI when they are unavailable.
-- Requires Persephone 5.0.24 or later.
+- Requires Persephone 5.0.25 or later.

@@ -11,7 +11,7 @@
     "actions.add": "添加连接",
     "actions.edit": "编辑",
     "actions.delete": "删除",
-    "actions.open": "打开",
+    "actions.open": "打开资源管理器",
     "actions.test": "测试连接",
     "actions.testing": "正在测试…",
     "actions.cancel": "取消",

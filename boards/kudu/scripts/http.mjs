@@ -3,8 +3,12 @@ import { getToken, invalidateToken, clearAuth } from "./auth.mjs";
 import { encodeVfsPath } from "./paths.mjs";
 
 const MAX_ACTIVE = 4;
+const MAX_TERMINAL_GETS = 8;
+const MAX_TERMINAL_POSTS = 8;
 const queues = new Map();
 const activeControllers = new Set();
+const terminalControllers = new Set();
+const terminalSlots = { get: { active: 0, waiters: [] }, post: { active: 0, waiters: [] } };
 let shuttingDown = false;
 const coded = (code, message) => Object.assign(new Error(message), { code });
 
@@ -70,6 +74,149 @@ function combineSignals(signal) {
 }
 const shutdownSignal = new AbortController();
 
+async function takeTerminalSlot(kind, signal) {
+    const slots = terminalSlots[kind];
+    const limit = kind === "get" ? MAX_TERMINAL_GETS : MAX_TERMINAL_POSTS;
+    if (shuttingDown || signal?.aborted) throw coded("aborted", "The terminal request was cancelled.");
+    if (slots.active < limit && !slots.waiters.length) { slots.active++; return () => release(slots); }
+    return await new Promise((resolve, reject) => {
+        const waiter = { signal, abort: null, resolve, reject };
+        waiter.abort = () => {
+            const index = slots.waiters.indexOf(waiter);
+            if (index >= 0) slots.waiters.splice(index, 1);
+            reject(coded("aborted", "The terminal request was cancelled."));
+        };
+        signal?.addEventListener("abort", waiter.abort, { once: true });
+        slots.waiters.push(waiter);
+        if (signal?.aborted) waiter.abort();
+    });
+}
+
+function webSshUrl(record, endpoint, query = {}) {
+    const canonical = new URL(record.scmUrl);
+    if (canonical.username || canonical.password || canonical.pathname !== "/" || canonical.search || canonical.hash
+        || !["https:", "http:"].includes(canonical.protocol)) throw coded("invalid-connection", "The saved Kudu URL is invalid.");
+    if (record.authMethod === "azure-cli" && !allowBearerHost(canonical.href)) throw coded("token-host", "Azure sign-in is limited to HTTPS App Service SCM hosts.");
+    const path = endpoint === "host" ? "/webssh/host" : endpoint === "polling" ? "/webssh/socket.io/" : null;
+    if (!path) throw coded("invalid-request", "The terminal request path is invalid.");
+    const url = new URL(path, canonical.origin);
+    if (endpoint === "polling") {
+        const allowed = new Set(["EIO", "transport", "sid"]);
+        if (Object.keys(query).some((key) => !allowed.has(key)) || query.EIO !== "4" || query.transport !== "polling"
+            || (query.sid !== undefined && (typeof query.sid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/u.test(query.sid)))) {
+            throw coded("invalid-request", "The terminal request options are invalid.");
+        }
+        url.search = new URLSearchParams(query).toString();
+    }
+    return url;
+}
+
+async function requestAuthenticated(record, password, url, options, id) {
+    const { method = "GET", headers = {}, bodyFactory = null, signal, acceptStatuses = [] } = options;
+    let retried = false;
+    while (true) {
+        if (signal?.aborted) throw coded("aborted", "The terminal request was cancelled.");
+        let token = "";
+        if (record.authMethod === "azure-cli") token = await getToken(record.tenant || "");
+        if (signal?.aborted) throw coded("aborted", "The terminal request was cancelled.");
+        const requestHeaders = new Headers(headers);
+        requestHeaders.set("Authorization", authHeader(record, password, token));
+        const body = bodyFactory ? bodyFactory() : undefined;
+        const controller = new AbortController();
+        const controllers = options.terminal ? terminalControllers : activeControllers;
+        controllers.add(controller);
+        let response;
+        try {
+            const composed = AbortSignal.any([signal || shutdownSignal.signal, shutdownSignal.signal, controller.signal]);
+            const init = { method, headers: requestHeaders, body, redirect: "manual", signal: composed };
+            if (body && typeof body.pipe === "function") init.duplex = "half";
+            response = await fetch(url, init);
+        } catch (error) {
+            if (shuttingDown) throw coded("service-unavailable", "The Kudu service is shutting down.");
+            throw mapError(error, id);
+        } finally { controllers.delete(controller); }
+        if (response.status >= 300 && response.status < 400) {
+            await response.body?.cancel().catch(() => {});
+            throw coded("service-error", `Kudu connection ${id}: redirects are not allowed.`);
+        }
+        if (response.status === 401 && record.authMethod === "azure-cli" && !retried) {
+            await response.body?.cancel().catch(() => {});
+            invalidateToken(record.tenant || "");
+            retried = true;
+            await getToken(record.tenant || "", true);
+            continue;
+        }
+        if (response.status === 403 && record.authMethod === "azure-cli") invalidateToken(record.tenant || "");
+        if (!response.ok && !acceptStatuses.includes(response.status)) {
+            await response.body?.cancel().catch(() => {});
+            throw statusError(response.status, id);
+        }
+        return response;
+    }
+}
+
+async function boundedText(response, limit, signal) {
+    if (!response.body) return "";
+    const reader = response.body.getReader();
+    const chunks = [];
+    let bytes = 0;
+    const abort = () => { void reader.cancel().catch(() => {}); };
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+        while (true) {
+            if (signal?.aborted) throw coded("aborted", "The terminal request was cancelled.");
+            const { done, value } = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > limit) {
+                await reader.cancel().catch(() => {});
+                throw coded("response-too-large", "The terminal server response exceeded its limit.");
+            }
+            chunks.push(Buffer.from(value));
+        }
+        return Buffer.concat(chunks).toString("utf8");
+    } finally {
+        signal?.removeEventListener("abort", abort);
+        try { reader.releaseLock(); } catch { /* response is already closed */ }
+    }
+}
+
+/** Authenticated, origin-bound requests for the verified WebSSH endpoints only. */
+export async function requestWebSsh(connectionId, record, password, endpoint, options = {}) {
+    const { method = endpoint === "polling" && options.bodyFactory ? "POST" : "GET", signal, acceptStatuses = [], maxBodyBytes = 1024 * 1024 } = options;
+    if (!Number.isInteger(maxBodyBytes) || maxBodyBytes < 0 || maxBodyBytes > 1024 * 1024) throw coded("invalid-request", "The terminal response limit is invalid.");
+    const id = String(connectionId || record?.id || "unknown");
+    const kind = method === "GET" ? "get" : method === "POST" ? "post" : null;
+    if (!kind) throw coded("invalid-request", "The terminal HTTP method is invalid.");
+    const releaseSlot = await takeTerminalSlot(kind, signal);
+    const controller = new AbortController();
+    terminalControllers.add(controller);
+    const requestSignal = AbortSignal.any([signal || shutdownSignal.signal, shutdownSignal.signal, controller.signal]);
+    const timer = options.timeoutMs ? setTimeout(() => controller.abort(), options.timeoutMs) : null;
+    timer?.unref?.();
+    try {
+        const url = webSshUrl(record, endpoint, options.query || {});
+        const bodyFactory = options.bodyFactory ? () => {
+            const body = options.bodyFactory();
+            if (typeof body !== "string") throw coded("invalid-request", "Terminal POST bodies must be strings.");
+            return body;
+        } : null;
+        const response = await requestAuthenticated(record, password, url, { ...options, method, bodyFactory, signal: requestSignal, acceptStatuses, terminal: true }, id);
+        const body = await boundedText(response, maxBodyBytes, requestSignal);
+        let setCookies = [];
+        try { setCookies = response.headers.getSetCookie?.() || []; } catch { /* unsupported runtime */ }
+        return { status: response.status, headers: response.headers, setCookies, body };
+    } catch (error) {
+        const safe = mapError(error, id);
+        if (safe.message.startsWith(`Kudu connection ${id}:`)) throw safe;
+        throw coded(safe.code || "service-error", `Kudu connection ${id}: ${safe.message}`);
+    } finally {
+        if (timer) clearTimeout(timer);
+        terminalControllers.delete(controller);
+        releaseSlot();
+    }
+}
+
 export async function requestVfs(connectionId, record, password, path, options = {}) {
     const { method = "GET", directory = false, query = null, headers = {}, bodyFactory = null, signal, protectPut = false, acceptStatuses = [] } = options;
     const id = String(connectionId || record?.id || "unknown");
@@ -77,35 +224,8 @@ export async function requestVfs(connectionId, record, password, path, options =
     let currentSignal = protectPut && method === "PUT" ? shutdownSignal.signal : combineSignals(signal);
     try {
         const url = requestUrl(record, path, directory, query);
-        let retried = false;
-        while (true) {
-            if (signal?.aborted && !(protectPut && retried)) throw coded("aborted", "The Kudu request was cancelled.");
-            let token = "";
-            if (record.authMethod === "azure-cli") token = await getToken(record.tenant || "");
-            if (signal?.aborted && !(protectPut && retried)) throw coded("aborted", "The Kudu request was cancelled.");
-            const requestHeaders = new Headers(headers);
-            requestHeaders.set("Authorization", authHeader(record, password, token));
-            let body = bodyFactory ? bodyFactory() : undefined;
-            const init = { method, headers: requestHeaders, body, redirect: "manual", signal: currentSignal };
-            if (body && typeof body.pipe === "function") init.duplex = "half";
-            let response, controller;
-            try {
-                controller = new AbortController(); activeControllers.add(controller);
-                const composed = AbortSignal.any([currentSignal, controller.signal]);
-                response = await fetch(url, { ...init, signal: composed });
-            } catch (e) {
-                if (shuttingDown) throw coded("service-unavailable", "The Kudu service is shutting down.");
-                throw mapError(e, id);
-            } finally { if (controller) activeControllers.delete(controller); }
-            if (response.status >= 300 && response.status < 400) { await response.body?.cancel().catch(() => {}); throw coded("service-error", `Kudu connection ${id}: redirects are not allowed.`); }
-            if (response.status === 401 && record.authMethod === "azure-cli" && !retried) {
-                await response.body?.cancel().catch(() => {}); invalidateToken(record.tenant || ""); retried = true;
-                await getToken(record.tenant || "", true); continue;
-            }
-            if (response.status === 403 && record.authMethod === "azure-cli") invalidateToken(record.tenant || "");
-            if (!response.ok && !acceptStatuses.includes(response.status)) { await response.body?.cancel().catch(() => {}); throw statusError(response.status, id); }
-            return response;
-        }
+        if (signal?.aborted && !(protectPut && method === "PUT")) throw coded("aborted", "The Kudu request was cancelled.");
+        return await requestAuthenticated(record, password, url, { method, headers, bodyFactory, signal: currentSignal, acceptStatuses }, id);
     } catch (e) {
         const safe = mapError(e, id);
         if (!safe.message.startsWith(`Kudu connection ${id}:`)) throw coded(safe.code || "service-error", `Kudu connection ${id}: ${safe.message}`);

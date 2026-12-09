@@ -3,6 +3,130 @@ import { closeTab, fitTerminal, openDefaultTab, openShellChoice, restartTab } fr
 import { setPanelWidth } from "./page-state.js";
 import { showRestart } from "./toolbar.js";
 
+// Persephone's close (24-unit box) and chevron-down (16-unit box) icons.
+const CLOSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7L7 17M7 7L17 17" fill="none" '
+  + 'stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const CHEVRON_SVG = '<svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" '
+  + 'clip-rule="evenodd" d="M3.16272 5.17574C3.37968 4.94142 3.73143 4.94142 3.94839 5.17574L8 9.55147L12.0516 '
+  + '5.17574C12.2686 4.94142 12.6203 4.94142 12.8373 5.17574C13.0542 5.41005 13.0542 5.78995 12.8373 6.02426L8.39284 '
+  + '10.8243C8.17588 11.0586 7.82412 11.0586 7.60716 10.8243L3.16272 6.02426C2.94576 5.78995 2.94576 5.41005 3.16272 '
+  + '5.17574Z" fill="currentColor"/></svg>';
+// How long the floating part stays after the pointer leaves it or its row, so the pointer can cross the gap.
+const FLOAT_CLOSE_DELAY_MS = 100;
+
+function tabLabel(tab) {
+  return `${tab.title || tab.fallbackLabel || t("tab.terminal")}`
+    + ((tab.pendingWaits || 0) > 0 || tab.runPending ? ` · ${t("agent.working")}` : "");
+}
+
+function createStateDot(tab) {
+  const indicator = document.createElement("span");
+  indicator.className = `tab-state ${tab.status}`;
+  indicator.setAttribute("aria-label", tabStateLabel(tab.status));
+  return indicator;
+}
+
+function createCloseButton(tab, label) {
+  const close = document.createElement("button");
+  close.className = "tab-close";
+  close.type = "button";
+  close.innerHTML = CLOSE_SVG;
+  close.title = t("action.close");
+  close.setAttribute("aria-label", t("action.closeTab", { title: label }));
+  close.addEventListener("click", (event) => {
+    event.stopPropagation();
+    hideFloat();
+    void closeTab(tab.id);
+  });
+  return close;
+}
+
+// The floating part of a compact panel: hovering an icon-only row extends it to the right with the tab's title and
+// close button, and hovering the "+" row extends it with the shell chevron. One element serves both.
+const floatEl = document.createElement("div");
+floatEl.id = "tab-float";
+floatEl.hidden = true;
+let floatOwner = null;
+let floatTabId = null;
+let floatTimer = null;
+let floatPinned = false;
+
+function isCompact() {
+  return el.panel.classList.contains("compact");
+}
+
+function cancelFloatClose() {
+  clearTimeout(floatTimer);
+  floatTimer = null;
+}
+
+function scheduleFloatClose() {
+  cancelFloatClose();
+  if (floatPinned) return;
+  floatTimer = setTimeout(hideFloat, FLOAT_CLOSE_DELAY_MS);
+}
+
+function hideFloat() {
+  cancelFloatClose();
+  floatOwner?.classList.remove("float-open");
+  floatOwner = null;
+  floatTabId = null;
+  floatEl.hidden = true;
+  floatEl.replaceChildren();
+}
+
+function showFloat(anchor, kind, children) {
+  cancelFloatClose();
+  if (floatOwner !== anchor) floatOwner?.classList.remove("float-open");
+  floatOwner = anchor;
+  anchor.classList.add("float-open");
+  floatEl.className = kind;
+  floatEl.replaceChildren(...children);
+  const box = anchor.getBoundingClientRect();
+  floatEl.style.left = `${box.right}px`;
+  floatEl.style.top = `${box.top}px`;
+  floatEl.style.height = `${box.height}px`;
+  floatEl.hidden = false;
+}
+
+function showTabFloat(row, tab) {
+  const title = document.createElement("span");
+  title.className = "tab-title";
+  title.textContent = tabLabel(tab);
+  floatTabId = tab.id;
+  showFloat(row, `tab${tab.id === state.selected ? " active" : ""}`,
+    [title, createStateDot(tab), createCloseButton(tab, title.textContent)]);
+}
+
+function showAddFloat() {
+  const menu = document.createElement("button");
+  menu.type = "button";
+  menu.className = "menu-trigger";
+  menu.innerHTML = CHEVRON_SVG;
+  menu.title = t("action.otherShells");
+  menu.setAttribute("aria-label", t("action.otherShells"));
+  menu.addEventListener("click", async () => {
+    // The shell menu is placed under this button once the shells are listed, so the float stays while it is open.
+    floatPinned = true;
+    try {
+      await openShellChoice(menu);
+    } finally {
+      floatPinned = false;
+      if (floatOwner === el.newTabRow && !floatEl.matches(":hover")) scheduleFloatClose();
+    }
+  });
+  showFloat(el.newTabRow, "add", [menu]);
+}
+
+/** Keeps an open tab float on its row after the rows are rebuilt, or drops it when that row is gone. */
+function refreshFloat() {
+  if (!floatTabId) return;
+  const tab = state.tabs.find((item) => item.id === floatTabId);
+  const row = tab && isCompact() ? [...el.rows.children].find((item) => item.dataset.id === tab.id) : null;
+  if (row) showTabFloat(row, tab);
+  else hideFloat();
+}
+
 function createRow(tab, index) {
   const row = document.createElement("div");
   row.className = `tab-row${tab.id === state.selected ? " active" : ""}`;
@@ -19,28 +143,20 @@ function createRow(tab, index) {
 
   const title = document.createElement("span");
   title.className = "tab-title";
-  title.textContent = `${tab.title || tab.fallbackLabel || t("tab.terminal")}`
-    + ((tab.pendingWaits || 0) > 0 || tab.runPending ? ` · ${t("agent.working")}` : "");
+  title.textContent = tabLabel(tab);
   title.title = title.textContent;
 
-  const indicator = document.createElement("span");
-  indicator.className = `tab-state ${tab.status}`;
-  indicator.setAttribute("aria-label", tabStateLabel(tab.status));
-
-  const close = document.createElement("button");
-  close.className = "tab-close";
-  close.type = "button";
-  close.textContent = "×";
-  close.setAttribute("aria-label", t("action.closeTab", { title: title.textContent }));
-  close.addEventListener("click", (event) => {
-    event.stopPropagation();
-    void closeTab(tab.id);
-  });
-
-  row.append(icon, title, indicator, close);
+  row.append(icon, title, createStateDot(tab), createCloseButton(tab, title.textContent));
   row.addEventListener("click", () => activateTab(tab.id));
   row.addEventListener("keydown", (event) => onRowKey(event, index));
+  row.addEventListener("mouseenter", () => {
+    if (isCompact()) showTabFloat(row, tab);
+  });
+  row.addEventListener("mouseleave", () => {
+    if (floatOwner === row) scheduleFloatClose();
+  });
   row.addEventListener("dragstart", (event) => {
+    hideFloat();
     event.dataTransfer?.setData("text/plain", tab.id);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
   });
@@ -67,6 +183,7 @@ export function renderTabs() {
   el.rows.replaceChildren();
   state.tabs.forEach((tab, index) => el.rows.append(createRow(tab, index)));
   el.empty.hidden = !state.binding || state.tabs.length > 0;
+  refreshFloat();
   const selected = visibleTab();
   showRestart(selected?.status === "ended");
 }
@@ -136,8 +253,22 @@ export function selectRelative(delta) {
 }
 
 export function connectTabListEvents() {
+  document.body.append(floatEl);
+  floatEl.addEventListener("mouseenter", cancelFloatClose);
+  floatEl.addEventListener("mouseleave", scheduleFloatClose);
+  floatEl.addEventListener("click", () => {
+    if (floatTabId) activateTab(floatTabId);
+  });
+  el.panel.addEventListener("scroll", hideFloat, true);
+  el.newTabMenu.innerHTML = CHEVRON_SVG;
   el.newTab.addEventListener("click", () => void openDefaultTab());
   el.newTabMenu.addEventListener("click", () => void openShellChoice(el.newTabMenu));
+  el.newTabRow.addEventListener("mouseenter", () => {
+    if (isCompact() && state.binding) showAddFloat();
+  });
+  el.newTabRow.addEventListener("mouseleave", () => {
+    if (floatOwner === el.newTabRow) scheduleFloatClose();
+  });
   document.querySelector(".empty-new").addEventListener("click", () => void openDefaultTab());
   // Restart and Find are Persephone toolbar controls (toolbar.js); their actions arrive through run().
   registerAction("restartSelected", () => void restartTab(visibleTab()));
@@ -184,6 +315,7 @@ function search(direction) {
 function connectSplitter() {
   let drag = null;
   el.splitter.addEventListener("pointerdown", (event) => {
+    hideFloat();
     drag = { x: event.clientX, width: state.width };
     el.splitter.setPointerCapture(event.pointerId);
     event.preventDefault();

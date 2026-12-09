@@ -11,7 +11,7 @@
     "actions.add": "Ajouter une connexion",
     "actions.edit": "Modifier",
     "actions.delete": "Supprimer",
-    "actions.open": "Ouvrir",
+    "actions.open": "Ouvrir l’explorateur",
     "actions.test": "Tester la connexion",
     "actions.testing": "Test en cours…",
     "actions.cancel": "Annuler",

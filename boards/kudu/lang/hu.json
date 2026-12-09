@@ -11,7 +11,7 @@
     "actions.add": "Kapcsolat hozzáadása",
     "actions.edit": "Szerkesztés",
     "actions.delete": "Törlés",
-    "actions.open": "Megnyitás",
+    "actions.open": "Intéző megnyitása",
     "actions.test": "Kapcsolat tesztelése",
     "actions.testing": "Tesztelés…",
     "actions.cancel": "Mégse",

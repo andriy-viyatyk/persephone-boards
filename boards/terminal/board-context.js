@@ -19,6 +19,7 @@ export const el = {
   workspace: document.querySelector("#workspace"),
   newTab: document.querySelector("#new-tab"),
   newTabMenu: document.querySelector("#new-tab-menu"),
+  newTabRow: document.querySelector("#new-tab-row"),
   rows: document.querySelector("#tab-rows"),
   panel: document.querySelector("#tab-panel"),
   splitter: document.querySelector("#splitter"),

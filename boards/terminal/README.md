@@ -8,7 +8,7 @@ A new page opens its default shell right away. **New terminal** and `+` open ano
 
 The board has no toolbar or footer of its own; it uses Persephone's. The page toolbar shows the page's target (`Local`, or the connection and provider) and has **Restart** (while the visible tab has ended), Find (the search icon, or `Ctrl+Shift+F`) and the font size (the **f** icon; its menu checks the current size). The font size applies to every tab and saves its choice for the board. Notices and errors appear in the page footer.
 
-The left panel can be resized and tabs dragged to reorder them. `Ctrl+Arrow Up/Down` also reorders the focused tab.
+The left panel can be resized and tabs dragged to reorder them. Like the browser page's tab panel, it narrows to one icon column: hover a tab there to see its title and close button, and hover `+` to reach the shell chevron. `Ctrl+Arrow Up/Down` also reorders the focused tab.
 
 ## Agent access
 

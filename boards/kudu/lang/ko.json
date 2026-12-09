@@ -11,7 +11,7 @@
     "actions.add": "연결 추가",
     "actions.edit": "편집",
     "actions.delete": "삭제",
-    "actions.open": "열기",
+    "actions.open": "탐색기 열기",
     "actions.test": "연결 테스트",
     "actions.testing": "테스트 중…",
     "actions.cancel": "취소",

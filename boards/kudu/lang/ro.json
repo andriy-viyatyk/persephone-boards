@@ -11,7 +11,7 @@
     "actions.add": "Adaugă o conexiune",
     "actions.edit": "Editează",
     "actions.delete": "Șterge",
-    "actions.open": "Deschide",
+    "actions.open": "Deschide exploratorul",
     "actions.test": "Testează conexiunea",
     "actions.testing": "Se testează…",
     "actions.cancel": "Anulează",

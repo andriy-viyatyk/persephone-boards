@@ -1,3 +1,6 @@
+## 1.10.0
+- Right-click a working folder to delete all its sessions or keep the newest; the wake session is kept automatically.
+
 ## 1.9.0
 - Open a saved Claude session in the configured terminal at its original working folder. The board-owned session and any group participants stop before handoff; exit the terminal session before reconnecting in Agent Chat.
 

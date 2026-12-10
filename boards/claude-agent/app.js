@@ -1173,6 +1173,11 @@ function renderSessionRows() {
     add.addEventListener("click", () => { showNewSession(group.cwd); prompt.focus(); });
     // The count comes last so the + button sits just before it.
     head.append(toggle, add, element("span", "count", String(group.sessions.length)));
+    head.addEventListener("contextmenu", (event) => {
+      if (searchQuery() || !capabilities().sessionStore) return;
+      event.preventDefault();
+      openFolderMenu(group, event.clientX, event.clientY);
+    });
     folder.append(head);
     if (expanded) {
       for (const item of group.sessions) {
@@ -1267,8 +1272,12 @@ function renderAgents() {
 
 // ── Session context menu: Rename / Delete ──────────────────────────────────
 const sessionMenu = $("#session-menu");
+const folderMenu = $("#folder-menu");
 let menuItem = null;
+let menuFolder = null;
+const bulkDeleteFolders = new Set();
 function openSessionMenu(item, x, y) {
+  closeFolderMenu();
   menuItem = item;
   const view = viewFor(item.id, item.provider);
   const live = Boolean(view?.channel);
@@ -1290,10 +1299,15 @@ function openSessionMenu(item, x, y) {
   sessionMenu.querySelector("button").focus();
 }
 const closeSessionMenu = () => { sessionMenu.classList.add("hidden"); menuItem = null; };
-window.addEventListener("pointerdown", (event) => { if (!sessionMenu.contains(event.target)) closeSessionMenu(); });
-window.addEventListener("keydown", (event) => { if (event.key === "Escape") closeSessionMenu(); });
-window.addEventListener("blur", closeSessionMenu);
-$("#session-list").addEventListener("scroll", closeSessionMenu);
+const closeFolderMenu = () => { folderMenu.classList.add("hidden"); menuFolder = null; };
+const closeContextMenus = () => { closeSessionMenu(); closeFolderMenu(); };
+window.addEventListener("pointerdown", (event) => {
+  if (!sessionMenu.contains(event.target)) closeSessionMenu();
+  if (!folderMenu.contains(event.target)) closeFolderMenu();
+});
+window.addEventListener("keydown", (event) => { if (event.key === "Escape") closeContextMenus(); });
+window.addEventListener("blur", closeContextMenus);
+$("#session-list").addEventListener("scroll", closeContextMenus);
 sessionMenu.addEventListener("click", (event) => {
   const action = event.target.closest("button")?.dataset.action;
   const item = menuItem;
@@ -1305,6 +1319,55 @@ sessionMenu.addEventListener("click", (event) => {
   if (item && action === "connect") void connectStoredSession(item);
   if (item && action === "open-terminal") void openSessionInTerminal(item);
 });
+
+function folderDeleteTargets(group, action) {
+  const candidates = action === "delete-older" ? group.sessions.slice(1) : group.sessions;
+  const targets = candidates.filter((item) => !isWakeSession(item));
+  return { targets, wakeKept: targets.length !== candidates.length };
+}
+function openFolderMenu(group, x, y) {
+  closeSessionMenu();
+  menuFolder = group;
+  for (const action of ["delete-all", "delete-older"]) {
+    const button = folderMenu.querySelector(`[data-action="${action}"]`);
+    const { targets } = folderDeleteTargets(group, action);
+    button.disabled = !targets.length || bulkDeleteFolders.has(group.key);
+  }
+  folderMenu.classList.remove("hidden");
+  const { width, height } = folderMenu.getBoundingClientRect();
+  folderMenu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - width - 4))}px`;
+  folderMenu.style.top = `${Math.max(4, Math.min(y, window.innerHeight - height - 4))}px`;
+  folderMenu.querySelector("button:not(:disabled)")?.focus();
+}
+folderMenu.addEventListener("click", (event) => {
+  const action = event.target.closest("button")?.dataset.action;
+  const group = menuFolder;
+  closeFolderMenu();
+  if (group && (action === "delete-all" || action === "delete-older")) void deleteFolderSessions(group, action);
+});
+async function deleteFolderSessions(group, action) {
+  if (bulkDeleteFolders.has(group.key) || searchQuery() || !capabilities().sessionStore) return;
+  const { targets, wakeKept } = folderDeleteTargets(group, action);
+  if (!targets.length) return;
+  bulkDeleteFolders.add(group.key);
+  folderMenu.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+  try {
+    const folder = group.cwd ? folderName(group.cwd) : t("noFolder");
+    const message = t(targets.length === 1 ? "folder.deleteConfirmOne" : "folder.deleteConfirm", { count: targets.length, folder })
+      + (wakeKept ? ` ${t("folder.wakeKept")}` : "");
+    if (await askDialog({ title: t("folder.deleteTitle"), message, confirmLabel: t("delete"), danger: true }) === null) return;
+    let deleted = 0;
+    let firstError = "";
+    for (const item of targets) {
+      const error = await removeSession(item, { quiet: true });
+      if (error === true) deleted++;
+      else if (!firstError) firstError = typeof error === "string" ? error : t("error");
+    }
+    if (deleted !== targets.length) showError(t("folder.deletePartial", { deleted, total: targets.length, reason: firstError }));
+  } finally {
+    bulkDeleteFolders.delete(group.key);
+  }
+}
 
 async function openSessionInTerminal(item) {
   const view = viewFor(item.id, item.provider);
@@ -1812,12 +1875,19 @@ $("#profile-reset").addEventListener("click", async () => {
 $("#dialog-input").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); $("#dialog").close("confirm"); }
 });
-async function manageSession(item, action, title) {
-  if (!capabilities(viewFor(item.id, item.provider) || current).sessionStore) return false;
-  const { message } = await discovery({ type: "manage-session", ...(item.provider ? { provider: item.provider } : {}), action, sessionId: item.id, cwd: item.cwd, ...(title ? { title } : {}) });
-  if (message?.type === "session-updated") return true;
-  showError(message?.type === "error" ? `${message.code}: ${message.message}` : t("error"));
-  return false;
+async function manageSession(item, action, title, { quiet = false } = {}) {
+  if (!capabilities(viewFor(item.id, item.provider) || current).sessionStore) return quiet ? t("error") : false;
+  try {
+    const { message } = await discovery({ type: "manage-session", ...(item.provider ? { provider: item.provider } : {}), action, sessionId: item.id, cwd: item.cwd, ...(title ? { title } : {}) });
+    if (message?.type === "session-updated") return true;
+    const error = message?.type === "error" ? `${message.code}: ${message.message}` : t("error");
+    if (quiet) return error;
+    showError(error);
+    return false;
+  } catch (error) {
+    if (quiet) return error?.message || t("error");
+    throw error;
+  }
 }
 async function renameSession(item) {
   const title = await askDialog({ title: t("renameSession"), value: item.title, confirmLabel: t("save") });
@@ -1833,7 +1903,7 @@ async function deleteSession(item) {
   if (answer === null) return;
   await removeSession(item);
 }
-async function removeSession(item) {
+async function removeSession(item, { quiet = false } = {}) {
   const view = viewFor(item.id, item.provider);
   if (view) { if (view === current) showNewSession(); dropView(view); }
   // The row goes at once: the service may first have to end a running session (up to ~2 s) or start
@@ -1843,14 +1913,16 @@ async function removeSession(item) {
   state.sessions = state.sessions.filter((row) => viewKey(row.id, row.provider) !== key);
   sessionsByKey.delete(key);
   renderSessions();
-  if (await manageSession(item, "delete")) {
+  const result = await manageSession(item, "delete", undefined, { quiet });
+  if (result === true) {
     if (isWakeSession(item)) { prefs.write("wake-session", null); wakeAssistant.cancelListeningRequest(); renderSessions(); wakeAssistant.refresh(); }
-    return;
+    return true;
   }
   pendingDeletes.delete(key);
   state.sessions = [...state.sessions.filter((row) => viewKey(row.id, row.provider) !== key), item].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   sessionsByKey.set(key, item);
   renderSessions();
+  return quiet ? result : false;
 }
 
 // Sidebar resizing: drag the splitter; the width is remembered per viewer.

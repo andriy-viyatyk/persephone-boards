@@ -15,6 +15,10 @@ const app = pages["<id>"].editor.app
 
 ## Sessions
 
+Right-click a working-folder row to delete all its saved sessions or all except the newest. The
+wake session is kept automatically; deleting transcripts removes them from disk and cannot be
+undone. This is a page action, not an AI Vision method.
+
 The local Agent Chat page can hand a saved Claude session to the configured terminal from its
 sidebar context menu. This is a user action, not an AI Vision method. The handoff stops the
 board-owned session and any group participants before launching Claude Code in that session's

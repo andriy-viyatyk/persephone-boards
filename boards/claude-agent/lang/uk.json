@@ -369,6 +369,9 @@
     "images.countError": "Повідомлення може містити не більше п’яти зображень.",
     "images.commandConflict": "Видаліть зображення перед надсиланням команди.",
     "images.imageOnlyTitle": "Повідомлення із зображенням",
-    "images.unsupportedProvider": "Цей провайдер не підтримує вкладені зображення."
+    "images.unsupportedProvider": "Цей провайдер не підтримує вкладені зображення.",
+    "openTerminal": "Відкрити в терміналі",
+    "openTerminalError": "Не вдалося відкрити в терміналі: {message}",
+    "openTerminalUnavailable": "У цій версії Persephone відкриття сеансу в терміналі недоступне."
   }
 }

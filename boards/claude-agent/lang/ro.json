@@ -369,6 +369,9 @@
     "images.countError": "Un mesaj poate conține cel mult cinci imagini.",
     "images.commandConflict": "Elimină imaginile înainte de a trimite o comandă.",
     "images.imageOnlyTitle": "Mesaj cu imagine",
-    "images.unsupportedProvider": "Acest furnizor nu acceptă imagini atașate."
+    "images.unsupportedProvider": "Acest furnizor nu acceptă imagini atașate.",
+    "openTerminal": "Deschide în Terminal",
+    "openTerminalError": "Nu s-a putut deschide în Terminal: {message}",
+    "openTerminalUnavailable": "Deschiderea unei sesiuni în Terminal nu este disponibilă în această versiune Persephone."
   }
 }

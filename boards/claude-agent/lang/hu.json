@@ -369,6 +369,9 @@
     "images.countError": "Egy üzenet legfeljebb öt képet tartalmazhat.",
     "images.commandConflict": "Parancs küldése előtt távolítsa el a képeket.",
     "images.imageOnlyTitle": "Képes üzenet",
-    "images.unsupportedProvider": "Ez a szolgáltató nem támogatja a képmellékleteket."
+    "images.unsupportedProvider": "Ez a szolgáltató nem támogatja a képmellékleteket.",
+    "openTerminal": "Megnyitás a terminálban",
+    "openTerminalError": "Nem sikerült megnyitni a terminálban: {message}",
+    "openTerminalUnavailable": "A munkamenet terminálban való megnyitása ebben a Persephone-verzióban nem érhető el."
   }
 }

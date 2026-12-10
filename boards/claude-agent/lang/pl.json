@@ -369,6 +369,9 @@
     "images.countError": "Wiadomość może zawierać maksymalnie pięć obrazów.",
     "images.commandConflict": "Usuń obrazy przed wysłaniem polecenia.",
     "images.imageOnlyTitle": "Wiadomość z obrazem",
-    "images.unsupportedProvider": "Ten dostawca nie obsługuje załączników graficznych."
+    "images.unsupportedProvider": "Ten dostawca nie obsługuje załączników graficznych.",
+    "openTerminal": "Otwórz w terminalu",
+    "openTerminalError": "Nie udało się otworzyć w terminalu: {message}",
+    "openTerminalUnavailable": "Otwieranie sesji w terminalu nie jest dostępne w tej wersji Persephone."
   }
 }

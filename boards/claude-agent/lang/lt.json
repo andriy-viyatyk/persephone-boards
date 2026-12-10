@@ -369,6 +369,9 @@
     "images.countError": "Pranešime gali būti ne daugiau kaip penki vaizdai.",
     "images.commandConflict": "Prieš siųsdami komandą pašalinkite vaizdus.",
     "images.imageOnlyTitle": "Pranešimas su vaizdu",
-    "images.unsupportedProvider": "Šis teikėjas nepalaiko vaizdų priedų."
+    "images.unsupportedProvider": "Šis teikėjas nepalaiko vaizdų priedų.",
+    "openTerminal": "Atidaryti terminale",
+    "openTerminalError": "Nepavyko atidaryti terminale: {message}",
+    "openTerminalUnavailable": "Šioje Persephone versijoje sesijos atidaryti terminale negalima."
   }
 }

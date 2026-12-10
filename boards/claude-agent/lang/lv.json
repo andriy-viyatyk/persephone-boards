@@ -369,6 +369,9 @@
     "images.countError": "Ziņojumā var būt ne vairāk kā pieci attēli.",
     "images.commandConflict": "Pirms komandas nosūtīšanas noņemiet attēlus.",
     "images.imageOnlyTitle": "Ziņojums ar attēlu",
-    "images.unsupportedProvider": "Šis pakalpojumu sniedzējs neatbalsta attēlu pielikumus."
+    "images.unsupportedProvider": "Šis pakalpojumu sniedzējs neatbalsta attēlu pielikumus.",
+    "openTerminal": "Atvērt terminālī",
+    "openTerminalError": "Neizdevās atvērt terminālī: {message}",
+    "openTerminalUnavailable": "Šajā Persephone versijā sesiju nevar atvērt terminālī."
   }
 }

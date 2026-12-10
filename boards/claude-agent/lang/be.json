@@ -369,6 +369,9 @@
     "images.countError": "У паведамленні можа быць не больш за пяць выяў.",
     "images.commandConflict": "Выдаліце выявы перад адпраўкай каманды.",
     "images.imageOnlyTitle": "Выява",
-    "images.unsupportedProvider": "Гэты правайдар не падтрымлівае выявы."
+    "images.unsupportedProvider": "Гэты правайдар не падтрымлівае выявы.",
+    "openTerminal": "Адкрыць у тэрмінале",
+    "openTerminalError": "Не ўдалося адкрыць у тэрмінале: {message}",
+    "openTerminalUnavailable": "Адкрыццё сеанса ў тэрмінале недаступнае ў гэтай версіі Persephone."
   }
 }

@@ -369,6 +369,9 @@
     "images.countError": "Uma mensagem pode conter no máximo cinco imagens.",
     "images.commandConflict": "Remova as imagens antes de enviar um comando.",
     "images.imageOnlyTitle": "Mensagem com imagem",
-    "images.unsupportedProvider": "Este provedor não oferece suporte a imagens anexadas."
+    "images.unsupportedProvider": "Este provedor não oferece suporte a imagens anexadas.",
+    "openTerminal": "Abrir no Terminal",
+    "openTerminalError": "Não foi possível abrir no Terminal: {message}",
+    "openTerminalUnavailable": "Esta versão do Persephone não permite abrir sessões no Terminal."
   }
 }

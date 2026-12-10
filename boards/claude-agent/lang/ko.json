@@ -369,6 +369,9 @@
     "images.countError": "메시지에는 이미지를 최대 5개까지 첨부할 수 있습니다.",
     "images.commandConflict": "명령을 보내기 전에 이미지를 제거하세요.",
     "images.imageOnlyTitle": "이미지 메시지",
-    "images.unsupportedProvider": "이 공급자는 이미지 첨부를 지원하지 않습니다."
+    "images.unsupportedProvider": "이 공급자는 이미지 첨부를 지원하지 않습니다.",
+    "openTerminal": "터미널에서 열기",
+    "openTerminalError": "터미널에서 열지 못했습니다: {message}",
+    "openTerminalUnavailable": "이 Persephone 버전에서는 터미널에서 세션을 열 수 없습니다."
   }
 }

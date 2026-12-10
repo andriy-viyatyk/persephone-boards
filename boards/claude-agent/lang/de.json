@@ -369,6 +369,9 @@
     "images.countError": "Eine Nachricht kann höchstens fünf Bilder enthalten.",
     "images.commandConflict": "Entfernen Sie Bilder, bevor Sie einen Befehl senden.",
     "images.imageOnlyTitle": "Bildnachricht",
-    "images.unsupportedProvider": "Dieser Anbieter unterstützt keine Bildanhänge."
+    "images.unsupportedProvider": "Dieser Anbieter unterstützt keine Bildanhänge.",
+    "openTerminal": "Im Terminal öffnen",
+    "openTerminalError": "Im Terminal konnte nicht geöffnet werden: {message}",
+    "openTerminalUnavailable": "Das Öffnen einer Sitzung im Terminal ist in dieser Persephone-Version nicht verfügbar."
   }
 }

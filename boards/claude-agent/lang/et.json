@@ -369,6 +369,9 @@
     "images.countError": "Sõnum võib sisaldada kuni viis pilti.",
     "images.commandConflict": "Eemalda pildid enne käsu saatmist.",
     "images.imageOnlyTitle": "Pildisõnum",
-    "images.unsupportedProvider": "See teenusepakkuja ei toeta piltide manustamist."
+    "images.unsupportedProvider": "See teenusepakkuja ei toeta piltide manustamist.",
+    "openTerminal": "Ava terminalis",
+    "openTerminalError": "Terminalis avamine ebaõnnestus: {message}",
+    "openTerminalUnavailable": "Selles Persephone versioonis ei saa seanssi terminalis avada."
   }
 }

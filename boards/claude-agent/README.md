@@ -2,6 +2,8 @@
 
 Agent Chat provides the `agent.session` v1 service and a local chat page backed by your installed Claude CLI or Codex app-server. Its board id and folder remain `claude-agent`. The service routes v1 sessions through provider adapters: `open.provider` is optional and defaults to `claude`, while descriptions advertise provider identity and capability-gated features alongside the permanent v1 feature set. The page consumes those capabilities and typed session status events without relying on vendor identifiers. Provider selection, session identity, and capability/status additions remain additive fields in contract v1.
 
+Right-click a saved Claude session with a working folder and choose **Open in Terminal** to resume it by ID in Persephone's configured terminal. The board stops its session first; a running turn and any group participants stop as part of the handoff. The transcript remains available and follows terminal turns. Exit the Claude session in the terminal before reconnecting in Agent Chat, so both processes do not write to the transcript at once. The session is not locked during terminal startup, so avoid resuming it elsewhere in that brief interval. Codex sessions do not offer this action. Older Persephone versions hide it when the terminal bridge is unavailable.
+
 ## Wake mode
 
 Wake mode turns a saved chat into a voice assistant. Right-click a saved session and mark it as the wake session,

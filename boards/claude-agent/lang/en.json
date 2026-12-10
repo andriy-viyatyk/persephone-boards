@@ -352,6 +352,9 @@
     "images.countError": "A message can contain at most five images.",
     "images.commandConflict": "Remove images before sending a command.",
     "images.imageOnlyTitle": "Image message",
-    "images.unsupportedProvider": "This provider does not support image attachments."
+    "images.unsupportedProvider": "This provider does not support image attachments.",
+    "openTerminal": "Open in Terminal",
+    "openTerminalError": "Could not open in terminal: {message}",
+    "openTerminalUnavailable": "Opening a session in Terminal is unavailable in this Persephone version."
   }
 }

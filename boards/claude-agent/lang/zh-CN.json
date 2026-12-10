@@ -369,6 +369,9 @@
     "images.countError": "每条消息最多可包含五张图片。",
     "images.commandConflict": "发送命令前请移除图片。",
     "images.imageOnlyTitle": "图片消息",
-    "images.unsupportedProvider": "此提供方不支持图片附件。"
+    "images.unsupportedProvider": "此提供方不支持图片附件。",
+    "openTerminal": "在终端中打开",
+    "openTerminalError": "无法在终端中打开：{message}",
+    "openTerminalUnavailable": "此版本的 Persephone 不支持在终端中打开会话。"
   }
 }

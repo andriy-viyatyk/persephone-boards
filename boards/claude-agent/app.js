@@ -47,7 +47,7 @@ function createView(item = {}) {
   const provider = item.provider || current?.provider || state.defaultProvider || "";
   const view = {
     id: item.id || "", provider, description: state.descriptions.get(provider) || null, cwd: item.cwd || "", title: cleanSessionTitle(item.title), messages: element("div", "messages hidden"),
-    channel: null, follow: null, live: false, busy: false, pendingPrompt: null, liveWaiters: [], controls: new Map(), approvals: new Map(),
+    channel: null, follow: null, live: false, busy: false, terminalPreparing: false, pendingPrompt: null, liveWaiters: [], controls: new Map(), approvals: new Map(),
     transcriptEntries: [], historyLoaded: !item.id, historyTask: null, promptTask: null, turnOutcome: null, replyAfterTool: false, turnReply: "", turnStartedAt: "", turnEndedAt: "", turnError: "", stream: null, lastText: "", thinkingNode: null, tools: new Map(), commandTurn: false, historyToken: 0, steers: new Map(),
     footer: null, usage: null, sessionCost: 0, statusText: "", statusBusy: false, error: "",
     draft: "", imageDraft: [], imageJobs: 0, imageTask: Promise.resolve(), imageGeneration: 0, historyImages: new Map(), renderedUserMessages: new Map(), outboundImages: new Map(), unread: false, stick: true, scrollTop: 0,
@@ -1270,10 +1270,16 @@ const sessionMenu = $("#session-menu");
 let menuItem = null;
 function openSessionMenu(item, x, y) {
   menuItem = item;
-  const live = Boolean(viewFor(item.id, item.provider)?.channel);
+  const view = viewFor(item.id, item.provider);
+  const live = Boolean(view?.channel);
   sessionMenu.querySelector("[data-action=disconnect]").classList.toggle("hidden", !live);
-  sessionMenu.querySelector("[data-action=connect]").classList.toggle("hidden", live || Boolean(item.participant) || !capabilities(viewFor(item.id, item.provider)).sessionStore);
-  sessionMenu.querySelectorAll("[data-action=rename], [data-action=delete]").forEach((button) => button.classList.toggle("hidden", !capabilities(viewFor(item.id, item.provider)).sessionStore));
+  sessionMenu.querySelector("[data-action=connect]").classList.toggle("hidden", live || Boolean(item.participant) || !capabilities(view).sessionStore);
+  sessionMenu.querySelectorAll("[data-action=rename], [data-action=delete]").forEach((button) => button.classList.toggle("hidden", !capabilities(view).sessionStore));
+  const terminalButton = sessionMenu.querySelector("[data-action=open-terminal]");
+  const providerDescription = state.descriptions.get(item.provider || "");
+  const canOpenTerminal = typeof persephone.openTerminal === "function" && providerDescription?.capabilities?.resumeInTerminal === true && Boolean(item.id && item.cwd) && !item.participant && !participantSessionIds().has(item.id);
+  terminalButton.classList.toggle("hidden", !canOpenTerminal);
+  terminalButton.disabled = Boolean(view?.terminalPreparing || item.terminalPreparing);
   const wakeButton = sessionMenu.querySelector("[data-action=wake]");
   wakeButton.classList.toggle("hidden", !item.id || Boolean(item.participant));
   wakeButton.textContent = t(isWakeSession(item) ? "wake.unmark" : "wake.mark");
@@ -1297,7 +1303,29 @@ sessionMenu.addEventListener("click", (event) => {
   if (item && action === "wake") { prefs.write("wake-session", isWakeSession(item) ? null : { provider: item.provider, id: item.id }); wakeAssistant.cancelListeningRequest(); renderSessions(); wakeAssistant.refresh(); }
   if (item && action === "disconnect") { const view = viewFor(item.id, item.provider); if (view) disconnect(view); }
   if (item && action === "connect") void connectStoredSession(item);
+  if (item && action === "open-terminal") void openSessionInTerminal(item);
 });
+
+async function openSessionInTerminal(item) {
+  const view = viewFor(item.id, item.provider);
+  if (view?.terminalPreparing || item.terminalPreparing) return;
+  if (view) view.terminalPreparing = true;
+  item.terminalPreparing = true;
+  try {
+    if (typeof persephone.openTerminal !== "function") throw new Error(t("openTerminalUnavailable"));
+    const { message } = await discovery({ type: "prepare-terminal", provider: item.provider, sessionId: item.id, cwd: item.cwd });
+    if (message?.type !== "terminal-prepared") throw new Error(message?.message || t("error"));
+    // The service has acknowledged that its process (and any group participants) have exited.
+    // Keep the selected transcript on its normal follow path before handing the session to Claude Code.
+    if (view?.channel) disconnect(view);
+    await persephone.openTerminal({ cwd: message.cwd, argv: message.argv });
+  } catch (error) {
+    showError(t("openTerminalError", { message: error?.message || t("error") }));
+  } finally {
+    if (view) view.terminalPreparing = false;
+    item.terminalPreparing = false;
+  }
+}
 
 // Modal dialog; resolves with the input text (or "" without one) on confirm, null on cancel.
 function askDialog({ title, message = "", value = null, confirmLabel, danger = false }) {

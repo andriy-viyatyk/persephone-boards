@@ -369,6 +369,9 @@
     "images.countError": "Správa môže obsahovať najviac päť obrázkov.",
     "images.commandConflict": "Pred odoslaním príkazu odstráňte obrázky.",
     "images.imageOnlyTitle": "Správa s obrázkom",
-    "images.unsupportedProvider": "Tento poskytovateľ nepodporuje obrázkové prílohy."
+    "images.unsupportedProvider": "Tento poskytovateľ nepodporuje obrázkové prílohy.",
+    "openTerminal": "Otvoriť v termináli",
+    "openTerminalError": "Nepodarilo sa otvoriť v termináli: {message}",
+    "openTerminalUnavailable": "Otvorenie relácie v termináli nie je v tejto verzii Persephone dostupné."
   }
 }

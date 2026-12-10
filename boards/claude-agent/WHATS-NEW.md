@@ -1,3 +1,6 @@
+## 1.9.0
+- Open a saved Claude session in the configured terminal at its original working folder. The board-owned session and any group participants stop before handoff; exit the terminal session before reconnecting in Agent Chat.
+
 ## 1.8.2
 - A code block in a reply shows a **Copy code** button on its top-right corner when you point at it, so you can copy the whole block, long lines included, without selecting it.
 

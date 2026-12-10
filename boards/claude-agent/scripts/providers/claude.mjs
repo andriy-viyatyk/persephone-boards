@@ -150,7 +150,7 @@ const FALLBACK_MODELS = [
 ];
 // How long the board waits for Claude Code to list its models before it shows FALLBACK_MODELS.
 const MODEL_DISCOVERY_TIMEOUT_MS = 20000;
-const CAPABILITIES = Object.freeze({ providerSetup: true, sessionStore: true, transcriptFollow: true, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: true, mcpPanel: true, subagents: true, tokenUsage: true, costUsage: true, contextUsage: true, rateLimits: true, steer: true, images: true });
+const CAPABILITIES = Object.freeze({ providerSetup: true, sessionStore: true, transcriptFollow: true, resumeInTerminal: true, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: true, mcpPanel: true, subagents: true, tokenUsage: true, costUsage: true, contextUsage: true, rateLimits: true, steer: true, images: true });
 // Follow-up ("steer") messages pushed into a running turn. If steers are still pending when a turn result
 // arrives, the provider waits this long for their follow-up turn to start before it ends the turn anyway
 // (a CLI that neither folds them nor reports them would otherwise leave the session busy).
@@ -1147,6 +1147,12 @@ function createClaudeProvider(serviceHost) {
       catch (error) { if (error.code === "sdk-not-installed") error.code = "provider-setup-required"; throw error; }
     },
     async resolveExecutable(override) { return resolveClaudeExecutable(override); },
+    async resumeCommand(sessionId, liveSession) {
+      if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) throw Object.assign(new Error("A valid session ID is required."), { code: "invalid-argument" });
+      await refreshSettings();
+      const executable = liveSession?.executable || await resolveClaudeExecutable(settings["claude-executable"] || "", process.env);
+      return [executable, "--resume", sessionId];
+    },
     modelLabel(id) {
       const match = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?(\[1m\])?$/i.exec(id || "");
       return match ? `${match[1][0].toUpperCase()}${match[1].slice(1)} ${match[2]}${match[3] ? `.${match[3]}` : ""}${match[4] ? " 1M" : ""}` : id;

@@ -134,6 +134,8 @@
     "task": "Tarea",
     "message.copy": "Copiar",
     "code.copy": "Copiar código",
+    "table.copy": "Copiar tabla",
+    "table.open": "Abrir en el editor de cuadrícula",
     "message.open": "Abrir en una página nueva",
     "message.untitled": "Mensaje",
     "file": "Cambio de archivo",

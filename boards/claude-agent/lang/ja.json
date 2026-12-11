@@ -134,6 +134,8 @@
     "task": "タスク",
     "message.copy": "コピー",
     "code.copy": "コードをコピー",
+    "table.copy": "表をコピー",
+    "table.open": "グリッド エディターで開く",
     "message.open": "新しいページで開く",
     "message.untitled": "メッセージ",
     "file": "ファイルの変更",

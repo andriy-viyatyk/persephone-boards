@@ -134,6 +134,8 @@
     "task": "Tarefa",
     "message.copy": "Copiar",
     "code.copy": "Copiar código",
+    "table.copy": "Copiar tabela",
+    "table.open": "Abrir no editor de grade",
     "message.open": "Abrir em uma nova página",
     "message.untitled": "Mensagem",
     "file": "Alteração de arquivo",

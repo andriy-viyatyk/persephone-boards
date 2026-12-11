@@ -134,6 +134,8 @@
     "task": "Aufgabe",
     "message.copy": "Kopieren",
     "code.copy": "Code kopieren",
+    "table.copy": "Tabelle kopieren",
+    "table.open": "Im Raster-Editor öffnen",
     "message.open": "Auf neuer Seite öffnen",
     "message.untitled": "Nachricht",
     "file": "Dateiänderung",

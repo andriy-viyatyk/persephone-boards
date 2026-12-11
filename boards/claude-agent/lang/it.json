@@ -134,6 +134,8 @@
     "task": "Attività",
     "message.copy": "Copia",
     "code.copy": "Copia codice",
+    "table.copy": "Copia tabella",
+    "table.open": "Apri nell’editor Griglia",
     "message.open": "Apri in una nuova pagina",
     "message.untitled": "Messaggio",
     "file": "Modifica al file",

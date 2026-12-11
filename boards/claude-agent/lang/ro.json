@@ -134,6 +134,8 @@
     "task": "Activitate",
     "message.copy": "Copiere",
     "code.copy": "Copiază codul",
+    "table.copy": "Copiază tabelul",
+    "table.open": "Deschidere în editorul Grid",
     "message.open": "Deschidere într-o pagină nouă",
     "message.untitled": "Mesaj",
     "file": "Modificare fișier",

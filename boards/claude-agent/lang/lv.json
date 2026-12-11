@@ -134,6 +134,8 @@
     "task": "Uzdevums",
     "message.copy": "Kopēt",
     "code.copy": "Kopēt kodu",
+    "table.copy": "Kopēt tabulu",
+    "table.open": "Atvērt režģa redaktorā",
     "message.open": "Atvērt jaunā lapā",
     "message.untitled": "Ziņojums",
     "file": "Faila izmaiņas",

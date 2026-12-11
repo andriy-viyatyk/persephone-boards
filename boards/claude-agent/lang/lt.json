@@ -134,6 +134,8 @@
     "task": "Užduotis",
     "message.copy": "Kopijuoti",
     "code.copy": "Kopijuoti kodą",
+    "table.copy": "Kopijuoti lentelę",
+    "table.open": "Atidaryti tinklelio rengyklėje",
     "message.open": "Atidaryti naujame puslapyje",
     "message.untitled": "Žinutė",
     "file": "Failo pakeitimas",

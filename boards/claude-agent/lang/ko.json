@@ -134,6 +134,8 @@
     "task": "작업",
     "message.copy": "복사",
     "code.copy": "코드 복사",
+    "table.copy": "표 복사",
+    "table.open": "그리드 편집기에서 열기",
     "message.open": "새 페이지에서 열기",
     "message.untitled": "메시지",
     "file": "파일 변경",

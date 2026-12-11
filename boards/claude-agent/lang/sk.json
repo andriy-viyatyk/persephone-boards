@@ -134,6 +134,8 @@
     "task": "Úloha",
     "message.copy": "Kopírovať",
     "code.copy": "Kopírovať kód",
+    "table.copy": "Kopírovať tabuľku",
+    "table.open": "Otvoriť v editore mriežky",
     "message.open": "Otvoriť na novej stránke",
     "message.untitled": "Správa",
     "file": "Zmena súboru",

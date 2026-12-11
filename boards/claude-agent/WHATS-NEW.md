@@ -1,3 +1,6 @@
+## 1.11.0
+- A table in a reply shows **Copy table** and **Open in Grid editor** buttons on its top-right corner when you point at it. Copy pastes as a table into Word, Teams or Outlook, and into separate cells in Excel. Open shows the table in Persephone's Grid editor, with the first row as the column names (Persephone 5.0.25 or later; earlier versions show that row as data).
+
 ## 1.10.0
 - Right-click a working folder to delete all its sessions or keep the newest; the wake session is kept automatically.
 

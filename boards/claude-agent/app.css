@@ -173,6 +173,12 @@ label { display: flex; flex-direction: column; gap: 4px; color: var(--p-text-mut
 .markdown-body .code-block > pre { margin: 0; }
 .code-copy { position: absolute; top: -11px; right: 8px; display: none; border: 1px solid var(--p-border); border-radius: var(--p-radius-sm, 4px); background: var(--p-panel); }
 .code-block:hover > .code-copy, .code-copy:focus-visible { display: flex; }
+/* Tables: Copy and Open on the hovered table's top-right corner, the same way. */
+.markdown-body .table-block { position: relative; width: max-content; max-width: 100%; margin: 0 0 var(--p-space-lg, 12px); }
+.markdown-body .table-block > table { margin: 0; }
+.table-block > .table-actions { top: -11px; right: 8px; }
+.table-block:hover > .table-actions, .table-actions:focus-within { display: flex; }
+.msg.markdown-body > .table-block:first-child { margin-top: 22px; }
 /* A message that opens with a code block leaves room, so the block's button clears the message toolbar. */
 .msg.markdown-body > .code-block:first-child { margin-top: 22px; }
 /* Approval cards: a tool call auto mode could not decide, or a plan to approve. */

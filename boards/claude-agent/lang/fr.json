@@ -134,6 +134,8 @@
     "task": "Tâche",
     "message.copy": "Copier",
     "code.copy": "Copier le code",
+    "table.copy": "Copier le tableau",
+    "table.open": "Ouvrir dans l’éditeur de grille",
     "message.open": "Ouvrir dans une nouvelle page",
     "message.untitled": "Message",
     "file": "Modification de fichier",

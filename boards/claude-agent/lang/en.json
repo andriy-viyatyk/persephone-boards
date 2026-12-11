@@ -134,6 +134,8 @@
     "task": "Task",
     "message.copy": "Copy",
     "code.copy": "Copy code",
+    "table.copy": "Copy table",
+    "table.open": "Open in Grid editor",
     "message.open": "Open in a new page",
     "message.untitled": "Message",
     "file": "File change",

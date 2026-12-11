@@ -134,6 +134,8 @@
     "task": "Zadanie",
     "message.copy": "Kopiuj",
     "code.copy": "Kopiuj kod",
+    "table.copy": "Kopiuj tabelę",
+    "table.open": "Otwórz w edytorze tabel",
     "message.open": "Otwórz na nowej stronie",
     "message.untitled": "Wiadomość",
     "file": "Zmiana pliku",

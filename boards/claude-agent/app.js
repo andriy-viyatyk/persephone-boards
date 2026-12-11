@@ -116,6 +116,8 @@ function renderMarkdown(node, text) {
   node.innerHTML = window.DOMPurify.sanitize(window.marked.parse(text || "", { gfm: true, breaks: false }));
   // A code block scrolls sideways, so its copy button sits on a wrapper that does not scroll.
   for (const pre of node.querySelectorAll("pre")) { const block = element("div", "code-block"); pre.replaceWith(block); block.append(pre); }
+  // A table scrolls sideways too, so its Copy and Open buttons sit on a wrapper as well.
+  for (const table of node.querySelectorAll("table")) { const block = element("div", "table-block"); table.replaceWith(block); block.append(table); }
 }
 function splitAgentChatInstructions(text) {
   const value = String(text || "");
@@ -418,6 +420,8 @@ $("#views").addEventListener("mouseover", (event) => {
   if (message && messageSources.has(message) && messageActions.parentNode !== message) message.append(messageActions);
   const block = event.target.closest?.(".code-block");
   if (block && codeCopy.parentNode !== block) block.append(codeCopy);
+  const tableBlock = event.target.closest?.(".table-block");
+  if (tableBlock && tableActions.parentNode !== tableBlock) tableBlock.append(tableActions);
 });
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); } catch { await persephone.clipboard.writeText(text); }
@@ -432,6 +436,49 @@ codeCopy.addEventListener("click", (event) => {
     setTimeout(() => { codeCopy.innerHTML = ICONS.copy; }, 1200);
   }, (error) => showError(error.message));
 });
+// Copy and Open for tables, moved into whichever table the pointer is over, like the code-block button.
+const tableActions = element("div", "msg-actions table-actions");
+for (const [action, label] of [["copy", "table.copy"], ["open", "table.open"]]) {
+  const button = element("button", "msg-action");
+  button.type = "button"; button.dataset.action = action; button.title = t(label); button.setAttribute("aria-label", t(label));
+  button.innerHTML = ICONS[action];
+  tableActions.append(button);
+}
+const tableRows = (table) => Array.from(table.rows, (row) => Array.from(row.cells, (cell) => cell.innerText.replace(/\s*\n\s*/g, " ").trim()));
+const csvValue = (value) => /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+// Standalone markup with inline borders: Word, Teams and Outlook have none of the board's styles.
+function tableHtml(table) {
+  const copy = table.cloneNode(true);
+  for (const node of [copy, ...copy.querySelectorAll("*")]) {
+    const align = node.getAttribute("align") || node.style?.textAlign;
+    for (const name of node.getAttributeNames()) if (!["href", "colspan", "rowspan", "align"].includes(name)) node.removeAttribute(name);
+    if (node.matches("th, td")) node.setAttribute("style", `border:1px solid #999;padding:4px 8px;vertical-align:top${align ? `;text-align:${align}` : ""}`);
+  }
+  copy.setAttribute("style", "border-collapse:collapse");
+  return copy.outerHTML;
+}
+async function copyTable(table, button) {
+  // Tab-separated plain text: Excel splits it into cells, where comma-separated text would stay in one column.
+  const text = tableRows(table).map((cells) => cells.map((cell) => cell.replace(/\t/g, " ")).join("\t")).join("\r\n");
+  try {
+    const blob = (value, type) => new Blob([value], { type });
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob(text, "text/plain"), "text/html": blob(tableHtml(table), "text/html") })]);
+  } catch {
+    await persephone.clipboard.writeText(text);
+  }
+  button.innerHTML = ICONS.copied;
+  setTimeout(() => { button.innerHTML = ICONS.copy; }, 1200);
+}
+tableActions.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  const table = tableActions.parentNode?.querySelector("table");
+  if (!button || !table) return;
+  event.stopPropagation();
+  const csv = tableRows(table).map((cells) => cells.map(csvValue).join(",")).join("\r\n");
+  const action = button.dataset.action === "copy" ? copyTable(table, button)
+    : persephone.openContent({ editor: "grid-csv", language: "csv", title: "table.csv", content: csv, csvHeaderRow: true });
+  void Promise.resolve(action).catch((error) => showError(error.message));
+});
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 // Rendered HTML of a message without the toolbar, so formatted text pastes into apps like Teams.
 function messageHtml(message) {
@@ -439,6 +486,7 @@ function messageHtml(message) {
   const copy = message.cloneNode(true);
   copy.querySelector(".msg-actions")?.remove();
   copy.querySelector(".code-copy")?.remove();
+  copy.querySelector(".table-actions")?.remove();
   return copy.innerHTML;
 }
 async function copyMessage(message, button) {

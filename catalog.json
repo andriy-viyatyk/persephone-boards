@@ -114,6 +114,10 @@
       "path": "boards/us2421-id-conflict-8c1a5afc-5f0a-4b39-a314-ff4ccf65a606"
     },
     {
+      "id": "us2421-overlap-f4ba6840-aa01-4f5c-85c6-5e85830301ec",
+      "path": "boards/us2421-overlap-f4ba6840-aa01-4f5c-85c6-5e85830301ec"
+    },
+    {
       "id": "wake-word",
       "path": "boards/wake-word"
     },

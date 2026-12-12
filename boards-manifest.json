@@ -1743,6 +1743,24 @@
       "size": 6489108
     },
     {
+      "id": "tree-board",
+      "version": "1.0.0",
+      "name": "Tree Provider Test Board",
+      "description": "Offline module-service fixture for board-owned trees.",
+      "fileMasks": [
+        "*.testtree"
+      ],
+      "editorName": "Tree Provider Fixture",
+      "editorKind": "content-host",
+      "standalone": false,
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/tree-board-v1.0.0/tree-board.zip",
+        "size": 4813,
+        "sha256": "e6c765873a517fe1337f8e6c6872a096b82cfd4f0b405b8c25df4b0366a68948"
+      },
+      "size": 14964
+    },
+    {
       "id": "wake-word",
       "version": "1.2.1",
       "name": "Wake Word",

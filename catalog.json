@@ -106,6 +106,10 @@
       "path": "boards/tree-board"
     },
     {
+      "id": "us2421-board-2c89cba3-b643-43b2-b4c9-857d4cbcca1a",
+      "path": "boards/us2421-board-2c89cba3-b643-43b2-b4c9-857d4cbcca1a"
+    },
+    {
       "id": "us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02",
       "path": "boards/us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02"
     },

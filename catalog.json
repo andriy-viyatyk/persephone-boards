@@ -106,6 +106,10 @@
       "path": "boards/tree-board"
     },
     {
+      "id": "us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02",
+      "path": "boards/us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02"
+    },
+    {
       "id": "wake-word",
       "path": "boards/wake-word"
     },

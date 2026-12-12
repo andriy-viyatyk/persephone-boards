@@ -110,6 +110,10 @@
       "path": "boards/us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02"
     },
     {
+      "id": "us2421-id-conflict-8c1a5afc-5f0a-4b39-a314-ff4ccf65a606",
+      "path": "boards/us2421-id-conflict-8c1a5afc-5f0a-4b39-a314-ff4ccf65a606"
+    },
+    {
       "id": "wake-word",
       "path": "boards/wake-word"
     },

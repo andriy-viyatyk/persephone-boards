@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "us2421-overlap-f4ba6840-aa01-4f5c-85c6-5e85830301ec",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-12",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/us2421-overlap-f4ba6840-aa01-4f5c-85c6-5e85830301ec-v1.0.0/us2421-overlap-f4ba6840-aa01-4f5c-85c6-5e85830301ec.zip",
+        "size": 4813,
+        "sha256": "565f6ab2d22e458aa49789be72ff107054fbeb23e2a5113914c7dd70d9257188"
+      }
+    }
+  ]
+}

@@ -1797,6 +1797,24 @@
       "size": 14964
     },
     {
+      "id": "us2421-overlap-f4ba6840-aa01-4f5c-85c6-5e85830301ec",
+      "version": "1.0.0",
+      "name": "Tree Provider Test Board",
+      "description": "Offline module-service fixture for board-owned trees.",
+      "fileMasks": [
+        "*.testtree"
+      ],
+      "editorName": "Tree Provider Fixture",
+      "editorKind": "content-host",
+      "standalone": false,
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/us2421-overlap-f4ba6840-aa01-4f5c-85c6-5e85830301ec-v1.0.0/us2421-overlap-f4ba6840-aa01-4f5c-85c6-5e85830301ec.zip",
+        "size": 4813,
+        "sha256": "565f6ab2d22e458aa49789be72ff107054fbeb23e2a5113914c7dd70d9257188"
+      },
+      "size": 14964
+    },
+    {
       "id": "wake-word",
       "version": "1.2.1",
       "name": "Wake Word",

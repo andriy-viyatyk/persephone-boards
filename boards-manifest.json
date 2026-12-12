@@ -1761,6 +1761,24 @@
       "size": 14964
     },
     {
+      "id": "us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02",
+      "version": "1.0.0",
+      "name": "Tree Provider Test Board",
+      "description": "Offline module-service fixture for board-owned trees.",
+      "fileMasks": [
+        "*.testtree"
+      ],
+      "editorName": "Tree Provider Fixture",
+      "editorKind": "content-host",
+      "standalone": false,
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02-v1.0.0/us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02.zip",
+        "size": 4813,
+        "sha256": "566caa296c16c3f4df6f2c16cc1734e46b316334637511793526831f5298add2"
+      },
+      "size": 14964
+    },
+    {
       "id": "wake-word",
       "version": "1.2.1",
       "name": "Wake Word",

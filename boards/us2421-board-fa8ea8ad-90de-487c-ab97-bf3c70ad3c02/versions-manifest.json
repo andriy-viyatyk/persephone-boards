@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-12",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02-v1.0.0/us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02.zip",
+        "size": 4813,
+        "sha256": "566caa296c16c3f4df6f2c16cc1734e46b316334637511793526831f5298add2"
+      }
+    }
+  ]
+}

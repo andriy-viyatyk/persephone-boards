@@ -102,6 +102,10 @@
       "path": "boards/translate"
     },
     {
+      "id": "tree-board",
+      "path": "boards/tree-board"
+    },
+    {
       "id": "wake-word",
       "path": "boards/wake-word"
     },

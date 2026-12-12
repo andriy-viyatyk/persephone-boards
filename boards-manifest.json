@@ -1761,6 +1761,24 @@
       "size": 14964
     },
     {
+      "id": "us2421-board-2c89cba3-b643-43b2-b4c9-857d4cbcca1a",
+      "version": "1.0.0",
+      "name": "Tree Provider Test Board",
+      "description": "Offline module-service fixture for board-owned trees.",
+      "fileMasks": [
+        "*.testtree"
+      ],
+      "editorName": "Tree Provider Fixture",
+      "editorKind": "content-host",
+      "standalone": false,
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/us2421-board-2c89cba3-b643-43b2-b4c9-857d4cbcca1a-v1.0.0/us2421-board-2c89cba3-b643-43b2-b4c9-857d4cbcca1a.zip",
+        "size": 4813,
+        "sha256": "a4e7e8940c6b00d0fe9d6cc3450fdfb94576b09f1e82a001a103b1bb9ccb251b"
+      },
+      "size": 14964
+    },
+    {
       "id": "us2421-board-fa8ea8ad-90de-487c-ab97-bf3c70ad3c02",
       "version": "1.0.0",
       "name": "Tree Provider Test Board",

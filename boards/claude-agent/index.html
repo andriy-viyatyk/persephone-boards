@@ -17,8 +17,12 @@
         <button id="session-search-chats" class="session-search-chats" type="button" aria-pressed="false" data-i18n-title="search.inChatsOff"><span class="chat-icon" aria-hidden="true"></span></button>
       </div>
       <nav id="session-list" class="session-list"></nav>
-      <section id="agents-panel" class="agents-panel hidden">
-        <h2 data-i18n="agents.title"></h2>
+      <section id="agents-panel" class="agents-panel collapsed hidden">
+        <button id="agents-toggle" class="agents-head" type="button" aria-expanded="false" aria-controls="agents-list">
+          <span data-i18n="agents.title"></span>
+          <span id="agents-count" class="agents-count"></span>
+          <span class="caret" aria-hidden="true"></span>
+        </button>
         <nav id="agents-list" class="agents-list"></nav>
       </section>
     </aside>
@@ -76,6 +80,8 @@
     <button type="button" role="menuitem" data-action="delete" class="danger" data-i18n="delete"></button>
   </div>
   <div id="folder-menu" class="context-menu hidden" role="menu">
+    <button type="button" role="menuitem" data-action="open-folder" data-i18n="folder.openInNewTab"></button>
+    <div class="menu-separator" role="separator"></div>
     <button type="button" role="menuitem" data-action="delete-all" class="danger" data-i18n="folder.deleteAll"></button>
     <button type="button" role="menuitem" data-action="delete-older" class="danger" data-i18n="folder.deleteOlder"></button>
   </div>

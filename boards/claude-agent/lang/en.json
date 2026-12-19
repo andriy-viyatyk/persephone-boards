@@ -92,6 +92,7 @@
     "search.noMatches": "No matching sessions.",
     "noFolder": "(no working directory)",
     "noFolderHint": "These sessions have no messages, so they record no working directory.",
+    "folder.openInNewTab": "Open in new tab",
     "folder.deleteAll": "Delete all sessions…",
     "folder.deleteOlder": "Delete all except the newest…",
     "folder.deleteTitle": "Delete sessions",

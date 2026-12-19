@@ -92,6 +92,7 @@
     "search.noMatches": "No hay sesiones que coincidan.",
     "noFolder": "(sin carpeta de trabajo)",
     "noFolderHint": "Estas sesiones no tienen mensajes, así que no guardan ninguna carpeta de trabajo.",
+    "folder.openInNewTab": "Abrir en una pestaña nueva",
     "folder.deleteAll": "Eliminar todas las sesiones…",
     "folder.deleteOlder": "Eliminar todas excepto la más reciente…",
     "folder.deleteTitle": "Eliminar sesiones",

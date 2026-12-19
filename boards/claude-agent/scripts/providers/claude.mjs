@@ -433,14 +433,19 @@ async function subagentHistory(channel, request, info) {
 // and sends the list whenever an agent appears or its running state changes.
 async function watchSubagents(channel, request, info) {
   if (info.interface || info.caller) return closeChannel(channel, { code: "connection-refused", message: "Subagents are available only from the local board page." });
-  let dir;
+  // A new session reports session-started before the CLI writes its transcript, so a missing transcript is
+  // looked up again on every poll; closing the watch here left the page without an Agents panel until it
+  // reopened the session.
+  let dir = null;
   try { dir = await subagentsDir(request.sessionId); }
-  catch (error) { return error.code === "not-found" ? closeChannel(channel, { code: "not-found", message: error.message }) : replyError(channel, request, error.code, error.message, true); }
+  catch (error) { if (error.code !== "not-found") return replyError(channel, request, error.code, error.message, true); }
   let stopped = false, polling = false, previous = "";
   const poll = async () => {
     if (stopped || polling) return;
     polling = true;
     try {
+      if (!dir) dir = await subagentsDir(request.sessionId).catch(() => null);
+      if (!dir) return;
       const names = (await readdir(dir, { withFileTypes: true }).catch(() => [])).filter((entry) => entry.isFile()).map((entry) => entry.name);
       const ids = names.map((name) => /^agent-(.+)\.jsonl$/.exec(name)?.[1]).filter((id) => id && AGENT_ID.test(id));
       const boardRunning = activeSessions().some((session) => session.id === request.sessionId && !session.closed);

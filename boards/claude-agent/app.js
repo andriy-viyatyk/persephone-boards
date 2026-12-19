@@ -1222,7 +1222,7 @@ function renderSessionRows() {
     // The count comes last so the + button sits just before it.
     head.append(toggle, add, element("span", "count", String(group.sessions.length)));
     head.addEventListener("contextmenu", (event) => {
-      if (searchQuery() || !capabilities().sessionStore) return;
+      if (!group.cwd && !canDeleteFolderSessions()) return;
       event.preventDefault();
       openFolderMenu(group, event.clientX, event.clientY);
     });
@@ -1283,6 +1283,9 @@ function appendSearchProgress(list) {
 
 // Inactive agents untouched for this long are not listed at all; their Agent tool-call rows still open them.
 const AGENT_LIST_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// The panel starts folded; its header counts running/listed agents, so a folded panel still shows that agents work.
+const agentsExpanded = () => prefs.read("agents-expanded", false) === true;
+$("#agents-toggle").addEventListener("click", () => { prefs.write("agents-expanded", !agentsExpanded()); renderAgents(); });
 function renderAgents() {
   const panel = $("#agents-panel"), list = $("#agents-list");
   list.replaceChildren();
@@ -1294,6 +1297,10 @@ function renderAgents() {
   const agents = current?.id ? (current.agents || []).filter((agent) => isRunning(agent) || isSelected(agent) || recent(agent)) : [];
   panel.classList.toggle("hidden", !agents.length);
   if (!agents.length) return;
+  const expanded = agentsExpanded();
+  panel.classList.toggle("collapsed", !expanded);
+  $("#agents-toggle").setAttribute("aria-expanded", String(expanded));
+  $("#agents-count").textContent = `${agents.filter(isRunning).length}/${agents.length}`;
   const root = element("button", `agent-item agent-root${current.selectedAgentId ? "" : " active"}`);
   root.type = "button";
   root.append(element("span", `session-dot ${current.channel ? (current.busy ? "live busy" : "live") : ""}`.trim()), element("span", "agent-label", current.title || current.id));
@@ -1373,24 +1380,34 @@ function folderDeleteTargets(group, action) {
   const targets = candidates.filter((item) => !isWakeSession(item));
   return { targets, wakeKept: targets.length !== candidates.length };
 }
+// Bulk delete works on the full folder list, so it is offered only when no search filters it.
+const canDeleteFolderSessions = () => !searchQuery() && Boolean(capabilities().sessionStore);
 function openFolderMenu(group, x, y) {
   closeSessionMenu();
   menuFolder = group;
+  // "No folder" groups sessions without a working directory, so there is nothing to open.
+  const canOpen = Boolean(group.cwd);
+  const canDelete = canDeleteFolderSessions();
+  folderMenu.querySelector("[data-action=open-folder]").classList.toggle("hidden", !canOpen);
+  folderMenu.querySelector(".menu-separator").classList.toggle("hidden", !canOpen || !canDelete);
   for (const action of ["delete-all", "delete-older"]) {
     const button = folderMenu.querySelector(`[data-action="${action}"]`);
     const { targets } = folderDeleteTargets(group, action);
+    button.classList.toggle("hidden", !canDelete);
     button.disabled = !targets.length || bulkDeleteFolders.has(group.key);
   }
   folderMenu.classList.remove("hidden");
   const { width, height } = folderMenu.getBoundingClientRect();
   folderMenu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - width - 4))}px`;
   folderMenu.style.top = `${Math.max(4, Math.min(y, window.innerHeight - height - 4))}px`;
-  folderMenu.querySelector("button:not(:disabled)")?.focus();
+  folderMenu.querySelector("button:not(.hidden):not(:disabled)")?.focus();
 }
 folderMenu.addEventListener("click", (event) => {
   const action = event.target.closest("button")?.dataset.action;
   const group = menuFolder;
   closeFolderMenu();
+  // A folder path opens as a new Persephone page with the File Explorer rooted at that folder.
+  if (group?.cwd && action === "open-folder") void Promise.resolve(persephone.openRawLink(group.cwd)).catch((error) => showError(error.message));
   if (group && (action === "delete-all" || action === "delete-older")) void deleteFolderSessions(group, action);
 });
 async function deleteFolderSessions(group, action) {
@@ -1398,7 +1415,7 @@ async function deleteFolderSessions(group, action) {
   const { targets, wakeKept } = folderDeleteTargets(group, action);
   if (!targets.length) return;
   bulkDeleteFolders.add(group.key);
-  folderMenu.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+  folderMenu.querySelectorAll("button.danger").forEach((button) => { button.disabled = true; });
   try {
     const folder = group.cwd ? folderName(group.cwd) : t("noFolder");
     const message = t(targets.length === 1 ? "folder.deleteConfirmOne" : "folder.deleteConfirm", { count: targets.length, folder })

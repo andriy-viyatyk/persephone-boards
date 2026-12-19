@@ -92,6 +92,7 @@
     "search.noMatches": "Brak pasujących sesji.",
     "noFolder": "(brak katalogu roboczego)",
     "noFolderHint": "Te sesje nie zawierają wiadomości, więc nie zapisują katalogu roboczego.",
+    "folder.openInNewTab": "Otwórz na nowej karcie",
     "folder.deleteAll": "Usuń wszystkie sesje…",
     "folder.deleteOlder": "Usuń wszystkie oprócz najnowszej…",
     "folder.deleteTitle": "Usuń sesje",

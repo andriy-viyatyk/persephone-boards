@@ -43,7 +43,14 @@ body.resizing { cursor: col-resize; user-select: none; }
 :root { --chat-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M2 2.5h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5.5L3 12V9.5H2a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z'/%3E%3Cpath d='M12.5 5.5H14a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1V15l-2.5-2.5H7.5a1 1 0 0 1-1-1V11'/%3E%3C/svg%3E"); }
 .session-list { flex: 1; overflow: auto; padding: 6px 6px 8px; font-family: var(--chat-font); }
 .agents-panel { display: flex; flex: 0 1 32%; flex-direction: column; min-height: 72px; max-height: 32%; border-top: 1px solid var(--p-border); font-family: var(--chat-font); }
-.agents-panel h2 { flex: none; margin: 0; padding: 8px 12px 4px; color: var(--p-text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.agents-panel.collapsed { flex: none; min-height: 0; }
+.agents-panel.collapsed .agents-list { display: none; }
+.agents-head { flex: none; display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 6px 8px 6px 12px; border: 0; border-radius: 0; background: transparent; color: var(--p-text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-align: left; }
+.agents-head:hover:not(:disabled) { background: transparent; color: var(--p-text); }
+.agents-count { font-variant-numeric: tabular-nums; }
+/* The chevron points down while the panel is open (click to fold it down) and up while it is folded. */
+.agents-head .caret { margin-left: auto; transform: rotate(90deg); }
+.agents-panel.collapsed .agents-head .caret { transform: rotate(-90deg); }
 .agents-list { min-height: 0; overflow-y: auto; padding: 0 6px 8px; }
 /* The side lists scroll like Persephone's own panels: a thin scrollbar, hidden until the pointer is over the list.
    Setting scrollbar-color/-width makes Chromium skip the ::-webkit-scrollbar rules from board-base.css here. */
@@ -302,6 +309,7 @@ label { display: flex; flex-direction: column; gap: 4px; color: var(--p-text-mut
 .context-menu { position: fixed; z-index: 10; min-width: 140px; display: flex; flex-direction: column; padding: 4px; background: var(--p-panel); border: 1px solid var(--p-border); border-radius: var(--p-radius-md, 6px); box-shadow: 0 4px 16px color-mix(in srgb, black 35%, transparent); font-family: var(--chat-font); }
 .context-menu button { border: 0; background: transparent; text-align: left; padding: 5px 10px; }
 .context-menu button.danger { color: var(--p-error); }
+.context-menu .menu-separator { height: 1px; margin: 4px 2px; background: var(--p-border); }
 .dialog { width: min(440px, calc(100vw - 32px)); padding: 18px 20px; color: var(--p-text); background: var(--p-panel); border: 1px solid var(--p-border); border-radius: var(--p-radius-md, 6px); font-family: var(--chat-font); }
 .dialog::backdrop { background: color-mix(in srgb, black 40%, transparent); }
 .dialog h2 { margin: 0 0 8px; font-size: 16px; }

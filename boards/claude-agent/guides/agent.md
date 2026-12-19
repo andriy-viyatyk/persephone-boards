@@ -15,9 +15,11 @@ const app = pages["<id>"].editor.app
 
 ## Sessions
 
-Right-click a working-folder row to delete all its saved sessions or all except the newest. The
-wake session is kept automatically; deleting transcripts removes them from disk and cannot be
-undone. This is a page action, not an AI Vision method.
+Right-click a working-folder row and choose **Open in new tab** to open that folder as a new
+Persephone page with the File Explorer rooted there. The same menu deletes all the folder's saved
+sessions or all except the newest (not while a search filters the list). The wake session is kept
+automatically; deleting transcripts removes them from disk and cannot be undone. These are page
+actions, not AI Vision methods.
 
 The local Agent Chat page can hand a saved Claude session to the configured terminal from its
 sidebar context menu. This is a user action, not an AI Vision method. The handoff stops the

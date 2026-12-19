@@ -92,6 +92,7 @@
     "search.noMatches": "Nicio sesiune potrivită.",
     "noFolder": "(fără folder de lucru)",
     "noFolderHint": "Aceste sesiuni nu au mesaje, așadar nu înregistrează niciun folder de lucru.",
+    "folder.openInNewTab": "Deschidere în filă nouă",
     "folder.deleteAll": "Șterge toate sesiunile…",
     "folder.deleteOlder": "Șterge toate, cu excepția celei mai recente…",
     "folder.deleteTitle": "Ștergere sesiuni",

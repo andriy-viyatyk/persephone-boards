@@ -92,6 +92,7 @@
     "search.noMatches": "Sobivaid seansse pole.",
     "noFolder": "(töökataloog puudub)",
     "noFolderHint": "Nendes seanssides pole sõnumeid, seega pole neis töökataloogi salvestatud.",
+    "folder.openInNewTab": "Ava uuel vahekaardil",
     "folder.deleteAll": "Kustuta kõik seansid…",
     "folder.deleteOlder": "Kustuta kõik peale uusima…",
     "folder.deleteTitle": "Kustuta seansid",

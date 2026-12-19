@@ -92,6 +92,7 @@
     "search.noMatches": "没有匹配的会话。",
     "noFolder": "（无工作目录）",
     "noFolderHint": "这些会话没有消息，因此未记录工作目录。",
+    "folder.openInNewTab": "在新选项卡中打开",
     "folder.deleteAll": "删除所有会话…",
     "folder.deleteOlder": "删除除最新会话外的全部会话…",
     "folder.deleteTitle": "删除会话",

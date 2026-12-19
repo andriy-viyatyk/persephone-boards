@@ -92,6 +92,7 @@
     "search.noMatches": "Nessuna sessione corrispondente.",
     "noFolder": "(nessuna cartella di lavoro)",
     "noFolderHint": "Queste sessioni non contengono messaggi, quindi non registrano una cartella di lavoro.",
+    "folder.openInNewTab": "Apri in una nuova scheda",
     "folder.deleteAll": "Elimina tutte le sessioni…",
     "folder.deleteOlder": "Elimina tutte tranne la più recente…",
     "folder.deleteTitle": "Elimina sessioni",

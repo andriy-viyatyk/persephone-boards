@@ -92,6 +92,7 @@
     "search.noMatches": "Nenhuma sessão corresponde.",
     "noFolder": "(sem pasta de trabalho)",
     "noFolderHint": "Estas sessões não têm mensagens, então não registram uma pasta de trabalho.",
+    "folder.openInNewTab": "Abrir em nova guia",
     "folder.deleteAll": "Excluir todas as sessões…",
     "folder.deleteOlder": "Excluir todas, exceto a mais recente…",
     "folder.deleteTitle": "Excluir sessões",

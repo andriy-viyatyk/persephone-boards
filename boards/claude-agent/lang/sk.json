@@ -92,6 +92,7 @@
     "search.noMatches": "Žiadne zodpovedajúce relácie.",
     "noFolder": "(bez pracovného priečinka)",
     "noFolderHint": "Tieto relácie nemajú žiadne správy, preto nezaznamenávajú pracovný priečinok.",
+    "folder.openInNewTab": "Otvoriť na novej karte",
     "folder.deleteAll": "Odstrániť všetky relácie…",
     "folder.deleteOlder": "Odstrániť všetky okrem najnovšej…",
     "folder.deleteTitle": "Odstrániť relácie",

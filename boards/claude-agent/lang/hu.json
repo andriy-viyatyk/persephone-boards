@@ -92,6 +92,7 @@
     "search.noMatches": "Nincs egyező munkamenet.",
     "noFolder": "(nincs munkakönyvtár)",
     "noFolderHint": "Ezekben a munkamenetekben nincs üzenet, ezért munkakönyvtárat sem rögzítenek.",
+    "folder.openInNewTab": "Megnyitás új lapfülön",
     "folder.deleteAll": "Az összes munkamenet törlése…",
     "folder.deleteOlder": "Az összes törlése a legújabb kivételével…",
     "folder.deleteTitle": "Munkamenetek törlése",

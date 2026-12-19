@@ -92,6 +92,7 @@
     "search.noMatches": "Aucune session correspondante.",
     "noFolder": "(aucun dossier de travail)",
     "noFolderHint": "Ces sessions ne contiennent aucun message et n’enregistrent donc aucun dossier de travail.",
+    "folder.openInNewTab": "Ouvrir dans un nouvel onglet",
     "folder.deleteAll": "Supprimer toutes les sessions…",
     "folder.deleteOlder": "Tout supprimer sauf la plus récente…",
     "folder.deleteTitle": "Supprimer des sessions",

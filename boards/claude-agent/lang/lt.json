@@ -92,6 +92,7 @@
     "search.noMatches": "Atitinkančių seansų nėra.",
     "noFolder": "(darbo katalogas nenurodytas)",
     "noFolderHint": "Šiuose seansuose nėra žinučių, todėl juose neišsaugotas darbo katalogas.",
+    "folder.openInNewTab": "Atidaryti naujame skirtuke",
     "folder.deleteAll": "Ištrinti visus seansus…",
     "folder.deleteOlder": "Ištrinti visus, išskyrus naujausią…",
     "folder.deleteTitle": "Ištrinti seansus",

@@ -92,6 +92,7 @@
     "search.noMatches": "Nav atbilstošu sesiju.",
     "noFolder": "(nav darba mapes)",
     "noFolderHint": "Šajās sesijās nav ziņojumu, tāpēc tajās nav norādīta darba mape.",
+    "folder.openInNewTab": "Atvērt jaunā cilnē",
     "folder.deleteAll": "Dzēst visas sesijas…",
     "folder.deleteOlder": "Dzēst visas, izņemot jaunāko…",
     "folder.deleteTitle": "Dzēst sesijas",

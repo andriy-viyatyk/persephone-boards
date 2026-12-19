@@ -1,3 +1,8 @@
+## 1.12.0
+- Right-click a working folder and choose **Open in new tab** to open it as a new Persephone page with the File Explorer rooted at that folder.
+- The **Agents** panel starts folded, and its header shows how many subagents are running out of those listed (for example **Agents 1/3**). Click the header to unfold or fold it; the choice is remembered.
+- The **Agents** panel appears as soon as a new chat starts a subagent; before, it showed only after you switched to another session and back.
+
 ## 1.11.0
 - A table in a reply shows **Copy table** and **Open in Grid editor** buttons on its top-right corner when you point at it. Copy pastes as a table into Word, Teams or Outlook, and into separate cells in Excel. Open shows the table in Persephone's Grid editor, with the first row as the column names (Persephone 5.0.25 or later; earlier versions show that row as data).
 

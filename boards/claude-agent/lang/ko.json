@@ -92,6 +92,7 @@
     "search.noMatches": "일치하는 세션이 없습니다.",
     "noFolder": "(작업 디렉터리 없음)",
     "noFolderHint": "이 세션에는 메시지가 없어 작업 디렉터리도 기록되지 않습니다.",
+    "folder.openInNewTab": "새 탭에서 열기",
     "folder.deleteAll": "모든 세션 삭제…",
     "folder.deleteOlder": "최신 세션 외 모두 삭제…",
     "folder.deleteTitle": "세션 삭제",

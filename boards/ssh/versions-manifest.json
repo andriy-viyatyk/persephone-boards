@@ -3,6 +3,16 @@
   "id": "ssh",
   "versions": [
     {
+      "version": "1.1.0",
+      "date": "2026-12-20",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/ssh-v1.1.0/ssh.zip",
+        "size": 412969,
+        "sha256": "cbe448f69b2944c225b9ce169ff35188472790123fedacb170e7184f0b1799a2"
+      },
+      "minAppVersion": "5.0.25"
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-06",
       "archive": {

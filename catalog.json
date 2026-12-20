@@ -82,6 +82,10 @@
       "path": "boards/ssh"
     },
     {
+      "id": "terminal",
+      "path": "boards/terminal"
+    },
+    {
       "id": "text-to-speech",
       "path": "boards/text-to-speech"
     },

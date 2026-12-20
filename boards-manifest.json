@@ -178,7 +178,7 @@
     },
     {
       "id": "audio-player",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "name": "Audio Player",
       "description": "Play audio sources and browse a user-owned music catalog.",
       "fileMasks": [
@@ -200,11 +200,11 @@
       "minAppVersion": "5.0.11",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/audio-player-v1.0.6/audio-player.zip",
-        "size": 231901,
-        "sha256": "9de64df4b1dda59993df4e1d8aadda23433125f6dc632b691d95a50f17ae5541"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/audio-player-v1.0.7/audio-player.zip",
+        "size": 232077,
+        "sha256": "a71a690d72ded819701aca46a4c66c861e9448143b0cc8154e48f978869643a1"
       },
-      "size": 752229
+      "size": 752668
     },
     {
       "id": "cert-viewer",
@@ -390,16 +390,16 @@
     },
     {
       "id": "claude-agent",
-      "version": "1.8.1",
+      "version": "1.12.0",
       "name": "Agent Chat",
       "description": "A resumable agent session provider and chat board for the installed Claude and Codex CLIs.",
       "standalone": true,
       "minAppVersion": "5.0.18",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.8.1/claude-agent.zip",
-        "size": 350887,
-        "sha256": "9bfcee96f5badeb62f45516aab43fb5c25110d7c74ed1005052570eb0cef2e0b"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/claude-agent-v1.12.0/claude-agent.zip",
+        "size": 360985,
+        "sha256": "518e960d46dbfbdaa3c25f8762334d52df885814b06be63a78770003b4688726"
       },
       "localized": {
         "be": {
@@ -471,7 +471,7 @@
           "description": "适用于已安装 Claude 和 Codex CLI 的可恢复智能体会话提供程序及聊天面板。"
         }
       },
-      "size": 1189399
+      "size": 1229228
     },
     {
       "id": "drawio-viewer",
@@ -799,18 +799,18 @@
     },
     {
       "id": "kudu",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "Kudu",
       "description": "Saved Azure App Service Kudu connections for browsing home files. Connections are read-only until writing is enabled.",
       "standalone": true,
-      "minAppVersion": "5.0.24",
+      "minAppVersion": "5.0.25",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/kudu-v1.0.0/kudu.zip",
-        "size": 145210,
-        "sha256": "24dd307829b71bb55e968c891e1875cafa831f2da198ad23f12b1f695f480ca6"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/kudu-v1.1.0/kudu.zip",
+        "size": 255084,
+        "sha256": "e5d7bcf7a56b1eec95d83fb8d5883dd94d0e28378beb28082c80353b34050530"
       },
-      "size": 475311
+      "size": 972782
     },
     {
       "id": "notebook",
@@ -1290,18 +1290,33 @@
     },
     {
       "id": "ssh",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "SSH",
       "description": "Browse, edit and save files on SSH servers from Persephone's Explorer, over SFTP or plain shell commands. Saved connections, explicit host-key trust, read-only by default.",
       "standalone": true,
-      "minAppVersion": "5.0.24",
+      "minAppVersion": "5.0.25",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/ssh-v1.0.0/ssh.zip",
-        "size": 304692,
-        "sha256": "11002d319610216319cc725ec02c9b3209bf121a5e25f63c8fb3c9c5a8bcbc6a"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/ssh-v1.1.0/ssh.zip",
+        "size": 412969,
+        "sha256": "cbe448f69b2944c225b9ce169ff35188472790123fedacb170e7184f0b1799a2"
       },
-      "size": 1321268
+      "size": 1817640
+    },
+    {
+      "id": "terminal",
+      "version": "1.0.0",
+      "name": "Terminal",
+      "description": "Local and provider-backed terminal sessions, with one persistent binding per page.",
+      "standalone": true,
+      "minAppVersion": "5.0.25",
+      "screenshot": "screenshot.png",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/terminal-v1.0.0/terminal.zip",
+        "size": 300450,
+        "sha256": "db56656aa58c5f370e5e96034bb7c023a4b46acecb0b9baa4b768c8b1971efc6"
+      },
+      "size": 1116753
     },
     {
       "id": "text-to-speech",

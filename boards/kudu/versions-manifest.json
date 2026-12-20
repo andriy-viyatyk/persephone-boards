@@ -3,6 +3,16 @@
   "id": "kudu",
   "versions": [
     {
+      "version": "1.1.0",
+      "date": "2026-12-20",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/kudu-v1.1.0/kudu.zip",
+        "size": 255084,
+        "sha256": "e5d7bcf7a56b1eec95d83fb8d5883dd94d0e28378beb28082c80353b34050530"
+      },
+      "minAppVersion": "5.0.25"
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-06",
       "archive": {

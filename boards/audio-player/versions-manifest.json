@@ -3,6 +3,16 @@
   "id": "audio-player",
   "versions": [
     {
+      "version": "1.0.7",
+      "date": "2026-12-20",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/audio-player-v1.0.7/audio-player.zip",
+        "size": 232077,
+        "sha256": "a71a690d72ded819701aca46a4c66c861e9448143b0cc8154e48f978869643a1"
+      },
+      "minAppVersion": "5.0.11"
+    },
+    {
       "version": "1.0.6",
       "date": "2026-11-19",
       "archive": {

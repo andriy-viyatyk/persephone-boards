@@ -5,7 +5,7 @@
   const text = (value) => value == null ? "" : String(value).trim();
   const plain = (value) => JSON.parse(JSON.stringify(value));
   const ELEMENTS = [
-    { name: "catalog-toggle", view: "main", purpose: "Show or hide the catalog panel (all tracks, categories, tags, artists, years, smart lists).", where: "Top-left corner of the player view, shown on hover." },
+    { name: "catalog-toggle", view: "main", purpose: "Show or hide the catalog panel (all tracks, folders, categories, tags, artists, decades, smart lists).", where: "Top-left corner of the player view, shown on hover." },
     { name: "catalog-panel", view: "main", purpose: "Catalog panel; clicking an entry opens its track list over the visualizer.", where: "Left side of the player view, when toggled on." },
     { name: "catalog-list", view: "main", purpose: "Track list of the catalog entry or search; clicking a track plays it.", where: "Overlay over the visualizer." },
     { name: "catalog-list-close", view: "main", purpose: "Close the catalog track list overlay.", where: "Top-right corner of the catalog track list overlay." },

@@ -38,7 +38,7 @@ button, input { font: inherit; }
 #catalog-nav-list { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .catalog-section { display: flex; flex: 0 0 auto; flex-direction: column; min-height: 0; margin-top: 2px; }
 .catalog-section.open { flex: 1 1 0; }
-.catalog-section-header { display: flex; align-items: center; gap: 4px; width: 100%; height: 26px; padding: 0 6px 0 2px; border: 0; color: var(--p-text-muted, #aaa); background: transparent; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.catalog-section-header { display: flex; align-items: center; gap: 4px; width: 100%; height: 26px; padding: 0 6px 0 2px; border: 0; color: var(--p-text-muted, #aaa); background: transparent; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; text-align: left; cursor: pointer; }
 .catalog-section-header:hover { color: var(--p-text-strong, #fff); }
 .catalog-section-header:focus-visible { outline: 1px solid var(--p-accent-hover, #007acc); outline-offset: -1px; }
 .catalog-section-chevron { flex: 0 0 auto; width: 12px; height: 12px; transition: transform .15s; }
@@ -60,8 +60,12 @@ button, input { font: inherit; }
 #catalog-list { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 0 12px 8px; }
 /* Track rows: no dividers; the playing row has a border, a hovered row an accent border. */
 .catalog-row { display: flex; align-items: flex-start; gap: 4px; margin: 2px 0; padding-right: 4px; border: 1px solid transparent; border-radius: 4px; }
-.catalog-row.playing { border-color: var(--p-border, #3c3c3c); }
+/* The playing track gets a see-through accent tint, so it stands out over the visualizer behind the list. */
+.catalog-row.playing { border-color: var(--p-border, #3c3c3c); background: color-mix(in srgb, var(--p-accent, #0078d4) 24%, transparent); }
 .catalog-row:hover { border-color: var(--p-accent-hover, #007acc); }
+/* A track being dragged dims; the panel entry under it takes the accent border and tint. */
+.catalog-row.dragging { opacity: .5; }
+.catalog-nav-item.drop-target { border-color: var(--p-accent-hover, #007acc); background: var(--catalog-tint); }
 .catalog-track { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; padding: 5px 8px; color: var(--p-text, #ddd); background: transparent; text-align: left; cursor: pointer; outline: none; }
 .catalog-track span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .catalog-track small { max-width: 100%; padding-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -204,9 +208,10 @@ button, input { font: inherit; }
 .catalog-overlay[hidden] { display: none; }
 .catalog-overlay-header { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--p-border, #333); }
 /* Close is a bare icon, like the transport buttons: no border or background; the icon lightens on hover. */
-#catalog-overlay-close { border-color: transparent; background: transparent; color: var(--p-text-muted, #969696); }
-#catalog-overlay-close:hover { border-color: transparent; color: var(--p-text-strong, #fff); }
-#catalog-overlay-close:focus-visible { border-color: var(--p-accent-hover, #007acc); }
+#catalog-overlay-close, #catalog-overlay-locate { border-color: transparent; background: transparent; color: var(--p-text-muted, #969696); }
+#catalog-overlay-close:hover, #catalog-overlay-locate:hover { border-color: transparent; color: var(--p-text-strong, #fff); }
+#catalog-overlay-close:focus-visible, #catalog-overlay-locate:focus-visible { border-color: var(--p-accent-hover, #007acc); }
+#catalog-overlay-locate[hidden] { display: none; }
 .catalog-overlay-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .effect-button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 2px; border: 1px solid var(--p-border, #3c3c3c); border-radius: 3px; color: var(--p-text-muted, #969696); background: var(--p-bg-dark, #181818); cursor: pointer; outline: none; }
 .effect-button svg { width: 16px; height: 16px; }
@@ -274,3 +279,15 @@ button, input { font: inherit; }
 .effect-row output { color: var(--p-text-muted, #aaa); text-align: right; }
 .effects-hint { margin: 0; color: var(--p-text-muted, #aaa); font-size: 11px; }
 #audio, #audio-next { display: none; }
+/* Folder rows start with an expand toggle shaped like the section chevron. */
+.catalog-folder-toggle { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin: 0 -5px 0 -3px; border-radius: 3px; color: var(--p-text-muted, #969696); }
+.catalog-folder-toggle svg { width: 12px; height: 12px; transition: transform .15s; }
+.catalog-folder-toggle.open svg { transform: rotate(90deg); }
+.catalog-folder-toggle:not(.leaf):hover { color: var(--p-text-strong, #fff); background: var(--p-border, #3c3c3c); }
+/* While the track list is open the controls around it stay shown, as if the player were hovered:
+   the list leaves room above and below for them. */
+.stage:has(#catalog-overlay:not([hidden])) .track-chip, .stage:has(#catalog-overlay:not([hidden])) .track-chip-rating, .stage:has(#catalog-overlay:not([hidden])) .catalog-toggle { opacity: .5; pointer-events: auto; }
+.stage:has(#catalog-overlay:not([hidden])) .track-chip:hover, .stage:has(#catalog-overlay:not([hidden])) .track-chip-rating:hover, .stage:has(#catalog-overlay:not([hidden])) .catalog-toggle:hover { opacity: 1; }
+/* The track's tag list is left out entirely while the list is open. */
+.stage:has(#catalog-overlay:not([hidden])) .track-tags { display: none; }
+.stage:has(#catalog-overlay:not([hidden])) .effect-picker, .stage:has(#catalog-overlay:not([hidden])) .transport > :not(.seek), .stage:has(#catalog-overlay:not([hidden])) .transport .seek { opacity: 1; pointer-events: auto; }

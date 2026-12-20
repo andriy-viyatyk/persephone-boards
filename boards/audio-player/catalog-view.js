@@ -3,10 +3,32 @@
   const pathParent = (path) => String(path || "").replace(/[\\/][^\\/]*$/, "");
   function create(store, queue, playTrack, onStatus, onShowList = () => {}, onQueueChange = () => {}, { isLight = () => false } = {}) {
     let filter = { kind: "all", value: "" }, selectedId = "", editingOriginal = null, importer = null, shownCatalogName = null, searchText = "", shownCount = null, openSection, panelFilter = "", lastNav = null, viewList = null, pendingPlaying = null, savedPlaying;
+    // Folders the user expanded or collapsed, by folder key; the others follow the default:
+    // roots open, so their folders show, and every deeper folder closed.
+    const folderOpen = new Map(), isFolderOpen = (entry) => folderOpen.get(entry.key) ?? entry.depth === 0;
+    // Opens the folders above the selected one, so revealing it finds it on screen.
+    function openFolderAncestors() {
+      if (filter.kind !== "folder") return;
+      const parts = window.AudioCatalog.normalizedHref(filter.value).split("/");
+      for (let i = 1; i < parts.length; i++) folderOpen.set(parts.slice(0, i).join("/"), true);
+    }
+    // Leaves out the folders inside closed ones; entries come in tree order with their depth.
+    function visibleFolders(entries) {
+      const shown = []; let hiddenBelow = Infinity;
+      for (const entry of entries) {
+        if (entry.depth > hiddenBelow) continue;
+        hiddenBelow = entry.hasChildren && !isFolderOpen(entry) ? entry.depth : Infinity;
+        shown.push(entry);
+      }
+      return shown;
+    }
+    // Tracks dragged from the list onto folder, category, tag and artist entries.
+    const drop = window.AudioCatalogDrop.create({ store, queue, onStatus, onChange: () => render() });
+    const CHEVRON = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg>';
     // A list is the same list when its kind and source match, whatever its tracks are now.
     const sameList = (a, b) => !!a && !!b && a.kind === b.kind && a.sourcePath === b.sourcePath;
     // Kinds the panel can open again; agent queues and imported playlists have no panel entry.
-    const sectionOf = (q) => q.kind === "playlist" ? (String(q.sourcePath).startsWith("smart:") ? "smart" : undefined) : q.kind === "missing" ? q.sourcePath : ["category", "tag", "artist", "year", "decade"].includes(q.kind) ? q.kind : q.kind === "all" || q.kind === "search" ? null : undefined;
+    const sectionOf = (q) => q.kind === "playlist" ? (String(q.sourcePath).startsWith("smart:") ? "smart" : undefined) : q.kind === "missing" ? q.sourcePath : ["folder", "category", "tag", "artist", "decade"].includes(q.kind) ? q.kind : ["all", "search", "year"].includes(q.kind) ? null : undefined;
     if (!isLight()) void window.getPrefs?.().then((prefs) => { if (prefs && "catalogSection" in prefs && openSection === undefined) { openSection = prefs.catalogSection; if (store.document) render(); } });
     const STAR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l1.95 4 4.4.62-3.18 3.1.75 4.38L8 11.64 4.08 13.7l.75-4.38-3.18-3.1 4.4-.62z"/></svg>';
     const NONE = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.2"/></svg>';
@@ -19,7 +41,17 @@
       lastNav = [sections, total, search];
       // The panel's own filter box narrows the entries by label only; it never touches the track list.
       const needle = panelFilter.trim().toLocaleLowerCase();
-      if (needle) sections = sections.map((section) => ({ ...section, entries: section.entries.filter((entry) => !entry.notSet && entry.label.toLocaleLowerCase().includes(needle)) })).filter((section) => section.entries.length);
+      const matches = (entry) => !entry.notSet && entry.label.toLocaleLowerCase().includes(needle);
+      // In the folder tree a match keeps the folders above it, so it still shows where it is.
+      const keepTree = (entries) => {
+        const keep = new Set();
+        for (const entry of entries.filter(matches)) { const parts = entry.key.split("/"); for (let i = 1; i <= parts.length; i++) keep.add(parts.slice(0, i).join("/")); }
+        return entries.filter((entry) => keep.has(entry.key));
+      };
+      // While the panel is filtered every match shows, whatever folders are closed.
+      if (needle) sections = sections.map((section) => ({ ...section, entries: section.id === "folder" ? keepTree(section.entries) : section.entries.filter(matches) })).filter((section) => section.entries.length);
+      // The header still counts every folder, the ones inside closed folders too.
+      else sections = sections.map((section) => section.id === "folder" ? { ...section, entries: visibleFolders(section.entries), total: section.entries.length } : section);
       const nav = $("#catalog-nav-list"), previousBody = nav.querySelector(".catalog-section-body"), scrollTop = previousBody?.scrollTop || 0, scrolledSection = previousBody?.parentElement.dataset.section;
       // Until the user picks one (or preferences restore it), the first section is open.
       let current = openSection === undefined ? sections[0]?.id || null : openSection;
@@ -32,7 +64,20 @@
         const label = document.createElement("span"), count = document.createElement("span");
         label.className = `catalog-nav-label${entry.notSet ? " not-set" : ""}`; label.textContent = entry.label;
         if (entry.kind === "search") label.insertAdjacentHTML("afterbegin", '<svg class="catalog-nav-icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="3.8"/><path d="M8.8 8.8l3 3"/></svg>'); count.className = "catalog-nav-count"; count.textContent = String(entry.count ?? "");
-        button.append(label, count); button.title = entry.label; button.style.paddingLeft = `${6 + (entry.depth || 0) * 12}px`;
+        button.append(label, count); button.title = entry.tooltip || entry.label;
+        if (entry.kind === "folder") {
+          // A folder row starts with its expand toggle; a folder without subfolders gets an empty slot, so names line up.
+          const toggle = document.createElement("span"), open = needle || isFolderOpen(entry);
+          toggle.className = `catalog-folder-toggle${entry.hasChildren ? "" : " leaf"}${open ? " open" : ""}`;
+          if (entry.hasChildren) {
+            toggle.innerHTML = CHEVRON; toggle.setAttribute("role", "button"); toggle.dataset.name = "catalog-folder-toggle";
+            toggle.title = window.audioPlayerT(open ? "catalog.collapse" : "catalog.expand");
+            toggle.addEventListener("click", (event) => { event.stopPropagation(); if (needle) return; folderOpen.set(entry.key, !open); if (lastNav) renderNav(...lastNav); });
+            if (!open) drop.openOnHover(button, () => { folderOpen.set(entry.key, true); if (lastNav) renderNav(...lastNav); });
+          }
+          button.prepend(toggle);
+        } button.style.paddingLeft = `${6 + (entry.depth || 0) * 12}px`;
+        drop.target(button, entry);
         if (entry.kind === "search") { button.dataset.name = "catalog-search-results"; button.addEventListener("click", onShowList); }
         else button.addEventListener("click", () => { filter = { kind: entry.kind, value: entry.value }; setSearchText(""); render({ rebuildQueue: true }); onShowList(); });
         return button;
@@ -46,9 +91,10 @@
         header.type = "button"; header.className = "catalog-section-header"; header.setAttribute("aria-expanded", String(open)); header.dataset.name = `catalog-section-${section.id}`;
         header.innerHTML = '<svg class="catalog-section-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg>';
         const title = document.createElement("span"), count = document.createElement("span");
-        title.className = "catalog-section-title"; title.textContent = section.title; count.className = "catalog-section-count"; count.textContent = String(section.entries.filter((entry) => !entry.notSet).length);
+        title.className = "catalog-section-title"; title.textContent = section.title; count.className = "catalog-section-count"; count.textContent = String(section.total ?? section.entries.filter((entry) => !entry.notSet).length);
         header.append(title, count);
         header.addEventListener("click", () => { openSection = open ? null : section.id; window.updatePrefs?.({ catalogSection: openSection }); render(); });
+        if (!open && drop.isDropSection(section.id)) drop.openOnHover(header, () => { openSection = section.id; window.updatePrefs?.({ catalogSection: openSection }); if (lastNav) renderNav(...lastNav); });
         element.append(header);
         if (open) {
           const body = document.createElement("div"); body.className = "catalog-section-body";
@@ -78,12 +124,13 @@
       const tags = [...new Set(tracks.flatMap((x) => x.tags || []))].sort();
       const artists = [...new Set(tracks.map((x) => x.artist).filter(Boolean))].sort();
       const years = [...new Set(tracks.map((x) => x.year).filter(Number.isInteger))].sort((a, b) => b - a);
+      const folders = window.AudioCatalogSearch.folderTree(tracks);
       const smart = window.AudioSmartPlaylists.definitions;
       // Track counts per entry, counted in one pass with the same matching rules as AudioCatalogSearch.
       const counts = new Map(), bump = (key) => counts.set(key, (counts.get(key) || 0) + 1);
       for (const track of tracks) {
         if (track.artist) bump(`artist:${track.artist}`);
-        if (Number.isInteger(track.year)) { bump(`year:${track.year}`); bump(`decade:${Math.floor(track.year / 10) * 10}`); }
+        if (Number.isInteger(track.year)) bump(`decade:${Math.floor(track.year / 10) * 10}`);
         for (const tag of new Set(track.tags || [])) bump(`tag:${tag}`);
         const parts = String(track.category || "").split("/").filter(Boolean);
         for (let depth = 1; depth <= parts.length; depth++) bump(`category:${parts.slice(0, depth).join("/")}`);
@@ -98,10 +145,10 @@
         queueMeta = { kind: "playlist", sourcePath: filter.value, label: def ? window.audioPlayerT(def.key) : "" };
       }
       const sections = [
+        { id: "folder", title: window.audioPlayerT("catalog.filter.folder"), entries: folders.map((entry) => ({ ...entry, kind: "folder", tooltip: entry.value })) },
         { id: "category", title: window.audioPlayerT("catalog.filter.category"), entries: categories.map((value) => ({ kind: "category", value, depth: Math.max(0, value.split("/").length - 1), label: value.split("/").join(" › "), count: countOf("category", value) })) },
         { id: "tag", title: window.audioPlayerT("catalog.filter.tag"), entries: tags.map((value) => ({ kind: "tag", value, label: `# ${value}`, count: countOf("tag", value) })) },
         { id: "artist", title: window.audioPlayerT("catalog.filter.artist"), entries: artists.map((value) => ({ kind: "artist", value, label: value, count: countOf("artist", value) })) },
-        { id: "year", title: window.audioPlayerT("catalog.filter.year"), entries: years.map((value) => ({ kind: "year", value, label: String(value), count: countOf("year", value) })) },
         { id: "decade", title: window.audioPlayerT("catalog.filter.decade"), entries: [...new Set(years.map((year) => Math.floor(year / 10) * 10))].map((value) => ({ kind: "decade", value, label: String(value), count: countOf("decade", value) })) },
         { id: "smart", title: window.audioPlayerT("playlist.smart.heading"), entries: smart.map((item) => ({ kind: "playlist", value: `smart:${item.id}`, label: window.audioPlayerT(item.key), count: window.AudioPlaylistQueues.smart(tracks, item.id).length })) },
       ];
@@ -127,18 +174,23 @@
       renderPlaying();
       $("#catalog-overlay-title").textContent = label;
       window.AudioPlayerInstance?.refreshNext?.(); onQueueChange();
+      // After a reload the player has no track loaded yet; the queue still knows which one it will resume.
+      const playingTrack = window.AudioPlayerInstance?.current || queue.current, playingHref = playingTrack?.href ? hrefKey(playingTrack.href) : "";
       for (const track of items) {
         const row = document.createElement("li"), main = document.createElement("button"), details = document.createElement("span"), meta = document.createElement("small"), edit = document.createElement("button");
-        row.className = "catalog-row"; if (window.AudioPlayerInstance?.current && hrefKey(window.AudioPlayerInstance.current.href) === hrefKey(track.href)) { row.dataset.name = "playing-track"; row.classList.add("playing"); } main.type = "button"; main.className = "catalog-track"; details.textContent = titleOf(track); const lastPlayed = track.lastPlayed && Number.isFinite(Date.parse(track.lastPlayed)) ? window.audioPlayerT("catalog.lastPlayed", { date: new Date(track.lastPlayed).toLocaleDateString() }) : ""; meta.textContent = [track.artist, track.album, track.year, `${track.playCount || 0} ${window.audioPlayerT("catalog.plays")}`, lastPlayed].filter(Boolean).join(" · ");
+        row.className = "catalog-row"; if (playingHref && playingHref === hrefKey(track.href)) { row.dataset.name = "playing-track"; row.classList.add("playing"); } main.type = "button"; main.className = "catalog-track"; details.textContent = titleOf(track); const lastPlayed = track.lastPlayed && Number.isFinite(Date.parse(track.lastPlayed)) ? window.audioPlayerT("catalog.lastPlayed", { date: new Date(track.lastPlayed).toLocaleDateString() }) : ""; meta.textContent = [track.artist, track.album, track.year, `${track.playCount || 0} ${window.audioPlayerT("catalog.plays")}`, lastPlayed].filter(Boolean).join(" · ");
         main.append(details, meta); main.addEventListener("click", () => { if (!sameList(queue.queues.catalog, viewList.meta)) queue.setCatalog(viewList.items, viewList.meta); if (queue.mode !== "catalog") queue.setMode("catalog"); renderPlaying(); const idx = queue.queue.items.findIndex((item) => item.id === track.id); const item = queue.select(idx); if (!item) return; playTrack(item); });
         edit.type = "button"; edit.className = "catalog-edit"; edit.title = window.audioPlayerT("catalog.editTrack"); edit.setAttribute("aria-label", edit.title);
         edit.innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 2.2l2.2 2.2-7 7H2.6V9.2z"/><path d="M8.2 3.6l2.2 2.2"/></svg>'; edit.addEventListener("click", () => editTrack(track));
         const side = document.createElement("div"); side.className = "catalog-side"; side.append(edit, ratingStars(track, "row-rating"));
         row.append(main, side);
+        drop.source(row, track);
         row.addEventListener("contextmenu", (event) => { event.preventDefault(); showRowMenu(event.clientX, event.clientY, track); });
         list.append(row);
       }
       list.scrollTop = keptScroll;
+      // The header's locate button shows only when the playing track is in this list.
+      $("#catalog-overlay-locate").hidden = !list.querySelector(".catalog-row.playing");
       // The catalog button at the left of Persephone's page toolbar names the open catalog file.
       const catalogName = doc ? store.path.split(/[\\/]/).pop() : "";
       if (catalogName !== shownCatalogName) { shownCatalogName = catalogName; window.persephone.toolbar.update([{ id: "catalog", label: catalogName || window.audioPlayerT("catalog.none"), title: doc ? store.path : window.audioPlayerT("catalog.title") }]); }
@@ -304,7 +356,7 @@
       if (isLight()) return;
       if (!saved) return;
       if (saved.kind === "search") { filter = { kind: "all", value: "all" }; setSearchText(saved.sourcePath || ""); }
-      else if (["category", "tag", "artist", "year", "decade", "missing", "smart", "playlist"].includes(saved.kind)) { filter = { kind: saved.kind, value: saved.sourcePath || "" }; }
+      else if (["folder", "category", "tag", "artist", "year", "decade", "missing", "smart", "playlist"].includes(saved.kind)) { filter = { kind: saved.kind, value: saved.sourcePath || "" }; }
       else { filter = { kind: "all", value: "all" }; }
       if (store.document) render();
     }
@@ -332,9 +384,10 @@
       else { filter = { kind: q.kind, value: q.kind === "all" ? "all" : q.sourcePath }; setSearchText(""); }
       if (section && section !== openSection) { openSection = section; if (!isLight()) window.updatePrefs?.({ catalogSection: section }); }
       if (panelFilter) { $("#catalog-nav-filter").value = ""; panelFilter = ""; $("#catalog-nav-filter-clear").hidden = true; }
-      render({ reveal: true }); onShowList();
+      openFolderAncestors(); render({ reveal: true }); onShowList();
     }
     $("#catalog-playing").addEventListener("click", showPlaying);
+    $("#catalog-overlay-locate").addEventListener("click", () => $("#catalog-list .catalog-row.playing")?.scrollIntoView({ block: "center", behavior: "smooth" }));
     const filterInput = $("#catalog-nav-filter"), filterClear = $("#catalog-nav-filter-clear");
     const applyPanelFilter = (value) => { panelFilter = value; filterClear.hidden = !value; if (lastNav) renderNav(...lastNav); };
     filterInput.addEventListener("input", () => applyPanelFilter(filterInput.value));

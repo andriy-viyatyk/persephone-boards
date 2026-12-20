@@ -1305,18 +1305,18 @@
     },
     {
       "id": "terminal",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Terminal",
       "description": "Local and provider-backed terminal sessions, with one persistent binding per page.",
       "standalone": true,
       "minAppVersion": "5.0.25",
       "screenshot": "screenshot.png",
       "archive": {
-        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/terminal-v1.0.0/terminal.zip",
-        "size": 300450,
-        "sha256": "db56656aa58c5f370e5e96034bb7c023a4b46acecb0b9baa4b768c8b1971efc6"
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/terminal-v1.0.1/terminal.zip",
+        "size": 300692,
+        "sha256": "9ce5e1d08edbaad4fc763b166f9584ce89060e394062bd8b89147049c7f29c9e"
       },
-      "size": 1116753
+      "size": 1117218
     },
     {
       "id": "text-to-speech",

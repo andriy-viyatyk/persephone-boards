@@ -3,6 +3,16 @@
   "id": "terminal",
   "versions": [
     {
+      "version": "1.0.1",
+      "date": "2026-12-20",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/terminal-v1.0.1/terminal.zip",
+        "size": 300692,
+        "sha256": "9ce5e1d08edbaad4fc763b166f9584ce89060e394062bd8b89147049c7f29c9e"
+      },
+      "minAppVersion": "5.0.25"
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-20",
       "archive": {

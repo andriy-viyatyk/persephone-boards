@@ -100,6 +100,8 @@ function createTerminal(tab) {
     tab.term = new Terminal({
       allowProposedApi: true,
       cursorBlink: true,
+      cursorStyle: "bar",
+      cursorWidth: 2,
       convertEol: false,
       scrollback: 5000,
       fontFamily: String(state.settings.fontFamily

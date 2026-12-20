@@ -23,7 +23,8 @@ export function terminalPalette(theme = P.getTheme?.()) {
   return {
     background,
     foreground,
-    cursor: accent,
+    // The text color, as in Windows Terminal and VS Code: light on dark themes, dark on light ones.
+    cursor: foreground,
     cursorAccent: background,
     selectionBackground: `${accent}66`,
     black: normal[0],

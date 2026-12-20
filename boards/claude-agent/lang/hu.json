@@ -92,6 +92,14 @@
     "search.noMatches": "Nincs egyező munkamenet.",
     "noFolder": "(nincs munkakönyvtár)",
     "noFolderHint": "Ezekben a munkamenetekben nincs üzenet, ezért munkakönyvtárat sem rögzítenek.",
+    "folder.openInNewTab": "Megnyitás új lapfülön",
+    "folder.deleteAll": "Az összes munkamenet törlése…",
+    "folder.deleteOlder": "Az összes törlése a legújabb kivételével…",
+    "folder.deleteTitle": "Munkamenetek törlése",
+    "folder.deleteConfirm": "Törli a(z) {folder} mappa {count} munkamenetét? Az átirataik törlődnek a lemezről, és nem állíthatók vissza.",
+    "folder.deleteConfirmOne": "Törli a(z) {folder} mappa munkamenetét? Az átirata törlődik a lemezről, és nem állítható vissza.",
+    "folder.wakeKept": "Az ébresztési munkamenet megmarad.",
+    "folder.deletePartial": "{total} munkamenetből {deleted} törölve. {reason}",
     "loadingHistory": "Előzmények betöltése…",
     "connecting": "Munkamenet indítása…",
     "cwdRequired": "Adj meg egy abszolút munkakönyvtárat.",
@@ -126,6 +134,9 @@
     "tool": "Eszköz",
     "task": "Feladat",
     "message.copy": "Másolás",
+    "code.copy": "Kód másolása",
+    "table.copy": "Táblázat másolása",
+    "table.open": "Megnyitás a rácsszerkesztőben",
     "message.open": "Megnyitás új lapon",
     "message.untitled": "Üzenet",
     "file": "Fájlmódosítás",
@@ -368,6 +379,9 @@
     "images.countError": "Egy üzenet legfeljebb öt képet tartalmazhat.",
     "images.commandConflict": "Parancs küldése előtt távolítsa el a képeket.",
     "images.imageOnlyTitle": "Képes üzenet",
-    "images.unsupportedProvider": "Ez a szolgáltató nem támogatja a képmellékleteket."
+    "images.unsupportedProvider": "Ez a szolgáltató nem támogatja a képmellékleteket.",
+    "openTerminal": "Megnyitás a terminálban",
+    "openTerminalError": "Nem sikerült megnyitni a terminálban: {message}",
+    "openTerminalUnavailable": "A munkamenet terminálban való megnyitása ebben a Persephone-verzióban nem érhető el."
   }
 }

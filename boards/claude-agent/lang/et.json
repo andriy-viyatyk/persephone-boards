@@ -92,6 +92,14 @@
     "search.noMatches": "Sobivaid seansse pole.",
     "noFolder": "(töökataloog puudub)",
     "noFolderHint": "Nendes seanssides pole sõnumeid, seega pole neis töökataloogi salvestatud.",
+    "folder.openInNewTab": "Ava uuel vahekaardil",
+    "folder.deleteAll": "Kustuta kõik seansid…",
+    "folder.deleteOlder": "Kustuta kõik peale uusima…",
+    "folder.deleteTitle": "Kustuta seansid",
+    "folder.deleteConfirm": "Kas kustutada kaustas {folder} olevad seansid ({count})? Nende transkriptsioonid eemaldatakse kettalt ja neid ei saa taastada.",
+    "folder.deleteConfirmOne": "Kas kustutada kaustas {folder} olev seanss? Selle transkriptsioon eemaldatakse kettalt ja seda ei saa taastada.",
+    "folder.wakeKept": "Äratuseanss jäetakse alles.",
+    "folder.deletePartial": "Kustutati {deleted} seanssi {total}-st. {reason}",
     "loadingHistory": "Ajaloo laadimine…",
     "connecting": "Seansi käivitamine…",
     "cwdRequired": "Sisestage absoluutne töökataloogi tee.",
@@ -126,6 +134,9 @@
     "tool": "Tööriist",
     "task": "Ülesanne",
     "message.copy": "Kopeeri",
+    "code.copy": "Kopeeri kood",
+    "table.copy": "Kopeeri tabel",
+    "table.open": "Ava ruudustikuredaktoris",
     "message.open": "Ava uuel lehel",
     "message.untitled": "Sõnum",
     "file": "Failimuudatus",
@@ -368,6 +379,9 @@
     "images.countError": "Sõnum võib sisaldada kuni viis pilti.",
     "images.commandConflict": "Eemalda pildid enne käsu saatmist.",
     "images.imageOnlyTitle": "Pildisõnum",
-    "images.unsupportedProvider": "See teenusepakkuja ei toeta piltide manustamist."
+    "images.unsupportedProvider": "See teenusepakkuja ei toeta piltide manustamist.",
+    "openTerminal": "Ava terminalis",
+    "openTerminalError": "Terminalis avamine ebaõnnestus: {message}",
+    "openTerminalUnavailable": "Selles Persephone versioonis ei saa seanssi terminalis avada."
   }
 }

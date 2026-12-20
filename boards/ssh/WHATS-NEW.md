@@ -1,3 +1,9 @@
+## 1.1.0
+
+- Added a trusted remote terminal provider for saved SSH connections.
+- **Open Terminal** in a connection's context menu opens a Terminal page on that server.
+- Terminal sessions keep running while their page is moved to another window or the board reloads, and reconnect with their screen and scrollback.
+
 ## 1.0.0
 
 - First release: saved SSH connections with agent, private key or password authentication, stored in Persephone's variables.

@@ -92,6 +92,14 @@
     "search.noMatches": "Keine passenden Sitzungen.",
     "noFolder": "(kein Arbeitsordner)",
     "noFolderHint": "Diese Sitzungen enthalten keine Nachrichten und speichern daher keinen Arbeitsordner.",
+    "folder.openInNewTab": "In neuer Registerkarte öffnen",
+    "folder.deleteAll": "Alle Sitzungen löschen…",
+    "folder.deleteOlder": "Alle außer der neuesten löschen…",
+    "folder.deleteTitle": "Sitzungen löschen",
+    "folder.deleteConfirm": "{count} Sitzungen in {folder} löschen? Ihre Transkripte werden vom Datenträger entfernt und können nicht wiederhergestellt werden.",
+    "folder.deleteConfirmOne": "Die Sitzung in {folder} löschen? Ihr Transkript wird vom Datenträger entfernt und kann nicht wiederhergestellt werden.",
+    "folder.wakeKept": "Die Wake-Sitzung bleibt erhalten.",
+    "folder.deletePartial": "{deleted} von {total} Sitzungen gelöscht. {reason}",
     "loadingHistory": "Verlauf wird geladen…",
     "connecting": "Sitzung wird gestartet…",
     "cwdRequired": "Geben Sie einen absoluten Pfad zum Arbeitsordner ein.",
@@ -126,6 +134,9 @@
     "tool": "Tool",
     "task": "Aufgabe",
     "message.copy": "Kopieren",
+    "code.copy": "Code kopieren",
+    "table.copy": "Tabelle kopieren",
+    "table.open": "Im Raster-Editor öffnen",
     "message.open": "Auf neuer Seite öffnen",
     "message.untitled": "Nachricht",
     "file": "Dateiänderung",
@@ -368,6 +379,9 @@
     "images.countError": "Eine Nachricht kann höchstens fünf Bilder enthalten.",
     "images.commandConflict": "Entfernen Sie Bilder, bevor Sie einen Befehl senden.",
     "images.imageOnlyTitle": "Bildnachricht",
-    "images.unsupportedProvider": "Dieser Anbieter unterstützt keine Bildanhänge."
+    "images.unsupportedProvider": "Dieser Anbieter unterstützt keine Bildanhänge.",
+    "openTerminal": "Im Terminal öffnen",
+    "openTerminalError": "Im Terminal konnte nicht geöffnet werden: {message}",
+    "openTerminalUnavailable": "Das Öffnen einer Sitzung im Terminal ist in dieser Persephone-Version nicht verfügbar."
   }
 }

@@ -92,6 +92,14 @@
     "search.noMatches": "Nav atbilstošu sesiju.",
     "noFolder": "(nav darba mapes)",
     "noFolderHint": "Šajās sesijās nav ziņojumu, tāpēc tajās nav norādīta darba mape.",
+    "folder.openInNewTab": "Atvērt jaunā cilnē",
+    "folder.deleteAll": "Dzēst visas sesijas…",
+    "folder.deleteOlder": "Dzēst visas, izņemot jaunāko…",
+    "folder.deleteTitle": "Dzēst sesijas",
+    "folder.deleteConfirm": "Vai dzēst sesijas mapē {folder} (skaits: {count})? To transkripcijas tiks noņemtas no diska, un tās nevarēs atjaunot.",
+    "folder.deleteConfirmOne": "Vai dzēst sesiju mapē {folder}? Tās transkripcija tiks noņemta no diska, un to nevarēs atjaunot.",
+    "folder.wakeKept": "Aktivizēšanas sesija tiks saglabāta.",
+    "folder.deletePartial": "Dzēstas sesijas: {deleted} no {total}. {reason}",
     "loadingHistory": "Ielādē vēsturi…",
     "connecting": "Sāk sesiju…",
     "cwdRequired": "Ievadiet absolūto darba mapes ceļu.",
@@ -126,6 +134,9 @@
     "tool": "Rīks",
     "task": "Uzdevums",
     "message.copy": "Kopēt",
+    "code.copy": "Kopēt kodu",
+    "table.copy": "Kopēt tabulu",
+    "table.open": "Atvērt režģa redaktorā",
     "message.open": "Atvērt jaunā lapā",
     "message.untitled": "Ziņojums",
     "file": "Faila izmaiņas",
@@ -368,6 +379,9 @@
     "images.countError": "Ziņojumā var būt ne vairāk kā pieci attēli.",
     "images.commandConflict": "Pirms komandas nosūtīšanas noņemiet attēlus.",
     "images.imageOnlyTitle": "Ziņojums ar attēlu",
-    "images.unsupportedProvider": "Šis pakalpojumu sniedzējs neatbalsta attēlu pielikumus."
+    "images.unsupportedProvider": "Šis pakalpojumu sniedzējs neatbalsta attēlu pielikumus.",
+    "openTerminal": "Atvērt terminālī",
+    "openTerminalError": "Neizdevās atvērt terminālī: {message}",
+    "openTerminalUnavailable": "Šajā Persephone versijā sesiju nevar atvērt terminālī."
   }
 }

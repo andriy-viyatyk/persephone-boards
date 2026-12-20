@@ -92,6 +92,14 @@
     "search.noMatches": "No hay sesiones que coincidan.",
     "noFolder": "(sin carpeta de trabajo)",
     "noFolderHint": "Estas sesiones no tienen mensajes, así que no guardan ninguna carpeta de trabajo.",
+    "folder.openInNewTab": "Abrir en una pestaña nueva",
+    "folder.deleteAll": "Eliminar todas las sesiones…",
+    "folder.deleteOlder": "Eliminar todas excepto la más reciente…",
+    "folder.deleteTitle": "Eliminar sesiones",
+    "folder.deleteConfirm": "¿Eliminar {count} sesiones en {folder}? Sus transcripciones se quitarán del disco y no se podrán restaurar.",
+    "folder.deleteConfirmOne": "¿Eliminar la sesión en {folder}? Su transcripción se quitará del disco y no se podrá restaurar.",
+    "folder.wakeKept": "La sesión de activación se conservará.",
+    "folder.deletePartial": "Se eliminaron {deleted} de {total} sesiones. {reason}",
     "loadingHistory": "Cargando historial…",
     "connecting": "Iniciando sesión…",
     "cwdRequired": "Introduce una ruta absoluta a una carpeta de trabajo.",
@@ -126,6 +134,9 @@
     "tool": "Herramienta",
     "task": "Tarea",
     "message.copy": "Copiar",
+    "code.copy": "Copiar código",
+    "table.copy": "Copiar tabla",
+    "table.open": "Abrir en el editor de cuadrícula",
     "message.open": "Abrir en una página nueva",
     "message.untitled": "Mensaje",
     "file": "Cambio de archivo",
@@ -368,6 +379,9 @@
     "images.countError": "Un mensaje puede contener como máximo cinco imágenes.",
     "images.commandConflict": "Quita las imágenes antes de enviar un comando.",
     "images.imageOnlyTitle": "Mensaje con imagen",
-    "images.unsupportedProvider": "Este proveedor no admite imágenes adjuntas."
+    "images.unsupportedProvider": "Este proveedor no admite imágenes adjuntas.",
+    "openTerminal": "Abrir en Terminal",
+    "openTerminalError": "No se pudo abrir en Terminal: {message}",
+    "openTerminalUnavailable": "Esta versión de Persephone no permite abrir sesiones en Terminal."
   }
 }

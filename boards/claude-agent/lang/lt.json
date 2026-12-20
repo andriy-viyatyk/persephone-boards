@@ -92,6 +92,14 @@
     "search.noMatches": "Atitinkančių seansų nėra.",
     "noFolder": "(darbo katalogas nenurodytas)",
     "noFolderHint": "Šiuose seansuose nėra žinučių, todėl juose neišsaugotas darbo katalogas.",
+    "folder.openInNewTab": "Atidaryti naujame skirtuke",
+    "folder.deleteAll": "Ištrinti visus seansus…",
+    "folder.deleteOlder": "Ištrinti visus, išskyrus naujausią…",
+    "folder.deleteTitle": "Ištrinti seansus",
+    "folder.deleteConfirm": "Ištrinti seansus aplanke {folder} (kiekis: {count})? Jų transkripcijos bus pašalintos iš disko ir jų nebus galima atkurti.",
+    "folder.deleteConfirmOne": "Ištrinti seansą aplanke {folder}? Jo transkripcija bus pašalinta iš disko ir jos nebus galima atkurti.",
+    "folder.wakeKept": "Pažadinimo seansas bus paliktas.",
+    "folder.deletePartial": "Ištrinta seansų: {deleted} iš {total}. {reason}",
     "loadingHistory": "Įkeliama istorija…",
     "connecting": "Pradedamas seansas…",
     "cwdRequired": "Įveskite absoliutų darbo katalogo kelią.",
@@ -126,6 +134,9 @@
     "tool": "Įrankis",
     "task": "Užduotis",
     "message.copy": "Kopijuoti",
+    "code.copy": "Kopijuoti kodą",
+    "table.copy": "Kopijuoti lentelę",
+    "table.open": "Atidaryti tinklelio rengyklėje",
     "message.open": "Atidaryti naujame puslapyje",
     "message.untitled": "Žinutė",
     "file": "Failo pakeitimas",
@@ -368,6 +379,9 @@
     "images.countError": "Pranešime gali būti ne daugiau kaip penki vaizdai.",
     "images.commandConflict": "Prieš siųsdami komandą pašalinkite vaizdus.",
     "images.imageOnlyTitle": "Pranešimas su vaizdu",
-    "images.unsupportedProvider": "Šis teikėjas nepalaiko vaizdų priedų."
+    "images.unsupportedProvider": "Šis teikėjas nepalaiko vaizdų priedų.",
+    "openTerminal": "Atidaryti terminale",
+    "openTerminalError": "Nepavyko atidaryti terminale: {message}",
+    "openTerminalUnavailable": "Šioje Persephone versijoje sesijos atidaryti terminale negalima."
   }
 }

@@ -92,6 +92,14 @@
     "search.noMatches": "Aucune session correspondante.",
     "noFolder": "(aucun dossier de travail)",
     "noFolderHint": "Ces sessions ne contiennent aucun message et n’enregistrent donc aucun dossier de travail.",
+    "folder.openInNewTab": "Ouvrir dans un nouvel onglet",
+    "folder.deleteAll": "Supprimer toutes les sessions…",
+    "folder.deleteOlder": "Tout supprimer sauf la plus récente…",
+    "folder.deleteTitle": "Supprimer des sessions",
+    "folder.deleteConfirm": "Supprimer {count} sessions dans {folder} ? Leurs transcriptions seront supprimées du disque et ne pourront pas être restaurées.",
+    "folder.deleteConfirmOne": "Supprimer la session dans {folder} ? Sa transcription sera supprimée du disque et ne pourra pas être restaurée.",
+    "folder.wakeKept": "La session de réveil sera conservée.",
+    "folder.deletePartial": "{deleted} sessions sur {total} supprimées. {reason}",
     "loadingHistory": "Chargement de l’historique…",
     "connecting": "Démarrage de la session…",
     "cwdRequired": "Saisissez un chemin absolu de dossier de travail.",
@@ -126,6 +134,9 @@
     "tool": "Outil",
     "task": "Tâche",
     "message.copy": "Copier",
+    "code.copy": "Copier le code",
+    "table.copy": "Copier le tableau",
+    "table.open": "Ouvrir dans l’éditeur de grille",
     "message.open": "Ouvrir dans une nouvelle page",
     "message.untitled": "Message",
     "file": "Modification de fichier",
@@ -368,6 +379,9 @@
     "images.countError": "Un message peut contenir au maximum cinq images.",
     "images.commandConflict": "Supprimez les images avant d’envoyer une commande.",
     "images.imageOnlyTitle": "Message avec image",
-    "images.unsupportedProvider": "Ce fournisseur ne prend pas en charge les images jointes."
+    "images.unsupportedProvider": "Ce fournisseur ne prend pas en charge les images jointes.",
+    "openTerminal": "Ouvrir dans le terminal",
+    "openTerminalError": "Impossible d’ouvrir dans le terminal : {message}",
+    "openTerminalUnavailable": "L’ouverture d’une session dans le terminal n’est pas disponible dans cette version de Persephone."
   }
 }

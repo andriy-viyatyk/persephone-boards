@@ -92,6 +92,14 @@
     "search.noMatches": "Brak pasujących sesji.",
     "noFolder": "(brak katalogu roboczego)",
     "noFolderHint": "Te sesje nie zawierają wiadomości, więc nie zapisują katalogu roboczego.",
+    "folder.openInNewTab": "Otwórz na nowej karcie",
+    "folder.deleteAll": "Usuń wszystkie sesje…",
+    "folder.deleteOlder": "Usuń wszystkie oprócz najnowszej…",
+    "folder.deleteTitle": "Usuń sesje",
+    "folder.deleteConfirm": "Usunąć sesje w {folder} (liczba: {count})? Ich transkrypcje zostaną usunięte z dysku i nie będzie można ich przywrócić.",
+    "folder.deleteConfirmOne": "Usunąć sesję w {folder}? Jej transkrypcja zostanie usunięta z dysku i nie będzie można jej przywrócić.",
+    "folder.wakeKept": "Sesja wybudzania zostanie zachowana.",
+    "folder.deletePartial": "Usunięto sesje: {deleted} z {total}. {reason}",
     "loadingHistory": "Wczytywanie historii…",
     "connecting": "Rozpoczynanie sesji…",
     "cwdRequired": "Wpisz bezwzględną ścieżkę katalogu roboczego.",
@@ -126,6 +134,9 @@
     "tool": "Narzędzie",
     "task": "Zadanie",
     "message.copy": "Kopiuj",
+    "code.copy": "Kopiuj kod",
+    "table.copy": "Kopiuj tabelę",
+    "table.open": "Otwórz w edytorze tabel",
     "message.open": "Otwórz na nowej stronie",
     "message.untitled": "Wiadomość",
     "file": "Zmiana pliku",
@@ -368,6 +379,9 @@
     "images.countError": "Wiadomość może zawierać maksymalnie pięć obrazów.",
     "images.commandConflict": "Usuń obrazy przed wysłaniem polecenia.",
     "images.imageOnlyTitle": "Wiadomość z obrazem",
-    "images.unsupportedProvider": "Ten dostawca nie obsługuje załączników graficznych."
+    "images.unsupportedProvider": "Ten dostawca nie obsługuje załączników graficznych.",
+    "openTerminal": "Otwórz w terminalu",
+    "openTerminalError": "Nie udało się otworzyć w terminalu: {message}",
+    "openTerminalUnavailable": "Otwieranie sesji w terminalu nie jest dostępne w tej wersji Persephone."
   }
 }

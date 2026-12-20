@@ -3,11 +3,11 @@
   "name": "Kudu",
   "author": "Persephone",
   "repository": "https://github.com/andriy-viyatyk/persephone-boards",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "screenshot": "screenshot.png",
   "description": "Saved Azure App Service Kudu connections for browsing home files. Connections are read-only until writing is enabled.",
-  "minAppVersion": "5.0.24",
-  "minBridgeVersion": "1.68.0",
+  "minAppVersion": "5.0.25",
+  "minBridgeVersion": "1.72.0",
   "languages": {
     "folder": "lang",
     "default": "en"
@@ -17,6 +17,61 @@
       "type": "kudu/connection",
       "schemes": ["kudu"],
       "tree": true
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "terminal",
+      "version": 1,
+      "title": "Kudu Terminal",
+      "methods": {
+        "open": {
+          "kind": "channel",
+          "agent": false,
+          "resumable": true,
+          "summary": "Open a terminal on a saved connection.",
+          "args": [{ "name": "options", "type": "TerminalOpenOptions", "description": "Terminal options and connection ID." }],
+          "returns": "TerminalProviderMessage channel",
+          "timeoutMs": 60000
+        },
+        "attach": {
+          "kind": "channel",
+          "agent": false,
+          "resumable": true,
+          "summary": "Re-attach to a kept Kudu terminal session of this page and replay its screen.",
+          "args": [{
+            "name": "options",
+            "type": "{ sessionId: string; cols: number; rows: number }",
+            "description": "Kept terminal session ID and the new terminal size."
+          }],
+          "returns": "TerminalProviderMessage channel",
+          "timeoutMs": 60000
+        },
+        "shells": {
+          "kind": "call",
+          "agent": false,
+          "summary": "List the default terminal shell.",
+          "args": [],
+          "returns": "TerminalShells",
+          "timeoutMs": 10000
+        },
+        "sessions": {
+          "kind": "call",
+          "agent": false,
+          "summary": "List the terminal sessions this page kept running in the Kudu provider.",
+          "args": [],
+          "returns": "TerminalSessions",
+          "timeoutMs": 10000
+        },
+        "connections": {
+          "kind": "call",
+          "agent": false,
+          "summary": "List saved connection IDs and display names.",
+          "args": [],
+          "returns": "TerminalConnections",
+          "timeoutMs": 60000
+        }
+      }
     }
   ],
   "permissions": {

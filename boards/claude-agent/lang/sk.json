@@ -92,6 +92,14 @@
     "search.noMatches": "Žiadne zodpovedajúce relácie.",
     "noFolder": "(bez pracovného priečinka)",
     "noFolderHint": "Tieto relácie nemajú žiadne správy, preto nezaznamenávajú pracovný priečinok.",
+    "folder.openInNewTab": "Otvoriť na novej karte",
+    "folder.deleteAll": "Odstrániť všetky relácie…",
+    "folder.deleteOlder": "Odstrániť všetky okrem najnovšej…",
+    "folder.deleteTitle": "Odstrániť relácie",
+    "folder.deleteConfirm": "Odstrániť relácie v {folder} (počet: {count})? Ich prepisy sa odstránia z disku a nebude ich možné obnoviť.",
+    "folder.deleteConfirmOne": "Odstrániť reláciu v {folder}? Jej prepis sa odstráni z disku a nebude ho možné obnoviť.",
+    "folder.wakeKept": "Relácia prebudenia zostane zachovaná.",
+    "folder.deletePartial": "Odstránené relácie: {deleted} z {total}. {reason}",
     "loadingHistory": "Načítava sa história…",
     "connecting": "Spúšťa sa relácia…",
     "cwdRequired": "Zadajte absolútnu cestu k pracovnému priečinku.",
@@ -126,6 +134,9 @@
     "tool": "Nástroj",
     "task": "Úloha",
     "message.copy": "Kopírovať",
+    "code.copy": "Kopírovať kód",
+    "table.copy": "Kopírovať tabuľku",
+    "table.open": "Otvoriť v editore mriežky",
     "message.open": "Otvoriť na novej stránke",
     "message.untitled": "Správa",
     "file": "Zmena súboru",
@@ -368,6 +379,9 @@
     "images.countError": "Správa môže obsahovať najviac päť obrázkov.",
     "images.commandConflict": "Pred odoslaním príkazu odstráňte obrázky.",
     "images.imageOnlyTitle": "Správa s obrázkom",
-    "images.unsupportedProvider": "Tento poskytovateľ nepodporuje obrázkové prílohy."
+    "images.unsupportedProvider": "Tento poskytovateľ nepodporuje obrázkové prílohy.",
+    "openTerminal": "Otvoriť v termináli",
+    "openTerminalError": "Nepodarilo sa otvoriť v termináli: {message}",
+    "openTerminalUnavailable": "Otvorenie relácie v termináli nie je v tejto verzii Persephone dostupné."
   }
 }

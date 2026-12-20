@@ -1,3 +1,20 @@
+## 1.12.0
+- Right-click a working folder and choose **Open in new tab** to open it as a new Persephone page with the File Explorer rooted at that folder.
+- The **Agents** panel starts folded, and its header shows how many subagents are running out of those listed (for example **Agents 1/3**). Click the header to unfold or fold it; the choice is remembered.
+- The **Agents** panel appears as soon as a new chat starts a subagent; before, it showed only after you switched to another session and back.
+
+## 1.11.0
+- A table in a reply shows **Copy table** and **Open in Grid editor** buttons on its top-right corner when you point at it. Copy pastes as a table into Word, Teams or Outlook, and into separate cells in Excel. Open shows the table in Persephone's Grid editor, with the first row as the column names (Persephone 5.0.25 or later; earlier versions show that row as data).
+
+## 1.10.0
+- Right-click a working folder to delete all its sessions or keep the newest; the wake session is kept automatically.
+
+## 1.9.0
+- Open a saved Claude session in the configured terminal at its original working folder. The board-owned session and any group participants stop before handoff; exit the terminal session before reconnecting in Agent Chat.
+
+## 1.8.2
+- A code block in a reply shows a **Copy code** button on its top-right corner when you point at it, so you can copy the whole block, long lines included, without selecting it.
+
 ## 1.8.1
 - The model menu for a new chat and the profile editor list the models your installed Claude Code offers, so newer ones such as Fable appear without a board update. The list loads when the board opens.
 - The model menu lists only the models of the engine picked on the first chip (Claude or Codex), without the engine name before each model.

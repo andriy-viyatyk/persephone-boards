@@ -1,5 +1,9 @@
 # What's New — Audio Player
 
+## 1.0.7
+
+- Pressing Next or Previous while a track is still starting now plays the chosen track; the player no longer stays paused on the previous one.
+
 ## 1.0.6
 
 - Added mounted agent documentation with full-mode result examples.

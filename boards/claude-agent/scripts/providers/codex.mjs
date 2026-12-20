@@ -18,7 +18,7 @@ const MODE_OPTIONS = Object.freeze({
   full: { approvalPolicy: "never" },
   read: { approvalPolicy: "on-request" },
 });
-const CAPABILITIES = Object.freeze({ providerSetup: false, sessionStore: true, transcriptFollow: false, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: false, mcpPanel: false, subagents: false, tokenUsage: true, costUsage: false, contextUsage: true, rateLimits: false, steer: true, images: true });
+const CAPABILITIES = Object.freeze({ providerSetup: false, sessionStore: true, transcriptFollow: false, resumeInTerminal: false, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: false, mcpPanel: false, subagents: false, tokenUsage: true, costUsage: false, contextUsage: true, rateLimits: false, steer: true, images: true });
 const label = (id, fallback) => ({ id, label: fallback, efforts: [] });
 let host;
 let adapter;

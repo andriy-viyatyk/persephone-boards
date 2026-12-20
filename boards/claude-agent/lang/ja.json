@@ -92,6 +92,14 @@
     "search.noMatches": "一致するセッションはありません。",
     "noFolder": "（作業ディレクトリなし）",
     "noFolderHint": "これらのセッションにはメッセージがないため、作業ディレクトリも記録されていません。",
+    "folder.openInNewTab": "新しいタブで開く",
+    "folder.deleteAll": "すべてのセッションを削除…",
+    "folder.deleteOlder": "最新以外をすべて削除…",
+    "folder.deleteTitle": "セッションの削除",
+    "folder.deleteConfirm": "{folder} の {count} 件のセッションを削除しますか？トランスクリプトはディスクから削除され、復元できません。",
+    "folder.deleteConfirmOne": "{folder} のセッションを削除しますか？トランスクリプトはディスクから削除され、復元できません。",
+    "folder.wakeKept": "起動セッションは残ります。",
+    "folder.deletePartial": "{total} 件中 {deleted} 件のセッションを削除しました。{reason}",
     "loadingHistory": "履歴を読み込み中…",
     "connecting": "セッションを開始中…",
     "cwdRequired": "絶対パスで作業ディレクトリを入力してください。",
@@ -126,6 +134,9 @@
     "tool": "ツール",
     "task": "タスク",
     "message.copy": "コピー",
+    "code.copy": "コードをコピー",
+    "table.copy": "表をコピー",
+    "table.open": "グリッド エディターで開く",
     "message.open": "新しいページで開く",
     "message.untitled": "メッセージ",
     "file": "ファイルの変更",
@@ -368,6 +379,9 @@
     "images.countError": "1 件のメッセージに添付できる画像は 5 枚までです。",
     "images.commandConflict": "コマンドを送る前に画像を削除してください。",
     "images.imageOnlyTitle": "画像メッセージ",
-    "images.unsupportedProvider": "このプロバイダーは画像添付に対応していません。"
+    "images.unsupportedProvider": "このプロバイダーは画像添付に対応していません。",
+    "openTerminal": "ターミナルで開く",
+    "openTerminalError": "ターミナルで開けませんでした: {message}",
+    "openTerminalUnavailable": "この Persephone バージョンでは、セッションをターミナルで開けません。"
   }
 }

@@ -92,6 +92,14 @@
     "search.noMatches": "No matching sessions.",
     "noFolder": "(no working directory)",
     "noFolderHint": "These sessions have no messages, so they record no working directory.",
+    "folder.openInNewTab": "Open in new tab",
+    "folder.deleteAll": "Delete all sessions…",
+    "folder.deleteOlder": "Delete all except the newest…",
+    "folder.deleteTitle": "Delete sessions",
+    "folder.deleteConfirm": "Delete {count} sessions in {folder}? Their transcripts will be removed from disk and cannot be restored.",
+    "folder.deleteConfirmOne": "Delete the session in {folder}? Its transcript will be removed from disk and cannot be restored.",
+    "folder.wakeKept": "The wake session will be kept.",
+    "folder.deletePartial": "Deleted {deleted} of {total} sessions. {reason}",
     "loadingHistory": "Loading history…",
     "connecting": "Starting session…",
     "cwdRequired": "Enter an absolute working directory.",
@@ -126,6 +134,9 @@
     "tool": "Tool",
     "task": "Task",
     "message.copy": "Copy",
+    "code.copy": "Copy code",
+    "table.copy": "Copy table",
+    "table.open": "Open in Grid editor",
     "message.open": "Open in a new page",
     "message.untitled": "Message",
     "file": "File change",
@@ -351,6 +362,9 @@
     "images.countError": "A message can contain at most five images.",
     "images.commandConflict": "Remove images before sending a command.",
     "images.imageOnlyTitle": "Image message",
-    "images.unsupportedProvider": "This provider does not support image attachments."
+    "images.unsupportedProvider": "This provider does not support image attachments.",
+    "openTerminal": "Open in Terminal",
+    "openTerminalError": "Could not open in terminal: {message}",
+    "openTerminalUnavailable": "Opening a session in Terminal is unavailable in this Persephone version."
   }
 }

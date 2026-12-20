@@ -756,6 +756,33 @@ const OPEN_OPERATIONS = {
   "provider-setup": "setupRequest", instructions: "instructions", open: "open",
 };
 
+async function prepareTerminal(channel, request) {
+  const providerId = request?.provider;
+  const sessionId = request?.sessionId;
+  const cwd = request?.cwd;
+  if (typeof providerId !== "string" || !providerId || typeof sessionId !== "string" || !sessionId || typeof cwd !== "string" || !cwd.trim() || !path.isAbsolute(cwd)) {
+    throw Object.assign(new Error("A provider, saved session ID, and absolute working folder are required."), { code: "invalid-argument" });
+  }
+  const adapter = providers.get(providerId);
+  if (!adapter || adapter.capabilities?.resumeInTerminal !== true || typeof adapter.resumeCommand !== "function") {
+    throw Object.assign(new Error("This provider does not support opening sessions in a terminal."), { code: "unsupported-operation" });
+  }
+  const live = activeSessions().filter((session) => session.id === sessionId && session.providerId === providerId && !session.closed);
+  // A session another board or agent drives is not this page's to stop; two processes must not write one session.
+  if (live.some((session) => session.crossBoard)) {
+    throw Object.assign(new Error("Another board or agent is running this session. Stop it there, then try again."), { code: "session-busy" });
+  }
+  const argv = await adapter.resumeCommand(sessionId, live[0] || null);
+  const directory = await stat(cwd).catch(() => null);
+  if (!directory) throw Object.assign(new Error(`The working folder does not exist: ${cwd}`), { code: "not-found" });
+  if (!directory.isDirectory()) throw Object.assign(new Error(`The working folder is not a directory: ${cwd}`), { code: "not-directory" });
+  const closing = live.map((session) => closeSession(session, "terminal-handoff", true, true));
+  const pendingClose = closingSessions.get(sessionId);
+  await Promise.all([...closing, pendingClose]);
+  await send(channel, { type: "terminal-prepared", cwd, argv });
+  closeChannel(channel);
+}
+
 async function manageProfiles(channel, request) {
   try {
     let profiles = await readProfiles(), selectedId;
@@ -933,6 +960,16 @@ persephone.service.onChannel(async (channel, request, info) => {
     for (const group of groups.values()) for (const participant of group.participants) if (participant.sessionId) participantIds.add(participant.sessionId);
     await send(channel, echo({ type: "sessions", sessions: rows.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))) }, request));
     closeChannel(channel); return;
+  }
+  if (request?.type === "prepare-terminal") {
+    // A service operation, not an adapter method: it closes the board's own processes for the session.
+    if (info?.interface || info?.caller) {
+      closeChannel(channel, { code: "connection-refused", message: "This operation is available only from the local board page." });
+      return;
+    }
+    try { await prepareTerminal(channel, request); }
+    catch (error) { await sendProviderError(channel, request, error.code || "provider-error", error.message); }
+    return;
   }
   const method = OPEN_OPERATIONS[request?.type];
   if (!method || typeof adapter[method] !== "function") {

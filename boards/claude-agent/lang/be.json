@@ -92,6 +92,14 @@
     "search.noMatches": "Няма адпаведных сеансаў.",
     "noFolder": "(без працоўнай папкі)",
     "noFolderHint": "У гэтых сеансах няма паведамленняў, таму працоўная папка для іх не захавана.",
+    "folder.openInNewTab": "Адкрыць у новай укладцы",
+    "folder.deleteAll": "Выдаліць усе сеансы…",
+    "folder.deleteOlder": "Выдаліць усе, акрамя найноўшага…",
+    "folder.deleteTitle": "Выдаліць сеансы",
+    "folder.deleteConfirm": "Выдаліць сеансы ў {folder} (колькасць: {count})? Іх транскрыпты будуць выдалены з дыска, і іх нельга будзе аднавіць.",
+    "folder.deleteConfirmOne": "Выдаліць сеанс у {folder}? Яго транскрыпт будзе выдалены з дыска, і яго нельга будзе аднавіць.",
+    "folder.wakeKept": "Сеанс актывацыі застанецца.",
+    "folder.deletePartial": "Выдалена сеансаў: {deleted} з {total}. {reason}",
     "loadingHistory": "Загрузка гісторыі…",
     "connecting": "Запуск сеанса…",
     "cwdRequired": "Увядзіце абсалютны шлях да працоўнай папкі.",
@@ -126,6 +134,9 @@
     "tool": "Інструмент",
     "task": "Задача",
     "message.copy": "Скапіраваць",
+    "code.copy": "Капіраваць код",
+    "table.copy": "Капіраваць табліцу",
+    "table.open": "Адкрыць у таблічным рэдактары",
     "message.open": "Адкрыць на новай старонцы",
     "message.untitled": "Паведамленне",
     "file": "Змена файла",
@@ -368,6 +379,9 @@
     "images.countError": "У паведамленні можа быць не больш за пяць выяў.",
     "images.commandConflict": "Выдаліце выявы перад адпраўкай каманды.",
     "images.imageOnlyTitle": "Выява",
-    "images.unsupportedProvider": "Гэты правайдар не падтрымлівае выявы."
+    "images.unsupportedProvider": "Гэты правайдар не падтрымлівае выявы.",
+    "openTerminal": "Адкрыць у тэрмінале",
+    "openTerminalError": "Не ўдалося адкрыць у тэрмінале: {message}",
+    "openTerminalUnavailable": "Адкрыццё сеанса ў тэрмінале недаступнае ў гэтай версіі Persephone."
   }
 }

@@ -53,8 +53,11 @@
     async function play(item, initialStream=false) {
       if(!item?.href||destroyed)return;
       cancelTransition(); const deck=active, audio=decks[deck]; current=item; audio.pause(); audio.removeAttribute('src'); audio.load(); visualizer.setDeckGain(deck,1);
-      try { const url=initialStream?await window.persephone.host.streamUrl():await resolve(item); if(destroyed||current!==item)return; audio.src=url; await audio.play(); activate(deck,item); void preload(); }
-      catch(error){onChange('failure',{item,error});}
+      try { const url=initialStream?await window.persephone.host.streamUrl():await resolve(item); if(destroyed||current!==item)return; audio.src=url; await audio.play();
+        // A later play() replaced this item while it was starting: its activation would put the old
+        // track back as current, and the newer call would then see itself superseded and never play.
+        if(destroyed||current!==item)return; activate(deck,item); void preload(); }
+      catch(error){if(destroyed||current!==item)return; onChange('failure',{item,error});}
     }
     return {
       play,get current(){return current;},get audio(){return decks[active];},get currentTime(){return decks[active].currentTime;},get duration(){return decks[active].duration;},get paused(){return decks[active].paused;},get decks(){return decks;},get context(){return visualizer.graph.context;},

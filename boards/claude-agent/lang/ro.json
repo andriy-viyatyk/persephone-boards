@@ -92,6 +92,14 @@
     "search.noMatches": "Nicio sesiune potrivită.",
     "noFolder": "(fără folder de lucru)",
     "noFolderHint": "Aceste sesiuni nu au mesaje, așadar nu înregistrează niciun folder de lucru.",
+    "folder.openInNewTab": "Deschidere în filă nouă",
+    "folder.deleteAll": "Șterge toate sesiunile…",
+    "folder.deleteOlder": "Șterge toate, cu excepția celei mai recente…",
+    "folder.deleteTitle": "Ștergere sesiuni",
+    "folder.deleteConfirm": "Ștergeți sesiunile din {folder} (număr: {count})? Transcrierile lor vor fi eliminate de pe disc și nu vor putea fi restaurate.",
+    "folder.deleteConfirmOne": "Ștergeți sesiunea din {folder}? Transcrierea ei va fi eliminată de pe disc și nu va putea fi restaurată.",
+    "folder.wakeKept": "Sesiunea de activare va fi păstrată.",
+    "folder.deletePartial": "Sesiuni șterse: {deleted} din {total}. {reason}",
     "loadingHistory": "Se încarcă istoricul…",
     "connecting": "Se începe sesiunea…",
     "cwdRequired": "Introduceți un folder de lucru cu o cale absolută.",
@@ -126,6 +134,9 @@
     "tool": "Instrument",
     "task": "Activitate",
     "message.copy": "Copiere",
+    "code.copy": "Copiază codul",
+    "table.copy": "Copiază tabelul",
+    "table.open": "Deschidere în editorul Grid",
     "message.open": "Deschidere într-o pagină nouă",
     "message.untitled": "Mesaj",
     "file": "Modificare fișier",
@@ -368,6 +379,9 @@
     "images.countError": "Un mesaj poate conține cel mult cinci imagini.",
     "images.commandConflict": "Elimină imaginile înainte de a trimite o comandă.",
     "images.imageOnlyTitle": "Mesaj cu imagine",
-    "images.unsupportedProvider": "Acest furnizor nu acceptă imagini atașate."
+    "images.unsupportedProvider": "Acest furnizor nu acceptă imagini atașate.",
+    "openTerminal": "Deschide în Terminal",
+    "openTerminalError": "Nu s-a putut deschide în Terminal: {message}",
+    "openTerminalUnavailable": "Deschiderea unei sesiuni în Terminal nu este disponibilă în această versiune Persephone."
   }
 }

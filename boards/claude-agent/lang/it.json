@@ -92,6 +92,14 @@
     "search.noMatches": "Nessuna sessione corrispondente.",
     "noFolder": "(nessuna cartella di lavoro)",
     "noFolderHint": "Queste sessioni non contengono messaggi, quindi non registrano una cartella di lavoro.",
+    "folder.openInNewTab": "Apri in una nuova scheda",
+    "folder.deleteAll": "Elimina tutte le sessioni…",
+    "folder.deleteOlder": "Elimina tutte tranne la più recente…",
+    "folder.deleteTitle": "Elimina sessioni",
+    "folder.deleteConfirm": "Eliminare {count} sessioni in {folder}? Le loro trascrizioni verranno rimosse dal disco e non potranno essere ripristinate.",
+    "folder.deleteConfirmOne": "Eliminare la sessione in {folder}? La sua trascrizione verrà rimossa dal disco e non potrà essere ripristinata.",
+    "folder.wakeKept": "La sessione di attivazione verrà mantenuta.",
+    "folder.deletePartial": "Eliminate {deleted} sessioni su {total}. {reason}",
     "loadingHistory": "Caricamento cronologia…",
     "connecting": "Avvio della sessione…",
     "cwdRequired": "Inserisci un percorso assoluto della cartella di lavoro.",
@@ -126,6 +134,9 @@
     "tool": "Strumento",
     "task": "Attività",
     "message.copy": "Copia",
+    "code.copy": "Copia codice",
+    "table.copy": "Copia tabella",
+    "table.open": "Apri nell’editor Griglia",
     "message.open": "Apri in una nuova pagina",
     "message.untitled": "Messaggio",
     "file": "Modifica al file",
@@ -368,6 +379,9 @@
     "images.countError": "Un messaggio può contenere al massimo cinque immagini.",
     "images.commandConflict": "Rimuovi le immagini prima di inviare un comando.",
     "images.imageOnlyTitle": "Messaggio con immagine",
-    "images.unsupportedProvider": "Questo provider non supporta gli allegati immagine."
+    "images.unsupportedProvider": "Questo provider non supporta gli allegati immagine.",
+    "openTerminal": "Apri nel terminale",
+    "openTerminalError": "Impossibile aprire nel terminale: {message}",
+    "openTerminalUnavailable": "L’apertura di una sessione nel terminale non è disponibile in questa versione di Persephone."
   }
 }

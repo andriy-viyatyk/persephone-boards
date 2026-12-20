@@ -150,7 +150,7 @@ const FALLBACK_MODELS = [
 ];
 // How long the board waits for Claude Code to list its models before it shows FALLBACK_MODELS.
 const MODEL_DISCOVERY_TIMEOUT_MS = 20000;
-const CAPABILITIES = Object.freeze({ providerSetup: true, sessionStore: true, transcriptFollow: true, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: true, mcpPanel: true, subagents: true, tokenUsage: true, costUsage: true, contextUsage: true, rateLimits: true, steer: true, images: true });
+const CAPABILITIES = Object.freeze({ providerSetup: true, sessionStore: true, transcriptFollow: true, resumeInTerminal: true, permissionModes: true, modelSelection: true, effortSelection: true, slashCommands: true, mcpPanel: true, subagents: true, tokenUsage: true, costUsage: true, contextUsage: true, rateLimits: true, steer: true, images: true });
 // Follow-up ("steer") messages pushed into a running turn. If steers are still pending when a turn result
 // arrives, the provider waits this long for their follow-up turn to start before it ends the turn anyway
 // (a CLI that neither folds them nor reports them would otherwise leave the session busy).
@@ -433,14 +433,19 @@ async function subagentHistory(channel, request, info) {
 // and sends the list whenever an agent appears or its running state changes.
 async function watchSubagents(channel, request, info) {
   if (info.interface || info.caller) return closeChannel(channel, { code: "connection-refused", message: "Subagents are available only from the local board page." });
-  let dir;
+  // A new session reports session-started before the CLI writes its transcript, so a missing transcript is
+  // looked up again on every poll; closing the watch here left the page without an Agents panel until it
+  // reopened the session.
+  let dir = null;
   try { dir = await subagentsDir(request.sessionId); }
-  catch (error) { return error.code === "not-found" ? closeChannel(channel, { code: "not-found", message: error.message }) : replyError(channel, request, error.code, error.message, true); }
+  catch (error) { if (error.code !== "not-found") return replyError(channel, request, error.code, error.message, true); }
   let stopped = false, polling = false, previous = "";
   const poll = async () => {
     if (stopped || polling) return;
     polling = true;
     try {
+      if (!dir) dir = await subagentsDir(request.sessionId).catch(() => null);
+      if (!dir) return;
       const names = (await readdir(dir, { withFileTypes: true }).catch(() => [])).filter((entry) => entry.isFile()).map((entry) => entry.name);
       const ids = names.map((name) => /^agent-(.+)\.jsonl$/.exec(name)?.[1]).filter((id) => id && AGENT_ID.test(id));
       const boardRunning = activeSessions().some((session) => session.id === request.sessionId && !session.closed);
@@ -1147,6 +1152,12 @@ function createClaudeProvider(serviceHost) {
       catch (error) { if (error.code === "sdk-not-installed") error.code = "provider-setup-required"; throw error; }
     },
     async resolveExecutable(override) { return resolveClaudeExecutable(override); },
+    async resumeCommand(sessionId, liveSession) {
+      if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) throw Object.assign(new Error("A valid session ID is required."), { code: "invalid-argument" });
+      await refreshSettings();
+      const executable = liveSession?.executable || await resolveClaudeExecutable(settings["claude-executable"] || "", process.env);
+      return [executable, "--resume", sessionId];
+    },
     modelLabel(id) {
       const match = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?(\[1m\])?$/i.exec(id || "");
       return match ? `${match[1][0].toUpperCase()}${match[1].slice(1)} ${match[2]}${match[3] ? `.${match[3]}` : ""}${match[4] ? " 1M" : ""}` : id;

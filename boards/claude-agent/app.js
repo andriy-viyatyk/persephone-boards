@@ -47,7 +47,7 @@ function createView(item = {}) {
   const provider = item.provider || current?.provider || state.defaultProvider || "";
   const view = {
     id: item.id || "", provider, description: state.descriptions.get(provider) || null, cwd: item.cwd || "", title: cleanSessionTitle(item.title), messages: element("div", "messages hidden"),
-    channel: null, follow: null, live: false, busy: false, pendingPrompt: null, liveWaiters: [], controls: new Map(), approvals: new Map(),
+    channel: null, follow: null, live: false, busy: false, terminalPreparing: false, pendingPrompt: null, liveWaiters: [], controls: new Map(), approvals: new Map(),
     transcriptEntries: [], historyLoaded: !item.id, historyTask: null, promptTask: null, turnOutcome: null, replyAfterTool: false, turnReply: "", turnStartedAt: "", turnEndedAt: "", turnError: "", stream: null, lastText: "", thinkingNode: null, tools: new Map(), commandTurn: false, historyToken: 0, steers: new Map(),
     footer: null, usage: null, sessionCost: 0, statusText: "", statusBusy: false, error: "",
     draft: "", imageDraft: [], imageJobs: 0, imageTask: Promise.resolve(), imageGeneration: 0, historyImages: new Map(), renderedUserMessages: new Map(), outboundImages: new Map(), unread: false, stick: true, scrollTop: 0,
@@ -114,6 +114,10 @@ const messageSources = new WeakMap();
 function renderMarkdown(node, text) {
   messageSources.set(node, text || "");
   node.innerHTML = window.DOMPurify.sanitize(window.marked.parse(text || "", { gfm: true, breaks: false }));
+  // A code block scrolls sideways, so its copy button sits on a wrapper that does not scroll.
+  for (const pre of node.querySelectorAll("pre")) { const block = element("div", "code-block"); pre.replaceWith(block); block.append(pre); }
+  // A table scrolls sideways too, so its Copy and Open buttons sit on a wrapper as well.
+  for (const table of node.querySelectorAll("table")) { const block = element("div", "table-block"); table.replaceWith(block); block.append(table); }
 }
 function splitAgentChatInstructions(text) {
   const value = String(text || "");
@@ -407,9 +411,73 @@ for (const [action, label] of [["copy", "message.copy"], ["open", "message.open"
   button.innerHTML = ICONS[action];
   messageActions.append(button);
 }
+// One copy button for code blocks, moved into whichever block the pointer is over, like the message toolbar.
+const codeCopy = element("button", "msg-action code-copy");
+codeCopy.type = "button"; codeCopy.title = t("code.copy"); codeCopy.setAttribute("aria-label", t("code.copy"));
+codeCopy.innerHTML = ICONS.copy;
 $("#views").addEventListener("mouseover", (event) => {
   const message = event.target.closest?.(".msg");
   if (message && messageSources.has(message) && messageActions.parentNode !== message) message.append(messageActions);
+  const block = event.target.closest?.(".code-block");
+  if (block && codeCopy.parentNode !== block) block.append(codeCopy);
+  const tableBlock = event.target.closest?.(".table-block");
+  if (tableBlock && tableActions.parentNode !== tableBlock) tableBlock.append(tableActions);
+});
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); } catch { await persephone.clipboard.writeText(text); }
+}
+codeCopy.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const pre = codeCopy.parentNode?.querySelector("pre");
+  if (!pre) return;
+  // marked ends every fenced block with a newline; the copy leaves it out.
+  void copyText(pre.textContent.replace(/\n$/, "")).then(() => {
+    codeCopy.innerHTML = ICONS.copied;
+    setTimeout(() => { codeCopy.innerHTML = ICONS.copy; }, 1200);
+  }, (error) => showError(error.message));
+});
+// Copy and Open for tables, moved into whichever table the pointer is over, like the code-block button.
+const tableActions = element("div", "msg-actions table-actions");
+for (const [action, label] of [["copy", "table.copy"], ["open", "table.open"]]) {
+  const button = element("button", "msg-action");
+  button.type = "button"; button.dataset.action = action; button.title = t(label); button.setAttribute("aria-label", t(label));
+  button.innerHTML = ICONS[action];
+  tableActions.append(button);
+}
+const tableRows = (table) => Array.from(table.rows, (row) => Array.from(row.cells, (cell) => cell.innerText.replace(/\s*\n\s*/g, " ").trim()));
+const csvValue = (value) => /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+// Standalone markup with inline borders: Word, Teams and Outlook have none of the board's styles.
+function tableHtml(table) {
+  const copy = table.cloneNode(true);
+  for (const node of [copy, ...copy.querySelectorAll("*")]) {
+    const align = node.getAttribute("align") || node.style?.textAlign;
+    for (const name of node.getAttributeNames()) if (!["href", "colspan", "rowspan", "align"].includes(name)) node.removeAttribute(name);
+    if (node.matches("th, td")) node.setAttribute("style", `border:1px solid #999;padding:4px 8px;vertical-align:top${align ? `;text-align:${align}` : ""}`);
+  }
+  copy.setAttribute("style", "border-collapse:collapse");
+  return copy.outerHTML;
+}
+async function copyTable(table, button) {
+  // Tab-separated plain text: Excel splits it into cells, where comma-separated text would stay in one column.
+  const text = tableRows(table).map((cells) => cells.map((cell) => cell.replace(/\t/g, " ")).join("\t")).join("\r\n");
+  try {
+    const blob = (value, type) => new Blob([value], { type });
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob(text, "text/plain"), "text/html": blob(tableHtml(table), "text/html") })]);
+  } catch {
+    await persephone.clipboard.writeText(text);
+  }
+  button.innerHTML = ICONS.copied;
+  setTimeout(() => { button.innerHTML = ICONS.copy; }, 1200);
+}
+tableActions.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  const table = tableActions.parentNode?.querySelector("table");
+  if (!button || !table) return;
+  event.stopPropagation();
+  const csv = tableRows(table).map((cells) => cells.map(csvValue).join(",")).join("\r\n");
+  const action = button.dataset.action === "copy" ? copyTable(table, button)
+    : persephone.openContent({ editor: "grid-csv", language: "csv", title: "table.csv", content: csv, csvHeaderRow: true });
+  void Promise.resolve(action).catch((error) => showError(error.message));
 });
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 // Rendered HTML of a message without the toolbar, so formatted text pastes into apps like Teams.
@@ -417,6 +485,8 @@ function messageHtml(message) {
   if (!message.classList.contains("markdown-body")) return `<div style="white-space:pre-wrap">${escapeHtml(messageSources.get(message))}</div>`;
   const copy = message.cloneNode(true);
   copy.querySelector(".msg-actions")?.remove();
+  copy.querySelector(".code-copy")?.remove();
+  copy.querySelector(".table-actions")?.remove();
   return copy.innerHTML;
 }
 async function copyMessage(message, button) {
@@ -1151,6 +1221,11 @@ function renderSessionRows() {
     add.addEventListener("click", () => { showNewSession(group.cwd); prompt.focus(); });
     // The count comes last so the + button sits just before it.
     head.append(toggle, add, element("span", "count", String(group.sessions.length)));
+    head.addEventListener("contextmenu", (event) => {
+      if (!group.cwd && !canDeleteFolderSessions()) return;
+      event.preventDefault();
+      openFolderMenu(group, event.clientX, event.clientY);
+    });
     folder.append(head);
     if (expanded) {
       for (const item of group.sessions) {
@@ -1208,6 +1283,9 @@ function appendSearchProgress(list) {
 
 // Inactive agents untouched for this long are not listed at all; their Agent tool-call rows still open them.
 const AGENT_LIST_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// The panel starts folded; its header counts running/listed agents, so a folded panel still shows that agents work.
+const agentsExpanded = () => prefs.read("agents-expanded", false) === true;
+$("#agents-toggle").addEventListener("click", () => { prefs.write("agents-expanded", !agentsExpanded()); renderAgents(); });
 function renderAgents() {
   const panel = $("#agents-panel"), list = $("#agents-list");
   list.replaceChildren();
@@ -1219,6 +1297,10 @@ function renderAgents() {
   const agents = current?.id ? (current.agents || []).filter((agent) => isRunning(agent) || isSelected(agent) || recent(agent)) : [];
   panel.classList.toggle("hidden", !agents.length);
   if (!agents.length) return;
+  const expanded = agentsExpanded();
+  panel.classList.toggle("collapsed", !expanded);
+  $("#agents-toggle").setAttribute("aria-expanded", String(expanded));
+  $("#agents-count").textContent = `${agents.filter(isRunning).length}/${agents.length}`;
   const root = element("button", `agent-item agent-root${current.selectedAgentId ? "" : " active"}`);
   root.type = "button";
   root.append(element("span", `session-dot ${current.channel ? (current.busy ? "live busy" : "live") : ""}`.trim()), element("span", "agent-label", current.title || current.id));
@@ -1245,13 +1327,23 @@ function renderAgents() {
 
 // ── Session context menu: Rename / Delete ──────────────────────────────────
 const sessionMenu = $("#session-menu");
+const folderMenu = $("#folder-menu");
 let menuItem = null;
+let menuFolder = null;
+const bulkDeleteFolders = new Set();
 function openSessionMenu(item, x, y) {
+  closeFolderMenu();
   menuItem = item;
-  const live = Boolean(viewFor(item.id, item.provider)?.channel);
+  const view = viewFor(item.id, item.provider);
+  const live = Boolean(view?.channel);
   sessionMenu.querySelector("[data-action=disconnect]").classList.toggle("hidden", !live);
-  sessionMenu.querySelector("[data-action=connect]").classList.toggle("hidden", live || Boolean(item.participant) || !capabilities(viewFor(item.id, item.provider)).sessionStore);
-  sessionMenu.querySelectorAll("[data-action=rename], [data-action=delete]").forEach((button) => button.classList.toggle("hidden", !capabilities(viewFor(item.id, item.provider)).sessionStore));
+  sessionMenu.querySelector("[data-action=connect]").classList.toggle("hidden", live || Boolean(item.participant) || !capabilities(view).sessionStore);
+  sessionMenu.querySelectorAll("[data-action=rename], [data-action=delete]").forEach((button) => button.classList.toggle("hidden", !capabilities(view).sessionStore));
+  const terminalButton = sessionMenu.querySelector("[data-action=open-terminal]");
+  const providerDescription = state.descriptions.get(item.provider || "");
+  const canOpenTerminal = typeof persephone.openTerminal === "function" && providerDescription?.capabilities?.resumeInTerminal === true && Boolean(item.id && item.cwd) && !item.participant && !participantSessionIds().has(item.id);
+  terminalButton.classList.toggle("hidden", !canOpenTerminal);
+  terminalButton.disabled = Boolean(view?.terminalPreparing || item.terminalPreparing);
   const wakeButton = sessionMenu.querySelector("[data-action=wake]");
   wakeButton.classList.toggle("hidden", !item.id || Boolean(item.participant));
   wakeButton.textContent = t(isWakeSession(item) ? "wake.unmark" : "wake.mark");
@@ -1262,10 +1354,15 @@ function openSessionMenu(item, x, y) {
   sessionMenu.querySelector("button").focus();
 }
 const closeSessionMenu = () => { sessionMenu.classList.add("hidden"); menuItem = null; };
-window.addEventListener("pointerdown", (event) => { if (!sessionMenu.contains(event.target)) closeSessionMenu(); });
-window.addEventListener("keydown", (event) => { if (event.key === "Escape") closeSessionMenu(); });
-window.addEventListener("blur", closeSessionMenu);
-$("#session-list").addEventListener("scroll", closeSessionMenu);
+const closeFolderMenu = () => { folderMenu.classList.add("hidden"); menuFolder = null; };
+const closeContextMenus = () => { closeSessionMenu(); closeFolderMenu(); };
+window.addEventListener("pointerdown", (event) => {
+  if (!sessionMenu.contains(event.target)) closeSessionMenu();
+  if (!folderMenu.contains(event.target)) closeFolderMenu();
+});
+window.addEventListener("keydown", (event) => { if (event.key === "Escape") closeContextMenus(); });
+window.addEventListener("blur", closeContextMenus);
+$("#session-list").addEventListener("scroll", closeContextMenus);
 sessionMenu.addEventListener("click", (event) => {
   const action = event.target.closest("button")?.dataset.action;
   const item = menuItem;
@@ -1275,7 +1372,88 @@ sessionMenu.addEventListener("click", (event) => {
   if (item && action === "wake") { prefs.write("wake-session", isWakeSession(item) ? null : { provider: item.provider, id: item.id }); wakeAssistant.cancelListeningRequest(); renderSessions(); wakeAssistant.refresh(); }
   if (item && action === "disconnect") { const view = viewFor(item.id, item.provider); if (view) disconnect(view); }
   if (item && action === "connect") void connectStoredSession(item);
+  if (item && action === "open-terminal") void openSessionInTerminal(item);
 });
+
+function folderDeleteTargets(group, action) {
+  const candidates = action === "delete-older" ? group.sessions.slice(1) : group.sessions;
+  const targets = candidates.filter((item) => !isWakeSession(item));
+  return { targets, wakeKept: targets.length !== candidates.length };
+}
+// Bulk delete works on the full folder list, so it is offered only when no search filters it.
+const canDeleteFolderSessions = () => !searchQuery() && Boolean(capabilities().sessionStore);
+function openFolderMenu(group, x, y) {
+  closeSessionMenu();
+  menuFolder = group;
+  // "No folder" groups sessions without a working directory, so there is nothing to open.
+  const canOpen = Boolean(group.cwd);
+  const canDelete = canDeleteFolderSessions();
+  folderMenu.querySelector("[data-action=open-folder]").classList.toggle("hidden", !canOpen);
+  folderMenu.querySelector(".menu-separator").classList.toggle("hidden", !canOpen || !canDelete);
+  for (const action of ["delete-all", "delete-older"]) {
+    const button = folderMenu.querySelector(`[data-action="${action}"]`);
+    const { targets } = folderDeleteTargets(group, action);
+    button.classList.toggle("hidden", !canDelete);
+    button.disabled = !targets.length || bulkDeleteFolders.has(group.key);
+  }
+  folderMenu.classList.remove("hidden");
+  const { width, height } = folderMenu.getBoundingClientRect();
+  folderMenu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - width - 4))}px`;
+  folderMenu.style.top = `${Math.max(4, Math.min(y, window.innerHeight - height - 4))}px`;
+  folderMenu.querySelector("button:not(.hidden):not(:disabled)")?.focus();
+}
+folderMenu.addEventListener("click", (event) => {
+  const action = event.target.closest("button")?.dataset.action;
+  const group = menuFolder;
+  closeFolderMenu();
+  // A folder path opens as a new Persephone page with the File Explorer rooted at that folder.
+  if (group?.cwd && action === "open-folder") void Promise.resolve(persephone.openRawLink(group.cwd)).catch((error) => showError(error.message));
+  if (group && (action === "delete-all" || action === "delete-older")) void deleteFolderSessions(group, action);
+});
+async function deleteFolderSessions(group, action) {
+  if (bulkDeleteFolders.has(group.key) || searchQuery() || !capabilities().sessionStore) return;
+  const { targets, wakeKept } = folderDeleteTargets(group, action);
+  if (!targets.length) return;
+  bulkDeleteFolders.add(group.key);
+  folderMenu.querySelectorAll("button.danger").forEach((button) => { button.disabled = true; });
+  try {
+    const folder = group.cwd ? folderName(group.cwd) : t("noFolder");
+    const message = t(targets.length === 1 ? "folder.deleteConfirmOne" : "folder.deleteConfirm", { count: targets.length, folder })
+      + (wakeKept ? ` ${t("folder.wakeKept")}` : "");
+    if (await askDialog({ title: t("folder.deleteTitle"), message, confirmLabel: t("delete"), danger: true }) === null) return;
+    let deleted = 0;
+    let firstError = "";
+    for (const item of targets) {
+      const error = await removeSession(item, { quiet: true });
+      if (error === true) deleted++;
+      else if (!firstError) firstError = typeof error === "string" ? error : t("error");
+    }
+    if (deleted !== targets.length) showError(t("folder.deletePartial", { deleted, total: targets.length, reason: firstError }));
+  } finally {
+    bulkDeleteFolders.delete(group.key);
+  }
+}
+
+async function openSessionInTerminal(item) {
+  const view = viewFor(item.id, item.provider);
+  if (view?.terminalPreparing || item.terminalPreparing) return;
+  if (view) view.terminalPreparing = true;
+  item.terminalPreparing = true;
+  try {
+    if (typeof persephone.openTerminal !== "function") throw new Error(t("openTerminalUnavailable"));
+    const { message } = await discovery({ type: "prepare-terminal", provider: item.provider, sessionId: item.id, cwd: item.cwd });
+    if (message?.type !== "terminal-prepared") throw new Error(message?.message || t("error"));
+    // The service has acknowledged that its process (and any group participants) have exited.
+    // Keep the selected transcript on its normal follow path before handing the session to Claude Code.
+    if (view?.channel) disconnect(view);
+    await persephone.openTerminal({ cwd: message.cwd, argv: message.argv });
+  } catch (error) {
+    showError(t("openTerminalError", { message: error?.message || t("error") }));
+  } finally {
+    if (view) view.terminalPreparing = false;
+    item.terminalPreparing = false;
+  }
+}
 
 // Modal dialog; resolves with the input text (or "" without one) on confirm, null on cancel.
 function askDialog({ title, message = "", value = null, confirmLabel, danger = false }) {
@@ -1762,12 +1940,19 @@ $("#profile-reset").addEventListener("click", async () => {
 $("#dialog-input").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); $("#dialog").close("confirm"); }
 });
-async function manageSession(item, action, title) {
-  if (!capabilities(viewFor(item.id, item.provider) || current).sessionStore) return false;
-  const { message } = await discovery({ type: "manage-session", ...(item.provider ? { provider: item.provider } : {}), action, sessionId: item.id, cwd: item.cwd, ...(title ? { title } : {}) });
-  if (message?.type === "session-updated") return true;
-  showError(message?.type === "error" ? `${message.code}: ${message.message}` : t("error"));
-  return false;
+async function manageSession(item, action, title, { quiet = false } = {}) {
+  if (!capabilities(viewFor(item.id, item.provider) || current).sessionStore) return quiet ? t("error") : false;
+  try {
+    const { message } = await discovery({ type: "manage-session", ...(item.provider ? { provider: item.provider } : {}), action, sessionId: item.id, cwd: item.cwd, ...(title ? { title } : {}) });
+    if (message?.type === "session-updated") return true;
+    const error = message?.type === "error" ? `${message.code}: ${message.message}` : t("error");
+    if (quiet) return error;
+    showError(error);
+    return false;
+  } catch (error) {
+    if (quiet) return error?.message || t("error");
+    throw error;
+  }
 }
 async function renameSession(item) {
   const title = await askDialog({ title: t("renameSession"), value: item.title, confirmLabel: t("save") });
@@ -1783,7 +1968,7 @@ async function deleteSession(item) {
   if (answer === null) return;
   await removeSession(item);
 }
-async function removeSession(item) {
+async function removeSession(item, { quiet = false } = {}) {
   const view = viewFor(item.id, item.provider);
   if (view) { if (view === current) showNewSession(); dropView(view); }
   // The row goes at once: the service may first have to end a running session (up to ~2 s) or start
@@ -1793,14 +1978,16 @@ async function removeSession(item) {
   state.sessions = state.sessions.filter((row) => viewKey(row.id, row.provider) !== key);
   sessionsByKey.delete(key);
   renderSessions();
-  if (await manageSession(item, "delete")) {
+  const result = await manageSession(item, "delete", undefined, { quiet });
+  if (result === true) {
     if (isWakeSession(item)) { prefs.write("wake-session", null); wakeAssistant.cancelListeningRequest(); renderSessions(); wakeAssistant.refresh(); }
-    return;
+    return true;
   }
   pendingDeletes.delete(key);
   state.sessions = [...state.sessions.filter((row) => viewKey(row.id, row.provider) !== key), item].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   sessionsByKey.set(key, item);
   renderSessions();
+  return quiet ? result : false;
 }
 
 // Sidebar resizing: drag the splitter; the width is remembered per viewer.

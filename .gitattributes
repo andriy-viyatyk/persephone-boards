@@ -1,0 +1,6 @@
+# Shell scripts run on Linux and remote servers from a Windows checkout: CRLF breaks bash.
+# The SSH board sends its vendored terminal-integration/bash.sh to the server byte-for-byte.
+*.sh text eol=lf
+
+# Keep this file itself LF so autocrlf doesn't flag it.
+.gitattributes text eol=lf

@@ -92,6 +92,14 @@
     "search.noMatches": "Nenhuma sessão corresponde.",
     "noFolder": "(sem pasta de trabalho)",
     "noFolderHint": "Estas sessões não têm mensagens, então não registram uma pasta de trabalho.",
+    "folder.openInNewTab": "Abrir em nova guia",
+    "folder.deleteAll": "Excluir todas as sessões…",
+    "folder.deleteOlder": "Excluir todas, exceto a mais recente…",
+    "folder.deleteTitle": "Excluir sessões",
+    "folder.deleteConfirm": "Excluir {count} sessões em {folder}? As transcrições serão removidas do disco e não poderão ser restauradas.",
+    "folder.deleteConfirmOne": "Excluir a sessão em {folder}? A transcrição será removida do disco e não poderá ser restaurada.",
+    "folder.wakeKept": "A sessão de ativação será mantida.",
+    "folder.deletePartial": "{deleted} de {total} sessões excluídas. {reason}",
     "loadingHistory": "Carregando histórico…",
     "connecting": "Iniciando sessão…",
     "cwdRequired": "Informe uma pasta de trabalho com caminho absoluto.",
@@ -126,6 +134,9 @@
     "tool": "Ferramenta",
     "task": "Tarefa",
     "message.copy": "Copiar",
+    "code.copy": "Copiar código",
+    "table.copy": "Copiar tabela",
+    "table.open": "Abrir no editor de grade",
     "message.open": "Abrir em uma nova página",
     "message.untitled": "Mensagem",
     "file": "Alteração de arquivo",
@@ -368,6 +379,9 @@
     "images.countError": "Uma mensagem pode conter no máximo cinco imagens.",
     "images.commandConflict": "Remova as imagens antes de enviar um comando.",
     "images.imageOnlyTitle": "Mensagem com imagem",
-    "images.unsupportedProvider": "Este provedor não oferece suporte a imagens anexadas."
+    "images.unsupportedProvider": "Este provedor não oferece suporte a imagens anexadas.",
+    "openTerminal": "Abrir no Terminal",
+    "openTerminalError": "Não foi possível abrir no Terminal: {message}",
+    "openTerminalUnavailable": "Esta versão do Persephone não permite abrir sessões no Terminal."
   }
 }

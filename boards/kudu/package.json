@@ -1,5 +1,14 @@
 {
   "name": "persephone-kudu-board",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "build:mirror": "node scripts/build-xterm-mirror.mjs"
+  },
+  "devDependencies": {
+    "@xterm/addon-serialize": "0.14.0",
+    "@xterm/addon-unicode11": "0.9.0",
+    "@xterm/headless": "6.0.0",
+    "esbuild": "0.28.2"
+  }
 }

@@ -6,6 +6,7 @@ let connections = [], storageReady = false, currentId = null, savedPassword = ""
 const pendingSecretCleanup = new Set();
 const pendingDeletion = new Set();
 const treeType = "kudu/connection";
+const terminalCapability = "terminal.session";
 const { AVGrid, showMenu } = window.AVGrid;
 // Column order and widths survive a board reload in the board's persistent storage (board pages
 // run in a non-persistent browser session, so localStorage would not).
@@ -83,6 +84,7 @@ function menuItems(e) {
     if (e.target !== "cell" || !c) return [];
     const items = [
         { id: "kudu-open", label: t("actions.open"), onClick: () => openTree(c) },
+        { id: "kudu-terminal", label: t("actions.openTerminal"), onClick: () => openTerminal(c) },
         { id: "kudu-edit", label: t("actions.edit"), onClick: () => openEditor(c) },
     ];
     if (pendingDeletion.has(c.id)) items.push({ id: "kudu-retry", label: t("actions.retry"), onClick: () => removeConnections([c], false) });
@@ -213,6 +215,16 @@ async function openTree(c) {
         const rootPath = c.startFolder ? `/${c.startFolder}` : "/";
         await persephone.openTree({ type: treeType, config: { connectionId: c.id }, rootPath, title: c.name });
     } catch (e) { notice(errorText(e?.code), "error"); }
+}
+async function openTerminal(c) {
+    try {
+        const reply = await persephone.capabilities.invoke(terminalCapability, { connection: c.id }, { version: 1 });
+        const failure = reply?.result?.error;
+        if (failure) notice(t("errors.openTerminal", { detail: failure.message || failure.code || "" }), "error");
+    } catch (error) {
+        notice(error?.code === "no-handler" ? t("errors.terminalMissing")
+            : t("errors.openTerminal", { detail: error?.message || error?.code || "" }), "error");
+    }
 }
 async function testConnection() {
     setFormError(""); if (!validate(true)) { setFormError(t("errors.validation")); return; }

@@ -9,7 +9,8 @@
 - `board-manifest.json` — stream-host singleton association, audio masks, bridge and permissions.
 - `index.html`, `styles.css`, `board-base.css` — player shell and themed chrome; base CSS stays first.
 - `app.js`, `player.js`, `source-queue.js` — source events, two fixed media decks, playback and independent source/catalog queues.
-- `catalog.js`, `catalog-store.js`, `catalog-dialogs.js`, `catalog-view.js`, `catalog-search.js` — Link Editor data, merge-safe persistence, and browsing.
+- `catalog.js`, `catalog-store.js`, `catalog-dialogs.js`, `catalog-view.js`, `catalog-search.js` — Link Editor data, merge-safe persistence, and browsing; `catalog-search.js` also builds the panel's folder tree.
+- `catalog-drop.js` — dragging list tracks onto panel entries: folder (move the file: copy, repoint the catalog entry, trash the original; never overwrites, releases the player's hold and resumes a playing track from the new path, takes the copy back if the catalog cannot be saved), category, artist (replace) and tag (add).
 - `field-inputs.js` — category and tag fields with a suggestion dropdown, modelled on Persephone's PathInput and TagsInput.
 - `ai-vision.js` — main-frame-only `pages[pageId].editor.app` model for track indexing, bounded gap queries, bulk update/undo, category paths, folder scans, and playback/queue actions.
 - `folder-import.js`, `metadata.js`, `lib/board-range-tokenizer.js` — recursive folder import and bounded Range-based tag parsing.

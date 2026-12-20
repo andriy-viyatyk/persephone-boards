@@ -1,5 +1,14 @@
 # What's New — Audio Player
 
+## 1.0.8
+
+- The catalog panel has a new Folder section at the top: a tree of the folders your tracks are in, starting from the folder they all share (or one root per drive or top folder when they are spread out). Folders with subfolders have an expand toggle; the roots start open and the folders below them closed. Click a folder to list its tracks and those in the folders below it; the panel filter keeps the parent folders of a match visible.
+- The Year section is gone; Decade still groups tracks by release year.
+- The track list shows the playing track on a tinted background, and its header has a button that scrolls the list to that track. The playing track is marked even before you press Play after the page reopens.
+- While the track list is open, the player controls above and below it stay visible without hovering, and the track's tag list is hidden.
+- Drag a track from the list onto a panel entry: a category or artist replaces the track's own, a tag is added to it, and a folder receives the file itself: it is moved there and its catalog entry follows it, with the original going to the Recycle Bin. A move never overwrites a file of the same name, and a playing track starts again from its new folder where it left off. Resting on a closed section or folder opens it.
+- Catalog panel section names are bold.
+
 ## 1.0.7
 
 - Pressing Next or Previous while a track is still starting now plays the chosen track; the player no longer stays paused on the previous one.

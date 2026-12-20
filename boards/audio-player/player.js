@@ -65,6 +65,8 @@
       cancelTransition, refreshNext(){if(transitioning||fading)return;const next=provider();const href=next?.item?.href;if((gapless.pending?.item?.href===href)||(fadeTarget?.item?.href===href))return;cancelTransition();void preload();}, updateCurrent(patch){if(!current||(patch?.href&&patch.href!==current.href))return false;current={...current,...patch};onChange('metadata',current);return true;},
       setVolume(value){volume=Math.max(0,Math.min(1,Number(value)||0));visualizer.setMaster(volume,muted);},setMuted(value){muted=!!value;visualizer.setMaster(volume,muted);},get muted(){return muted;},
       seek(value){cancelTransition();visualizer.setDeckGain(active,1);visualizer.setDeckGain(1-active,0);const audio=decks[active];if(Number.isFinite(audio.duration))audio.currentTime=Math.max(0,Math.min(audio.duration,value));},resume(){return decks[active].play();},pause(){cancelTransition();decks.forEach((audio,index)=>{if(index!==active)audio.pause();});visualizer.setDeckGain(active,1);decks[active].pause();},toggle(){if(decks[active].paused)decks[active].play().catch((error)=>onChange('failure',{item:current,error}));else decks[active].pause();},
+      // Stops playback and lets go of both decks' files, so a track's file can be moved; Play then starts the queue's current item.
+      release(){cancelTransition();for(const audio of decks){audio.pause();audio.removeAttribute('src');audio.load();}current=null;},
       destroy(){destroyed=true;cancelTransition();for(const audio of decks){for(const[type,fn]of handlers.get(audio))audio.removeEventListener(type,fn);audio.pause();audio.removeAttribute('src');audio.load();}current=null;}
     };
   }

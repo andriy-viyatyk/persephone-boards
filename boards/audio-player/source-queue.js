@@ -29,6 +29,12 @@
       get mode() { return mode; }, get queue() { return active(); }, get current() { const q = active(); return q?.items[q.index] || null; },
       get queues() { return queues; }, get hasNext() { const q = active(); return !!q && q.index < q.items.length - 1; },
       set(contextValue, href) { queues.source = normalize(contextValue, href); mode = "source"; },
+      // A file moved to another folder: every queued copy of it follows to the new path.
+      retarget(fromHref, toHref) {
+        let changed = false;
+        for (const q of Object.values(queues)) if (q) q.items = q.items.map((item) => { if (!same(item.href, fromHref)) return item; changed = true; return { ...item, href: toHref }; });
+        if (changed) void save();
+      },
       setSource(items, index = 0, label = "Source queue") {
         queues.source = { kind: "agent", sourcePath: "agent:queue", label, items: items.map((item) => ({ ...item })), index };
         void save(); return queues.source;

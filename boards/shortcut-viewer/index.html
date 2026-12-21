@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title data-i18n="document.title">Shortcut Viewer</title>
+    <!-- Shared base: page bg, themed scrollbars, monospace default. Everything below is driven
+         by the --p-* theme contract (fallbacks keep it readable before the palette applies). -->
+    <link rel="stylesheet" href="./board-base.css" />
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body {
+            display: flex;
+            flex-direction: column;
+            background: var(--p-bg, #1e1e1e);
+            color: var(--p-text, #ddd);
+            overflow: hidden;
+            font-family: system-ui, sans-serif;
+            font-size: var(--p-font-base, 13px);
+        }
+
+        /* ── top bar: file name + reload ─────────────────────────────────────────── */
+        #bar {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: var(--p-gap-md, 8px);
+            padding: var(--p-space-sm, 6px) var(--p-space-md, 8px);
+            background: var(--p-bg-dark, var(--p-panel, #252526));
+            border-bottom: 1px solid var(--p-border, #3c3c3c);
+        }
+        #name {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+        .tool-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: var(--p-space-xs, 4px);
+            border: 1px solid var(--p-border, #3c3c3c);
+            border-radius: var(--p-radius-sm, 3px);
+            background: transparent;
+            color: var(--p-text-muted, #9aa0a6);
+        }
+        .tool-btn svg { display: block; width: 16px; height: 16px; }
+        /* Hover: neutral translucent — NOT --p-overlay (a modal scrim, 60% black). */
+        .tool-btn:hover:not(:disabled) { background: rgba(128, 128, 128, 0.15); color: var(--p-text, #ddd); }
+        .tool-btn:active:not(:disabled) { filter: brightness(0.9); }
+        .tool-btn:disabled { opacity: 0.4; cursor: default; }
+
+        /* ── content ─────────────────────────────────────────────────────────────── */
+        #panel {
+            flex: 1 1 auto;
+            overflow: auto;
+            padding: var(--p-space-lg, 12px);
+        }
+        .cards { max-width: 980px; }
+        .card {
+            background: var(--p-panel, #252526);
+            border: 1px solid var(--p-border, #3c3c3c);
+            border-radius: var(--p-radius-md, 5px);
+            padding: var(--p-space-lg, 12px);
+            margin-bottom: var(--p-space-lg, 12px);
+        }
+        .card:last-child { margin-bottom: 0; }
+        .card h3 {
+            margin: 0 0 var(--p-space-md, 10px);
+            font-size: var(--p-font-base, 13px);
+            font-weight: 600;
+            color: var(--p-text-strong, #fff);
+            border-bottom: 1px solid var(--p-border, #3c3c3c);
+            padding-bottom: var(--p-space-sm, 6px);
+        }
+
+        /* identity header */
+        .id-row { display: flex; gap: var(--p-space-lg, 14px); align-items: center; }
+        .id-icon {
+            width: 48px; height: 48px; flex: 0 0 auto;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(128, 128, 128, 0.15);
+            border-radius: var(--p-radius-md, 5px);
+            color: var(--p-accent, #4c8bf5);
+        }
+        .id-icon svg { width: 30px; height: 30px; }
+        .id-text { min-width: 0; }
+        .id-title { font-size: var(--p-font-lg, 16px); font-weight: 700; color: var(--p-text-strong, #fff); }
+        .id-sub { color: var(--p-text-muted, #9aa0a6); margin-top: 2px; word-break: break-all; }
+        .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--p-space-md, 8px); }
+
+        /* chips */
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .chip {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: var(--p-font-sm, 12px);
+            background: rgba(128, 128, 128, 0.12);
+            border: 1px solid var(--p-border, #3c3c3c);
+            color: var(--p-text, #ddd);
+            white-space: nowrap;
+        }
+        .chip.info { border-color: var(--p-accent, #4c8bf5); color: var(--p-accent, #4c8bf5); }
+        .chip.warn { border-color: var(--p-warning, #e0a458); color: var(--p-warning, #e0a458); }
+
+        /* key-value tables */
+        table.kv { border-collapse: collapse; width: 100%; }
+        table.kv th, table.kv td {
+            text-align: left;
+            vertical-align: top;
+            padding: 4px 10px 4px 0;
+            font-weight: normal;
+        }
+        table.kv th {
+            color: var(--p-text-muted, #9aa0a6);
+            white-space: nowrap;
+            width: 1%;
+            padding-right: var(--p-space-lg, 16px);
+        }
+        table.kv td { word-break: break-word; }
+
+        /* data tables */
+        table.data { border-collapse: collapse; width: 100%; font-size: var(--p-font-sm, 12px); }
+        table.data th, table.data td {
+            text-align: left;
+            padding: 5px 10px;
+            border-bottom: 1px solid var(--p-border, #3c3c3c);
+            vertical-align: top;
+        }
+        table.data th { color: var(--p-text-muted, #9aa0a6); background: var(--p-bg-dark, var(--p-panel, #252526)); }
+        table.data td { word-break: break-word; }
+        table.data tbody tr:hover { background: rgba(128, 128, 128, 0.1); }
+
+        .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+        /* Copyable value: plain text + a copy button (Agent Chat's look) shown on row hover. */
+        .copy-btn {
+            visibility: hidden;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            width: 22px;
+            height: 20px;
+            margin-left: 4px;
+            padding: 0;
+            border: 1px solid var(--p-border, #3c3c3c);
+            border-radius: var(--p-radius-sm, 3px);
+            background: var(--p-panel, #252526);
+            color: var(--p-text-muted, #9aa0a6);
+            cursor: pointer;
+        }
+        .copy-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+        tr:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { visibility: visible; }
+        .copy-btn:hover { color: var(--p-text, #ddd); background: var(--p-bg, #1e1e1e); }
+        .copy-btn.copied { color: var(--p-success, #4ec9b0); }
+        .note { color: var(--p-text-muted, #9aa0a6); font-size: var(--p-font-sm, 12px); margin: 8px 0 0; }
+        .warn-text { color: var(--p-warning, #e0a458); }
+        ul.plain { margin: 0; padding-left: 18px; }
+
+        /* state overlay */
+        #state {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: var(--p-space-xl, 16px);
+            color: var(--p-text-muted, #9aa0a6);
+            background: var(--p-bg, #1e1e1e);
+            white-space: pre-line;
+        }
+        #state.show { display: flex; }
+        #state.error { color: var(--p-error, #f48771); }
+    </style>
+</head>
+<body>
+    <div id="bar">
+        <span id="name" data-i18n="document.title">Shortcut Viewer</span>
+        <button id="reload" class="tool-btn" title="Reload the file from disk" data-i18n-title="toolbar.reload.title" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+        </button>
+    </div>
+    <div id="panel"></div>
+    <div id="state"></div>
+
+    <!-- Offline; CSP forbids remote network. Parser first, then the UI. -->
+    <script src="./lnk-parser.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

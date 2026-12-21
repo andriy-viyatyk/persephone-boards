@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "name": "Shortcut Viewer",
+  "description": "Read-only inspector for Windows shortcuts (.lnk): everything the Properties dialog shows, plus the target's saved details, location, shell item path, link tracking IDs and extra data.",
+  "author": "Persephone",
+  "repository": "https://github.com/andriy-viyatyk/persephone-boards",
+  "version": "1.0.0",
+  "minAppVersion": "5.0.25",
+  "minBridgeVersion": "1.39.0",
+  "languages": {
+    "folder": "lang",
+    "default": "en"
+  },
+  "permissions": {
+    "execute": false,
+    "service": false,
+    "fileSystem": false,
+    "openExternal": false,
+    "appScripting": false,
+    "network": false,
+    "clipboardRead": false,
+    "camera": false,
+    "microphone": false,
+    "geolocation": false,
+    "notifications": false,
+    "themes": false
+  },
+  "fileMasks": ["*.lnk"],
+  "editorPriority": 100,
+  "editorName": "Shortcut Viewer",
+  "editorKind": "simple"
+}

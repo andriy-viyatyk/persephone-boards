@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "shortcut-viewer",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-21",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/shortcut-viewer-v1.0.0/shortcut-viewer.zip",
+        "size": 65573,
+        "sha256": "b2a958e5598cc2dd3430087f1f786cb6eaefd7a61139ac7c24957fcd36c58a2d"
+      },
+      "minAppVersion": "5.0.25"
+    }
+  ]
+}

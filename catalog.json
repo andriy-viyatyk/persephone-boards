@@ -70,6 +70,10 @@
       "path": "boards/powerpoint-viewer"
     },
     {
+      "id": "shortcut-viewer",
+      "path": "boards/shortcut-viewer"
+    },
+    {
       "id": "speech-to-text",
       "path": "boards/speech-to-text"
     },

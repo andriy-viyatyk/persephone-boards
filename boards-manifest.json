@@ -1111,6 +1111,25 @@
       "size": 1647159
     },
     {
+      "id": "shortcut-viewer",
+      "version": "1.0.0",
+      "name": "Shortcut Viewer",
+      "description": "Read-only inspector for Windows shortcuts (.lnk): everything the Properties dialog shows, plus the target's saved details, location, shell item path, link tracking IDs and extra data.",
+      "fileMasks": [
+        "*.lnk"
+      ],
+      "editorName": "Shortcut Viewer",
+      "editorKind": "simple",
+      "standalone": false,
+      "minAppVersion": "5.0.25",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/shortcut-viewer-v1.0.0/shortcut-viewer.zip",
+        "size": 65573,
+        "sha256": "b2a958e5598cc2dd3430087f1f786cb6eaefd7a61139ac7c24957fcd36c58a2d"
+      },
+      "size": 187182
+    },
+    {
       "id": "speech-to-text",
       "version": "1.5.1",
       "name": "Speech to Text",

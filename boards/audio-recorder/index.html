@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+  <link rel="stylesheet" href="./board-base.css">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <main class="frame" data-i18n-aria="app.title">
+    <header class="p-toolbar" id="source-bar">
+      <div class="segmented" id="source" role="radiogroup" data-i18n-aria="source.label">
+        <button class="p-btn" type="button" role="radio" data-source="microphone"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5"/></svg><span data-i18n="source.microphone"></span></button>
+        <button class="p-btn" type="button" role="radio" data-source="computer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6v4h2.5L8 13V3L4.5 6zM10.5 5.75a3.2 3.2 0 0 1 0 4.5M12.5 3.75a6 6 0 0 1 0 8.5"/></svg><span data-i18n="source.computer"></span></button>
+        <button class="p-btn" type="button" role="radio" data-source="both"><span data-i18n="source.both"></span></button>
+      </div>
+      <select class="p-select" id="device" data-i18n-aria="device.label" data-i18n-title="device.label"></select>
+      <span class="hint" id="headphone-hint" data-i18n="record.headphones"></span>
+      <span class="p-spacer"></span>
+      <button class="p-btn" id="delete" type="button" data-i18n="delete.action"></button>
+    </header>
+
+    <div class="notice" id="notice" role="alert" hidden>
+      <span id="notice-text"></span>
+      <button class="p-btn ghost icon" id="notice-close" type="button" data-i18n-aria="notice.close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+
+    <section class="panel wave" id="wave-section" data-i18n-aria="section.waveform">
+      <div class="wave-area">
+        <canvas id="waveform" data-i18n-aria="waveform.label" role="img"></canvas>
+        <button class="wave-handle" id="crop-start-handle" type="button" data-i18n-aria="crop.handleStart"></button>
+        <button class="wave-handle" id="crop-end-handle" type="button" data-i18n-aria="crop.handleEnd"></button>
+        <div class="wave-message" id="wave-empty"><span id="wave-message"></span><button class="p-btn" id="retry-lock" type="button" data-i18n="lock.retry" hidden></button></div>
+      </div>
+    </section>
+
+    <section class="panel transport" id="transport" data-i18n-aria="section.transport">
+      <button class="round record" id="record" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="glyph-start" cx="12" cy="12" r="7"/><rect class="glyph-stop" x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg></button>
+      <button class="round" id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glyph-start" d="M8 5.5v13l10.5-6.5z"/><path class="glyph-stop" d="M7.5 6h3v12h-3zM13.5 6h3v12h-3z"/></svg></button>
+      <div class="clock"><span id="clock">00:00.0</span><span class="clock-total" id="clock-total"></span></div>
+      <div class="levels" id="levels-section" role="group" data-i18n-aria="section.levels">
+        <div class="level" id="mic-level-row">
+          <span class="level-name" data-i18n="source.microphone"></span>
+          <div class="meter" id="mic-level" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="level.microphone"><i></i></div>
+          <input id="mic-volume" type="range" min="0" max="2" step="0.01" data-i18n-aria="volume.microphone">
+          <output id="mic-volume-value" for="mic-volume"></output>
+        </div>
+        <div class="level" id="computer-level-row">
+          <span class="level-name" data-i18n="source.computer"></span>
+          <div class="meter" id="computer-level" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="level.computer"><i></i></div>
+          <input id="computer-volume" type="range" min="0" max="2" step="0.01" data-i18n-aria="volume.computer">
+          <output id="computer-volume-value" for="computer-volume"></output>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel export" id="crop-section" data-i18n-aria="section.crop">
+      <label for="crop-start" data-i18n="crop.start"></label>
+      <input class="p-input time" id="crop-start" spellcheck="false" autocomplete="off">
+      <button class="p-btn" id="start-here" type="button" data-i18n="crop.startHere" data-i18n-title="crop.startHereTip"></button>
+      <span class="gap"></span>
+      <label for="crop-end" data-i18n="crop.end"></label>
+      <input class="p-input time" id="crop-end" spellcheck="false" autocomplete="off">
+      <button class="p-btn" id="end-here" type="button" data-i18n="crop.endHere" data-i18n-title="crop.endHereTip"></button>
+      <span class="gap"></span>
+      <button class="p-btn" id="crop-reset" type="button" data-i18n="crop.reset"></button>
+      <span class="kept" id="kept"></span>
+      <span class="p-spacer"></span>
+      <label class="maximize" id="maximize-label" data-i18n-title="maximize.tip"><input type="checkbox" id="maximize"><span data-i18n="maximize.label"></span><span class="maximize-gain" id="maximize-gain"></span></label>
+      <select class="p-select" id="quality" data-i18n-aria="quality.label" data-i18n-title="quality.label">
+        <option value="voice" data-i18n="quality.voice"></option>
+        <option value="standard" data-i18n="quality.standard"></option>
+        <option value="high" data-i18n="quality.high"></option>
+      </select>
+      <button class="p-btn primary" id="save" type="button" data-i18n="save.action" data-i18n-title="save.tip"></button>
+    </section>
+  </main>
+
+  <dialog id="confirm-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-message"></p>
+    <div class="dialog-actions">
+      <button class="p-btn primary" id="dialog-confirm" type="button"></button>
+      <button class="p-btn" id="dialog-cancel" type="button" data-i18n="dialog.cancel"></button>
+    </div>
+  </dialog>
+  <dialog id="encode-dialog" aria-labelledby="encode-title">
+    <h2 id="encode-title" data-i18n="save.encoding"></h2>
+    <progress id="encode-progress" max="1" value="0" data-i18n-aria="save.progress"></progress>
+    <div class="dialog-actions"><button class="p-btn" id="encode-cancel" type="button" data-i18n="dialog.cancel"></button></div>
+  </dialog>
+  <script src="./constants.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./settings.js"></script>
+  <script src="./mixer.js"></script>
+  <script src="./engine-client.js"></script>
+  <script src="./waveform.js"></script>
+  <script src="./player.js"></script>
+  <script src="./recorder.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+wasm-media-encoders 0.7.0 (npm), https://github.com/arseneyr/wasm-media-encoders
+  WasmMediaEncoder.min.js   dist/umd/WasmMediaEncoder.min.js, source-map comment removed if present
+  mp3.wasm                  wasm/mp3.wasm, unmodified
+Licenses: the wrapper is MIT (LICENSE-wasm-media-encoders). mp3.wasm contains the LAME MP3 encoder,
+https://lame.sourceforge.io, licensed under the GNU Library General Public License v2
+(LICENSE-LAME-LGPL-2.0.txt); its source and build scripts are in the repository above. The file is
+loaded separately and can be replaced with another build.

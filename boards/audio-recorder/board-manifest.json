@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "name": "Audio Recorder",
+  "description": "Record microphone or computer audio, crop the recording, and save it as MP3.",
+  "author": "Persephone",
+  "repository": "https://github.com/andriy-viyatyk/persephone-boards",
+  "version": "1.0.0",
+  "screenshot": "screenshot.png",
+  "minAppVersion": "5.0.26",
+  "minBridgeVersion": "1.78.0",
+  "languages": { "folder": "lang", "default": "en" },
+  "uses": [{ "id": "audio", "version": 1 }],
+  "singleInstance": true,
+  "permissions": {
+    "execute": false,
+    "service": false,
+    "fileSystem": "board",
+    "openExternal": false,
+    "appScripting": false,
+    "network": false,
+    "clipboardRead": false,
+    "camera": false,
+    "microphone": true,
+    "computerAudio": true,
+    "geolocation": false,
+    "notifications": false,
+    "themes": false
+  }
+}

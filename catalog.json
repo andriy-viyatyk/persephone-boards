@@ -14,6 +14,10 @@
       "path": "boards/audio-player"
     },
     {
+      "id": "audio-recorder",
+      "path": "boards/audio-recorder"
+    },
+    {
       "id": "cert-viewer",
       "path": "boards/cert-viewer"
     },

@@ -207,6 +207,21 @@
       "size": 788194
     },
     {
+      "id": "audio-recorder",
+      "version": "1.0.0",
+      "name": "Audio Recorder",
+      "description": "Record microphone or computer audio, crop the recording, and save it as MP3.",
+      "standalone": true,
+      "minAppVersion": "5.0.26",
+      "screenshot": "screenshot.png",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/audio-recorder-v1.0.0/audio-recorder.zip",
+        "size": 135316,
+        "sha256": "ce74264607475eaa425eb2214d9e729ab2390118abfb5495462b3531c7b27186"
+      },
+      "size": 326433
+    },
+    {
       "id": "cert-viewer",
       "version": "1.1.2",
       "name": "Certificate Viewer",

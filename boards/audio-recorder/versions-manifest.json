@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "audio-recorder",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-26",
+      "archive": {
+        "url": "https://github.com/andriy-viyatyk/persephone-boards/releases/download/audio-recorder-v1.0.0/audio-recorder.zip",
+        "size": 135316,
+        "sha256": "ce74264607475eaa425eb2214d9e729ab2390118abfb5495462b3531c7b27186"
+      },
+      "minAppVersion": "5.0.26"
+    }
+  ]
+}

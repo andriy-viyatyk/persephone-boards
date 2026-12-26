@@ -19,10 +19,6 @@
     "volume.microphone": "Mikrofoni helitugevus",
     "volume.computer": "Arvuti heli tugevus",
     "crop.reset": "Lähtesta lõige",
-    "quality.label": "MP3 kvaliteet",
-    "quality.voice": "Kõne · Mono 96 kbps",
-    "quality.standard": "Standard · Stereo 192 kbps",
-    "quality.high": "Kõrge · Stereo 320 kbps",
     "save.action": "Salvesta MP3-na",
     "save.dialogTitle": "Salvesta salvestis MP3-na",
     "save.mp3Filter": "MP3-heli",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Asenda",
     "confirm.deleteMessage": "Salvestis kustutatakse. Sellest salvestatud MP3-failid jäävad alles.",
     "status.restoredSaved": "Salvestatud",
-    "status.starting": "Käivitamine…",
-    "maximize.label": "Maksimeeri helitugevus",
-    "maximize.tip": "Suurendab säilitatava osa helitugevust ühtlaselt, kuni selle valjeim hetk jääb napilt maksimumist allapoole. Heli tasakaal ei muutu.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Käivitamine…"
   }
 }

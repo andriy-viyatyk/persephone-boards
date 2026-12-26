@@ -28,14 +28,15 @@ the waveform; cropping its ends; and saving the kept range as MP3.
 ## Playback and export
 
 - **Maximize volume** (`gain()` in `recorder.js`): one factor that puts the loudest point of the kept part at -1 dB (at most
-  +24 dB, never lower than the recording). Playback, waveform and MP3 share it; the stored samples are never changed. The
-  setting is kept per source. Reason: Windows applies Persephone's Volume mixer level to the computer audio it
-  records, so with the app at 65% a recording is 3.8 dB quieter than the original (measured, flat at all frequencies).
+  +24 dB, never lower than the recording). Playback, waveform and MP3 share it; the stored samples are never changed. It is
+  always on, for every source, and has no control: the user wants a simple board. Reason: Windows applies Persephone's
+  Volume mixer level to the computer audio it records, so with the app at 65% a recording is 3.8 dB quieter than the
+  original (measured, flat at all frequencies).
 - `player.js` reads 0.5 second PCM blocks from the worker into a 48 kHz `AudioContext`, scheduling
   about 1.5 seconds ahead. Seeking and crop edits stop all scheduled sources before rescheduling.
 - MP3 work stays in the worker. It loads the vendored `WasmMediaEncoder` and `mp3.wasm`, reads the
   crop in one-second blocks, and yields every few blocks so progress, playback reads, and Cancel can
-  run. Voice is mono 96 kbps; Standard is stereo 192 kbps; High is stereo 320 kbps.
+  run. The MP3 is always stereo 320 kbps (`mp3Bitrate`).
 - A recording becomes saved only after `writeFile()` succeeds. Changing the crop marks it unsaved.
 
 ## Key files

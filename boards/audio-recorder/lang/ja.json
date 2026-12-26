@@ -19,10 +19,6 @@
     "volume.microphone": "マイク音量",
     "volume.computer": "コンピューター音量",
     "crop.reset": "トリミングをリセット",
-    "quality.label": "MP3 の品質",
-    "quality.voice": "音声 · モノラル 96 kbps",
-    "quality.standard": "標準 · ステレオ 192 kbps",
-    "quality.high": "高音質 · ステレオ 320 kbps",
     "save.action": "MP3 として保存",
     "save.dialogTitle": "録音を MP3 として保存",
     "save.mp3Filter": "MP3 音声",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "置き換え",
     "confirm.deleteMessage": "録音を削除します。この録音から保存した MP3 ファイルには影響しません。",
     "status.restoredSaved": "保存済み",
-    "status.starting": "開始しています…",
-    "maximize.label": "音量を最大化",
-    "maximize.tip": "残す部分の音量を均等に上げ、最も大きい箇所が最大値のすぐ下になるようにします。音のバランスは変わりません。",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "開始しています…"
   }
 }

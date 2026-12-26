@@ -19,10 +19,6 @@
     "volume.microphone": "Mikrofono garsumas",
     "volume.computer": "Kompiuterio garso garsumas",
     "crop.reset": "Atkurti kirpimą",
-    "quality.label": "MP3 kokybė",
-    "quality.voice": "Balsas · Mono 96 kbps",
-    "quality.standard": "Standartinė · Stereo 192 kbps",
-    "quality.high": "Aukšta · Stereo 320 kbps",
     "save.action": "Įrašyti kaip MP3",
     "save.dialogTitle": "Įrašyti įrašą kaip MP3",
     "save.mp3Filter": "MP3 garso failas",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Pakeisti",
     "confirm.deleteMessage": "Įrašas bus ištrintas. Iš jo įrašyti MP3 failai liks nepaliesti.",
     "status.restoredSaved": "Įrašyta",
-    "status.starting": "Paleidžiama…",
-    "maximize.label": "Maksimalus garsumas",
-    "maximize.tip": "Tolygiai padidina paliekamos dalies garsumą, kad garsiausia vieta būtų vos žemiau maksimumo. Garso balansas nesikeičia.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Paleidžiama…"
   }
 }

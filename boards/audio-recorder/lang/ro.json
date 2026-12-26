@@ -19,10 +19,6 @@
     "volume.microphone": "Volum microfon",
     "volume.computer": "Volum audio computer",
     "crop.reset": "Resetează decuparea",
-    "quality.label": "Calitate MP3",
-    "quality.voice": "Voce · Mono 96 kbps",
-    "quality.standard": "Standard · Stereo 192 kbps",
-    "quality.high": "Înaltă · Stereo 320 kbps",
     "save.action": "Salvează ca MP3",
     "save.dialogTitle": "Salvează înregistrarea ca MP3",
     "save.mp3Filter": "Audio MP3",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Înlocuiește",
     "confirm.deleteMessage": "Înregistrarea va fi ștearsă. Fișierele MP3 salvate din ea nu vor fi afectate.",
     "status.restoredSaved": "Salvată",
-    "status.starting": "Se pornește…",
-    "maximize.label": "Maximizează volumul",
-    "maximize.tip": "Mărește uniform volumul părții păstrate până când punctul cel mai puternic ajunge imediat sub maxim. Echilibrul sunetului nu se schimbă.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Se pornește…"
   }
 }

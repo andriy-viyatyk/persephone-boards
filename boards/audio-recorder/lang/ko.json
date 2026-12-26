@@ -19,10 +19,6 @@
     "volume.microphone": "마이크 볼륨",
     "volume.computer": "컴퓨터 오디오 볼륨",
     "crop.reset": "자르기 초기화",
-    "quality.label": "MP3 품질",
-    "quality.voice": "음성 · 모노 96 kbps",
-    "quality.standard": "표준 · 스테레오 192 kbps",
-    "quality.high": "높음 · 스테레오 320 kbps",
     "save.action": "MP3로 저장",
     "save.dialogTitle": "녹음을 MP3로 저장",
     "save.mp3Filter": "MP3 오디오",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "바꾸기",
     "confirm.deleteMessage": "녹음이 삭제됩니다. 이 녹음에서 저장한 MP3 파일은 영향을 받지 않습니다.",
     "status.restoredSaved": "저장됨",
-    "status.starting": "시작 중…",
-    "maximize.label": "볼륨 최대로",
-    "maximize.tip": "남길 부분의 볼륨을 고르게 높여 가장 큰 지점이 최대치 바로 아래가 되도록 합니다. 소리 균형은 바뀌지 않습니다.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "시작 중…"
   }
 }

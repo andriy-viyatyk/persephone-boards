@@ -19,10 +19,6 @@
     "volume.microphone": "Głośność mikrofonu",
     "volume.computer": "Głośność dźwięku komputera",
     "crop.reset": "Resetuj przycięcie",
-    "quality.label": "Jakość MP3",
-    "quality.voice": "Mowa · Mono 96 kbps",
-    "quality.standard": "Standardowa · Stereo 192 kbps",
-    "quality.high": "Wysoka · Stereo 320 kbps",
     "save.action": "Zapisz jako MP3",
     "save.dialogTitle": "Zapisz nagranie jako MP3",
     "save.mp3Filter": "Dźwięk MP3",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Zastąp",
     "confirm.deleteMessage": "Nagranie zostanie usunięte. Zapisane z niego pliki MP3 pozostaną bez zmian.",
     "status.restoredSaved": "Zapisane",
-    "status.starting": "Uruchamianie…",
-    "maximize.label": "Maksymalizuj głośność",
-    "maximize.tip": "Równomiernie zwiększa głośność zachowywanej części, aż jej najgłośniejszy punkt znajdzie się tuż poniżej maksimum. Balans dźwięku pozostaje bez zmian.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Uruchamianie…"
   }
 }

@@ -57,10 +57,6 @@ input[type="range"] { width: 100%; margin: 0; accent-color: var(--p-accent, #007
 .export label, .kept { color: var(--p-text-muted, #9aa0a6); }
 .export .gap { width: 8px; }
 .export .kept { margin-left: 8px; font-variant-numeric: tabular-nums; }
-.maximize { display: flex; align-items: center; gap: 6px; margin-right: 8px; white-space: nowrap; cursor: pointer; }
-.export .maximize { color: var(--p-text, #e0e0e0); }
-.maximize-gain { color: var(--p-text-muted, #9aa0a6); font-variant-numeric: tabular-nums; }
-.maximize:has(input:disabled) { opacity: .5; cursor: default; }
 .time { width: 92px; font-variant-numeric: tabular-nums; }
 
 dialog { width: min(420px, calc(100vw - 32px)); padding: 16px; color: var(--p-text, #e0e0e0); background: var(--p-panel, #252526); border: 1px solid var(--p-border-light, #555); border-radius: var(--p-radius-lg, 6px); }

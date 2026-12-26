@@ -19,10 +19,6 @@
     "volume.microphone": "Гучнасць мікрафона",
     "volume.computer": "Гучнасць гуку камп’ютара",
     "crop.reset": "Скінуць абрэзку",
-    "quality.label": "Якасць MP3",
-    "quality.voice": "Голас · Мона 96 kbps",
-    "quality.standard": "Стандарт · Стэрэа 192 kbps",
-    "quality.high": "Высокая · Стэрэа 320 kbps",
     "save.action": "Захаваць як MP3",
     "save.dialogTitle": "Захаваць запіс як MP3",
     "save.mp3Filter": "Аўдыё MP3",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Замяніць",
     "confirm.deleteMessage": "Запіс будзе выдалены. Захаваныя з яго файлы MP3 застануцца.",
     "status.restoredSaved": "Захаваны",
-    "status.starting": "Запуск…",
-    "maximize.label": "Максімальная гучнасць",
-    "maximize.tip": "Раўнамерна павялічыць гучнасць пакінутай часткі, каб яе самы гучны момант быў крыху ніжэй за максімум. Баланс гуку не зменіцца.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Запуск…"
   }
 }

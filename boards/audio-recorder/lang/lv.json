@@ -19,10 +19,6 @@
     "volume.microphone": "Mikrofona skaļums",
     "volume.computer": "Datora audio skaļums",
     "crop.reset": "Atiestatīt apgriešanu",
-    "quality.label": "MP3 kvalitāte",
-    "quality.voice": "Balss · Mono 96 kbps",
-    "quality.standard": "Standarta · Stereo 192 kbps",
-    "quality.high": "Augsta · Stereo 320 kbps",
     "save.action": "Saglabāt kā MP3",
     "save.dialogTitle": "Saglabāt ierakstu kā MP3",
     "save.mp3Filter": "MP3 audio",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Aizstāt",
     "confirm.deleteMessage": "Ieraksts tiks dzēsts. No tā saglabātie MP3 faili netiks ietekmēti.",
     "status.restoredSaved": "Saglabāts",
-    "status.starting": "Sāk…",
-    "maximize.label": "Maksimizēt skaļumu",
-    "maximize.tip": "Vienmērīgi palielina saglabājamās daļas skaļumu, līdz tās skaļākais punkts ir nedaudz zem maksimuma. Skaņas līdzsvars nemainās.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Sāk…"
   }
 }

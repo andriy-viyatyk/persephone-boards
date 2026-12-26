@@ -133,15 +133,13 @@ function dataBytes(data) {
   if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
   return new Uint8Array(data);
 }
-async function encode(id, quality, startFrame, endFrame, gain) {
+async function encode(id, startFrame, endFrame, gain) {
   requireOpen();
-  const spec = C.quality[quality];
-  if (!spec) throw new Error("invalid-quality");
   const start = Math.max(0, Math.min(meta.frames, startFrame));
   const end = Math.max(start, Math.min(meta.frames, endFrame));
   const total = end - start;
   const encoder = await WasmMediaEncoder.createEncoder("audio/mpeg", new URL("./lib/mp3.wasm", self.location.href).href);
-  encoder.configure({ sampleRate: RATE, channels: spec.channels, bitrate: spec.bitrate });
+  encoder.configure({ sampleRate: RATE, channels: CHANNELS, bitrate: C.mp3Bitrate });
   const scale = gain / 32768;
   let blocks = 0;
   for (let cursor = start; cursor < end; cursor += C.encodeBlockFrames) {
@@ -150,13 +148,12 @@ async function encode(id, quality, startFrame, endFrame, gain) {
     const bytes = getRange(cursor, count);
     const ints = new Int16Array(bytes);
     const left = new Float32Array(count);
-    const right = spec.channels === 2 ? new Float32Array(count) : null;
+    const right = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       left[i] = ints[i * 2] * scale;
-      if (right) right[i] = ints[i * 2 + 1] * scale;
-      else left[i] = (left[i] + ints[i * 2 + 1] * scale) * 0.5;
+      right[i] = ints[i * 2 + 1] * scale;
     }
-    const result = right ? encoder.encode([left, right]) : encoder.encode([left]);
+    const result = encoder.encode([left, right]);
     const output = dataBytes(result);
     if (output.length) postMessage({ id, type: "encoded", data: output.buffer }, [output.buffer]);
     if (++blocks % C.encodeYieldBlocks === 0) {
@@ -190,7 +187,7 @@ self.addEventListener("message", async (event) => {
     else if (type === "finishRecording") { requireOpen(); meta.recording = false; completePeak(); postPeaks(); flush(); reply(id, { type: "result", meta }); }
     else if (type === "read") reply(id, { type: "result", data: getRange(message.startFrame, message.frameCount) });
     else if (type === "encode") {
-      const result = await encode(id, message.quality, message.startFrame, message.endFrame, message.gain);
+      const result = await encode(id, message.startFrame, message.endFrame, message.gain);
       reply(id, { type: "result", ...result });
     } else if (type === "delete") {
       requireOpen(); pcmHandle.truncate(0); meta = { startedAt: null, source: null, saved: false, cropStart: 0, cropEnd: 0, frames: 0 }; flush();

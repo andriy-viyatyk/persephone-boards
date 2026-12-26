@@ -34,5 +34,6 @@ globalThis.AudioRecorderConstants = Object.freeze({
   restoreScanFrames: 48000,
   lockWaitMs: 3000,
   storageRetryMs: 100,
-  quality: Object.freeze({ voice: { channels: 1, bitrate: 96 }, standard: { channels: 2, bitrate: 192 }, high: { channels: 2, bitrate: 320 } })
+  // Stereo MP3 bitrate in kbps: the highest that MP3 allows.
+  mp3Bitrate: 320
 });

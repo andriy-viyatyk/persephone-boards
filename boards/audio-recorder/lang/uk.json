@@ -19,10 +19,6 @@
     "volume.microphone": "Гучність мікрофона",
     "volume.computer": "Гучність звуку комп’ютера",
     "crop.reset": "Скинути обрізання",
-    "quality.label": "Якість MP3",
-    "quality.voice": "Голос · Моно 96 kbps",
-    "quality.standard": "Стандартна · Стерео 192 kbps",
-    "quality.high": "Висока · Стерео 320 kbps",
     "save.action": "Зберегти як MP3",
     "save.dialogTitle": "Зберегти запис як MP3",
     "save.mp3Filter": "Аудіо MP3",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Замінити",
     "confirm.deleteMessage": "Запис буде видалено. Збережені з нього файли MP3 не постраждають.",
     "status.restoredSaved": "Збережено",
-    "status.starting": "Запуск…",
-    "maximize.label": "Максимальна гучність",
-    "maximize.tip": "Рівномірно збільшує гучність залишеної частини, щоб її найгучніший момент був трохи нижче максимуму. Баланс звуку не зміниться.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Запуск…"
   }
 }

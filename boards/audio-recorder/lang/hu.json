@@ -19,10 +19,6 @@
     "volume.microphone": "Mikrofon hangereje",
     "volume.computer": "Számítógép hangereje",
     "crop.reset": "Vágás visszaállítása",
-    "quality.label": "MP3-minőség",
-    "quality.voice": "Beszéd · Mono 96 kbps",
-    "quality.standard": "Normál · Sztereó 192 kbps",
-    "quality.high": "Kiváló · Sztereó 320 kbps",
     "save.action": "Mentés MP3-ként",
     "save.dialogTitle": "Felvétel mentése MP3-ként",
     "save.mp3Filter": "MP3-hang",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Csere",
     "confirm.deleteMessage": "A felvétel törlődik. A belőle mentett MP3-fájlokat ez nem érinti.",
     "status.restoredSaved": "Mentve",
-    "status.starting": "Indítás…",
-    "maximize.label": "Hangerő maximalizálása",
-    "maximize.tip": "Egyenletesen növeli a megtartott rész hangerejét, amíg a leghangosabb pontja éppen a maximum alá nem kerül. A hang egyensúlya nem változik.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Indítás…"
   }
 }

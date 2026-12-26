@@ -19,10 +19,6 @@
     "volume.microphone": "Volume del microfono",
     "volume.computer": "Volume audio del computer",
     "crop.reset": "Reimposta taglio",
-    "quality.label": "Qualità MP3",
-    "quality.voice": "Voce · Mono 96 kbps",
-    "quality.standard": "Standard · Stereo 192 kbps",
-    "quality.high": "Alta · Stereo 320 kbps",
     "save.action": "Salva come MP3",
     "save.dialogTitle": "Salva registrazione come MP3",
     "save.mp3Filter": "Audio MP3",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Sostituisci",
     "confirm.deleteMessage": "La registrazione verrà eliminata. I file MP3 salvati da essa non saranno interessati.",
     "status.restoredSaved": "Salvata",
-    "status.starting": "Avvio…",
-    "maximize.label": "Massimizza volume",
-    "maximize.tip": "Aumenta uniformemente il volume della parte conservata finché il punto più alto non è appena sotto il massimo. Il bilanciamento del suono non cambia.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Avvio…"
   }
 }

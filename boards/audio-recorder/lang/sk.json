@@ -19,10 +19,6 @@
     "volume.microphone": "Hlasitosť mikrofónu",
     "volume.computer": "Hlasitosť zvuku počítača",
     "crop.reset": "Obnoviť orezanie",
-    "quality.label": "Kvalita MP3",
-    "quality.voice": "Hlas · Mono 96 kbps",
-    "quality.standard": "Štandardná · Stereo 192 kbps",
-    "quality.high": "Vysoká · Stereo 320 kbps",
     "save.action": "Uložiť ako MP3",
     "save.dialogTitle": "Uložiť nahrávku ako MP3",
     "save.mp3Filter": "Zvuk MP3",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "Nahradiť",
     "confirm.deleteMessage": "Nahrávka sa odstráni. Uložené MP3 súbory z nej zostanú nedotknuté.",
     "status.restoredSaved": "Uložené",
-    "status.starting": "Spúšťa sa…",
-    "maximize.label": "Maximalizovať hlasitosť",
-    "maximize.tip": "Rovnomerne zvýši hlasitosť ponechanej časti, kým jej najhlasnejší bod nebude tesne pod maximom. Vyváženie zvuku sa nezmení.",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "Spúšťa sa…"
   }
 }

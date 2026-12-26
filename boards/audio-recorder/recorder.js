@@ -42,7 +42,6 @@
       this.el("record").addEventListener("click", () => this.recording ? this.stopRecording() : this.startRecording());
       this.el("delete").addEventListener("click", () => this.deleteRecording());
       this.el("play").addEventListener("click", () => this.togglePlayback());
-      this.el("quality").addEventListener("change", () => { this.options.quality = this.el("quality").value; this.persist(); });
       this.el("mic-volume").addEventListener("input", () => this.volumeChanged("microphone", "mic-volume"));
       this.el("computer-volume").addEventListener("input", () => this.volumeChanged("computer", "computer-volume"));
       this.el("start-here").addEventListener("click", () => this.setCropStart(this.playhead));
@@ -50,7 +49,6 @@
       this.el("crop-reset").addEventListener("click", () => this.setCrop(0, this.duration));
       this.el("crop-start").addEventListener("change", () => this.readTimeField("start"));
       this.el("crop-end").addEventListener("change", () => this.readTimeField("end"));
-      this.el("maximize").addEventListener("change", () => { this.options.maximize[this.soundSource()] = this.el("maximize").checked; this.persist(); this.render(); });
       this.el("save").addEventListener("click", () => this.saveAsMp3());
       this.el("dialog-cancel").addEventListener("click", () => this.el("confirm-dialog").close("cancel"));
       this.el("dialog-confirm").addEventListener("click", () => this.el("confirm-dialog").close("confirm"));
@@ -62,7 +60,6 @@
     renderStatic() {
       window.AudioRecorderI18n.bind();
       document.title = t("app.title");
-      this.el("quality").value = this.options.quality;
       this.el("mic-volume").value = String(this.options.microphoneVolume); this.el("computer-volume").value = String(this.options.computerVolume);
       this.renderVolumes(); this.render();
     }
@@ -107,7 +104,7 @@
       const meta = result.meta || {};
       this.peaks = result.peaks || new Float32Array(0); this.peakLength = this.peaks.length; this.peakCapacity = this.peaks.length;
       this.duration = (meta.frames || 0) / C.sampleRate; this.bytes = result.bytes || 0; this.cropStart = Math.min(meta.cropStart || 0, this.duration);
-      this.cropEnd = Math.min(meta.cropEnd || this.duration, this.duration); this.saved = Boolean(meta.saved); this.recordedSource = meta.source; this.gainKey = "";
+      this.cropEnd = Math.min(meta.cropEnd || this.duration, this.duration); this.saved = Boolean(meta.saved); this.gainKey = "";
       this.player.setRange(this.cropStart, this.cropEnd);
       this.startedAt = meta.startedAt ? Date.parse(meta.startedAt) : 0;
       if (this.duration && this.cropEnd - this.cropStart < C.cropMinimumSeconds) { this.cropStart = 0; this.cropEnd = this.duration; }
@@ -121,11 +118,9 @@
       }
       this.peaks.set(values, this.peakLength); this.peakLength = needed; this.renderWaveform();
     }
-    /** The source of the recording on screen, or of the next one when there is none. */
-    soundSource() { return this.duration && !this.recording && this.recordedSource || this.options.source; }
-    /** Playback, waveform and MP3 all use this factor. It is the same for every sample, so the sound's balance does not change. */
+    /** Maximize volume: playback, waveform and MP3 all use this factor. It is the same for every sample, so the sound's balance does not change. */
     gain() {
-      if (this.recording || !this.duration || !this.options.maximize[this.soundSource()]) return 1;
+      if (this.recording || !this.duration) return 1;
       const key = `${this.cropStart}|${this.cropEnd}|${this.peakLength}`;
       if (this.gainKey !== key) {
         this.gainKey = key;
@@ -155,10 +150,7 @@
       this.el("record").disabled = !this.ready || this.stopping;
       for (const id of ["delete", "play", "crop-start", "crop-end", "start-here", "end-here", "save"]) this.el(id).disabled = empty;
       this.el("crop-reset").disabled = empty || (this.cropStart === 0 && this.cropEnd === this.duration);
-      this.el("quality").disabled = busy;
-      const gain = this.gain(); this.player.setGain(gain);
-      this.el("maximize").checked = this.options.maximize[this.soundSource()]; this.el("maximize").disabled = busy;
-      this.el("maximize-gain").textContent = gain > 1 ? t("maximize.gain", { value: (20 * Math.log10(gain)).toFixed(1) }) : "";
+      this.player.setGain(this.gain());
       this.el("wave-empty").hidden = this.duration > 0 || this.recording;
       this.renderToggle("record", this.recording, "record.startTip", "record.stopTip");
       this.renderToggle("play", this.player.playing, "play.startTip", "play.pauseTip");
@@ -218,7 +210,7 @@
         const sound = new Promise((resolve) => { this.soundArrived = resolve; });
         let waiting = [];
         const append = (samples) => this.engine.append(samples).catch((error) => this.storageFailed(error));
-        const previous = { duration: this.duration, bytes: this.bytes, cropStart: this.cropStart, cropEnd: this.cropEnd, peaks: this.peaks, peakLength: this.peakLength, peakCapacity: this.peakCapacity, saved: this.saved, recordedSource: this.recordedSource, startedAt: this.startedAt };
+        const previous = { duration: this.duration, bytes: this.bytes, cropStart: this.cropStart, cropEnd: this.cropEnd, peaks: this.peaks, peakLength: this.peakLength, peakCapacity: this.peakCapacity, saved: this.saved, startedAt: this.startedAt };
         this.restorePrevious = () => { Object.assign(this, previous); this.player.setRange(this.cropStart, this.cropEnd); };
         this.duration = 0; this.bytes = 0; this.cropStart = 0; this.cropEnd = 0; this.peakLength = 0; this.peaks = new Float32Array(0); this.peakCapacity = 0;
         const audio = await this.getAudio();
@@ -243,7 +235,7 @@
         await sound;
         if (!this.recording || token !== this.captureToken) return;
         await this.engine.begin(new Date(this.startedAt).toISOString(), this.options.source);
-        this.restorePrevious = null; this.recordedSource = this.options.source; this.gainKey = "";
+        this.restorePrevious = null; this.gainKey = "";
         for (const samples of waiting) append(samples);
         waiting = null;
         this.capturing = true; this.render();
@@ -379,7 +371,7 @@
         const path = await window.persephone.saveFileDialog({ title: t("save.dialogTitle"), defaultPath: t("save.filename", { stamp }), filters: [{ name: t("save.mp3Filter"), extensions: ["mp3"] }] });
         if (!path) return;
         const dialog = this.el("encode-dialog"); this.el("encode-progress").value = 0; dialog.showModal();
-        const job = await this.engine.encode(this.options.quality, Math.round(this.cropStart * C.sampleRate), Math.round(this.cropEnd * C.sampleRate), this.gain(), (value) => { this.el("encode-progress").value = value; });
+        const job = await this.engine.encode(Math.round(this.cropStart * C.sampleRate), Math.round(this.cropEnd * C.sampleRate), this.gain(), (value) => { this.el("encode-progress").value = value; });
         this.encodeJob = job;
         const bytes = await job.promise; this.encodeJob = null; if (dialog.open) dialog.close();
         if (!bytes) return;

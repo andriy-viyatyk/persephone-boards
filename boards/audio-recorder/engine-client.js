@@ -49,11 +49,11 @@ window.AudioEngineClient = class AudioEngineClient {
   markUnsaved() { return this.request("markUnsaved"); }
   finishRecording() { return this.request("finishRecording"); }
   deleteRecording() { return this.request("delete"); }
-  async encode(quality, startFrame, endFrame, gain, onProgress) {
+  async encode(startFrame, endFrame, gain, onProgress) {
     const id = this.nextId++;
     const promise = new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject, chunks: [], onProgress });
-      this.worker.postMessage({ id, type: "encode", quality, startFrame, endFrame, gain });
+      this.worker.postMessage({ id, type: "encode", startFrame, endFrame, gain });
     });
     return { id, promise, cancel: () => this.worker.postMessage({ type: "cancel", jobId: id }) };
   }

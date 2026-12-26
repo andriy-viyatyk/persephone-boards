@@ -19,10 +19,6 @@
     "volume.microphone": "麦克风音量",
     "volume.computer": "电脑音频音量",
     "crop.reset": "重置裁剪",
-    "quality.label": "MP3 音质",
-    "quality.voice": "语音 · 单声道 96 kbps",
-    "quality.standard": "标准 · 立体声 192 kbps",
-    "quality.high": "高 · 立体声 320 kbps",
     "save.action": "保存为 MP3",
     "save.dialogTitle": "将录音保存为 MP3",
     "save.mp3Filter": "MP3 音频",
@@ -71,9 +67,6 @@
     "confirm.overwriteAction": "替换",
     "confirm.deleteMessage": "录音将被删除。从中保存的 MP3 文件不受影响。",
     "status.restoredSaved": "已保存",
-    "status.starting": "正在启动…",
-    "maximize.label": "最大化音量",
-    "maximize.tip": "均匀提高保留部分的音量，使最响处刚好低于最大值。声音平衡不会改变。",
-    "maximize.gain": "+{value} dB"
+    "status.starting": "正在启动…"
   }
 }

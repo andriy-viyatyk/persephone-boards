@@ -4,6 +4,34 @@ The board id and folder remain `claude-agent`.
 
 Standalone provider board; it is not a custom editor and has no file association. The resident service implements the vendor-neutral `agent.session` v1 protocol and the local chat page uses the same service channel and protocol.
 
+## The page
+
+Plain HTML and ES modules, no build. The look and the controls come from **persephone-ui-kit**, a copy of which is in
+`lib/ui-kit/` (`VERSION.txt` says which one, with the address of its documentation). Never change a file there. Before you
+change a control, read its page in the kit's documentation; take a component before you write your own, and use only
+`--pk-*` variables in `app.css`, which holds the layout and what is special to a chat.
+
+| File | Owns |
+|---|---|
+| `app.js` | the texts of the kit in the page's language, then `src/start.js`. The parts of the page make their components when they are loaded, so nothing but `app.js` may import them before the texts are set |
+| `src/store.js` | what the page knows: engines, stored sessions, open views (`current` is the one on the screen) |
+| `src/service.js`, `src/prefs.js` | channels to the service; preferences, with the prefix of their storage keys |
+| `src/session-list.js`, `src/session-menus.js` | the sidebar: tree, search, list of subagents, context menus |
+| `src/sessions.js`, `src/events.js` | the life of a session view; what a running session tells the page |
+| `src/transcript.js`, `src/markdown.js`, `src/approvals.js`, `src/find.js` | messages and lines between them; agents' Markdown; cards that wait for an answer; find in the chat |
+| `src/composer.js`, `src/images.js`, `src/sending.js`, `src/voice.js`, `src/commands.js` | the message box, attachments, sending and follow-ups, dictation, the `/` menu |
+| `src/engine.js`, `src/choice-menu.js` | the chips for engine, mode, model and effort, and their lists |
+| `src/config.js`, `src/profile-editor.js`, `src/profiles.js`, `src/wake-settings.js` | the configuration and its three tabs |
+| `src/panels.js`, `src/status.js`, `src/layout.js`, `src/footer.js`, `src/wake.js`, `src/agent-model.js` | `/mcp` and `/context`; title, status and errors; the narrow window; what Persephone draws around the page; the wake word; AI Vision |
+
+- The modules import each other in circles. That works as long as a module uses the others only inside of functions, and not while it is loaded.
+- A view keeps its own transcript element. `keepAtEnd()` in `transcript.js` is the only place that asks whether the user is at the end: that
+  makes the browser lay out the whole chat, so of many changes at once only the outermost call asks. Asking for each of 600 stored entries took 30 s.
+- Everything in `.messages` is in a block layout, not in a flex column, for the same reason.
+- `src/find.js` deletes one rule of the kit's stylesheet that made every new element cost 50 ms in a long chat. Look whether it is still needed when you update the kit.
+- `/` opens a list above the message box while the focus stays in it, so `commands.js` handles its keys itself: the kit's `Suggestions` are only for an `<input>`.
+- In a window of up to 620 px the page shows either the sessions or the chat (`data-narrow`, `app.css`).
+
 ## Runtime design
 
 - With a **live** transcription provider, a wake request ends on **transcription inactivity**, not on
@@ -23,8 +51,8 @@ Standalone provider board; it is not a custom editor and has no file association
   `wake.listen` request: the provider needs only ONE requested phrase to have enrollments, so a stop word
   enrolled later starts working without a code change.
 - `wake-assistant.js` owns the page's wake controller, in-memory audio ring and request buffer, channels,
-  transcription, stop cut, silence handling and turn lifecycle. `app.js` connects it to the marked session
-  and owns the listening settings and provider-bound Configure Wake Word route. The Wake Word board owns enrollment, transient review and playback; it shows approximate sample lengths and stores only embeddings and metadata. `scripts/service.mjs` owns the private local-only `wake-owner`
+  transcription, stop cut, silence handling and turn lifecycle. `src/wake.js` connects it to the marked session;
+  `src/wake-settings.js` owns the listening settings and the provider-bound Configure Wake Word route. The Wake Word board owns enrollment, transient review and playback; it shows approximate sample lengths and stores only embeddings and metadata. `scripts/service.mjs` owns the private local-only `wake-owner`
   lease channel; one page owns it until close, loss of trust or service exit.
 - Tune the commented constants at the top of `wake-assistant.js` together: pre-roll, request hold-back,
   maximum request, default silence, no-speech timeout and interrupt wait. The hold-back is not a guarantee;
@@ -32,7 +60,7 @@ Standalone provider board; it is not a custom editor and has no file association
 - Page preferences in `claude-agent:*` localStorage use `wake-mode`, `wake-session` (`{provider,id}`),
   `wake-threshold`, `wake-silence` and `wake-device`. Storage events propagate preferences between pages;
   ordinary dictation and Wake mode both use `wake-device`, validated against `audio.devices()` and captured through `audio@1` with default host processing. Do not add a separate dictation-device setting or use page `getUserMedia`.
-  only the service lease arbitrates ownership. `app.js` caches the shipped `wake-instructions.md` and its
+  only the service lease arbitrates ownership. `src/wake.js` caches the shipped `wake-instructions.md` and its
   SHA-256 version, and checks raw transcript user entries after the last compaction before each page prompt.
   It prepends a versioned apply or revoke block when needed. Show it in a separate collapsed disclosure before
   the user message, but omit the text from titles and AI Vision output; stored transcripts retain it. Marker changes do not reconnect sessions. Joined agents and cross-board callers
@@ -54,7 +82,7 @@ session skipped the prompt while local page sessions did not, which is backwards
 mind:** `cross-board-permission-ceiling` therefore gates native tools only, not Persephone MCP calls — and
 that surface includes `execute_script`. Re-add `&& !session.crossBoard` in both providers to narrow it.
 
-The page deliberately does NOT persist the chosen permission mode (`app.js:516`): every new chat starts in
+The page deliberately does NOT persist the chosen permission mode (`viewMode()` in `src/engine.js`): every new chat starts in
 Auto and `rememberSession()` keeps only `{ id, provider, cwd }`. Restoring an elevated mode would bring a
 voice-triggered session back with approvals disabled. If that ever changes, scope it to the marked wake
 session rather than every chat.
@@ -74,7 +102,10 @@ The service owns `instructions.md` for Claude and `instructions-codex.md` for Co
 
 Follow-up messages ("steer", capability flag `steer`) are also board-page-only: a `send` with `steer: true` while a turn runs joins that turn; cross-board callers, slash commands, and a send without the flag still get `busy`, so the v1 contract is unchanged. The provider answers with page events `user-input { id, state: queued | delivered | next-turn | cancelled }` and, for Codex, `stream-reset` (a steer abandons reply text still streaming). A steer emits no `turn-started` and does not count toward `maxUserTurns`; when steers are still pending at a turn result, the provider holds that `turn-ended` (carrying its usage) so the page sees one turn. Claude pushes a uuid-stamped user message onto the live input stream; the CLI folds it in after the next tool result, or runs it as a follow-up turn when no tool boundary is left. The signals used — the untyped `command_lifecycle` frame, `result.user_message_uuids`, and `interrupt({ cancelQueued: true })` — are undocumented in the SDK 0.3.302 typings, so holding a turn has a timer fallback (`STEER_FOLLOW_UP_WAIT_MS`). Codex uses `turn/steer` with `expectedTurnId`; when Codex refuses (no active turn, review or compact turns) the text is held and starts the next turn. Cancel drops follow-ups the agent has not picked up and the page puts their text back in the composer. Group chat keeps its own queue-until-idle routing.
 
-The chat page renders agent text with vendored marked 15.0.12 and DOMPurify 3.4.16 (`lib/`, see `lib/VERSION.txt`) and the catalog `markdown.css` skin; always sanitize marked output.
+Agents' text is untrusted. It is shown only by the kit's `MarkdownViewer` (`src/markdown.js`), which takes out scripts, forms, frames, classes, ids and `on…`
+attributes; never write it into `innerHTML`. `resolveUrl()` there lets a link lead only to the web, a mail or a file, and shows only pictures that are in the
+text itself: one from the web would tell its server that the text was read. The Content-Security-Policy in `index.html` is the second line; keep it strict.
+It also blocks inline `style="…"` in the HTML of a message, which the log reports as a violation; that is expected.
 
 The SDK's `SpawnOptions` and `SpawnedProcess` declarations are from pinned version 0.3.302. Custom spawn replaces SDK default spawning; `ChildProcess` satisfies the declared process interface. `settingSources` is explicitly `user`, `project`, and `local`. The `PreToolUse` hook must remain enabled for every contract mode because native permission settings may auto-allow tools.
 
@@ -87,7 +118,7 @@ agent means writes inside its own project, not the main chat's.
 
 ## Authoring and release
 
-Keep browser CSP limited to local assets, use Persephone `--p-*` theme tokens, and localize page text with `i18n.js` and `lang/en.json`. Do not add `node_modules`, SDK code, a bundled package, or a build script. Increase `version` and add a matching `WHATS-NEW.md` heading for release changes. Capture the catalog screenshot in the running development app with synthetic content and no personal paths or data.
+Keep browser CSP limited to local assets, use only the kit's `--pk-*` variables, and localize page text with `i18n.js` and `lang/en.json`. Do not add `node_modules`, SDK code, a bundled package, or a build script. Increase `version` and add a matching `WHATS-NEW.md` heading for release changes. Capture the catalog screenshot in the running development app with synthetic content and no personal paths or data.
 
 ## Group-chat lifecycle
 

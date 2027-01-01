@@ -25,7 +25,7 @@ pages[pageId].editor.app.getStats()
 ```
 
 Every sheet with its used range and dimensions, plus the state of the view — sort, filters, search
-text, column order, selection. That tells you both what is in the file and what the user is
+text, column order, hidden columns, selection. That tells you both what is in the file and what the user is
 currently looking at.
 
 ## The two sources, and which one answers your question
@@ -55,7 +55,7 @@ switch is a visible change to the user's view.
 | `getSheets()` | Every worksheet, its used range, and which is active |
 | `search(query, options?)` | Cells whose displayed text matches, as A1 addresses |
 | `getColumnValues(column)` | The distinct **displayed** values of one column |
-| `saveCsv(path, range?)` / `saveMarkdown(path, range?)` | Write a range to a file — no size bound |
+| `saveCsv(range?, options?)` / `saveMarkdown(range?, options?)` | The same text without the size bound; you save it yourself |
 
 Ranges accept every shape a spreadsheet user writes: `"B2:D50"` for a block, `"B2"` for one cell,
 `"B:D"` for whole columns, `"2:50"` for whole rows, or omitted for the sheet's whole used range.
@@ -70,8 +70,8 @@ value behind it (`19.5`, an ISO date string) when you need to compute with it.
 ### Size
 
 A call result is bounded to about 20,000 cells and **truncates rather than failing**, telling you
-how many rows of how many it gave you. For a whole large sheet use `saveCsv(path)` — that one has
-no bound — and read the file.
+how many rows of how many it gave you. For a whole large sheet use `saveCsv()` — that one has
+no bound.
 
 ## Driving the grid
 
@@ -82,12 +82,14 @@ no bound — and read the file.
 | `goToSheet(name)` | Switch tab. Rebuilds the grid, so that sheet's sort, filters, search and selection are gone |
 | `setSearch(text)` | Type in the toolbar search box. `""` clears it |
 | `setSort(column, direction)` | `"asc"` / `"desc"`; `setSort(null)` clears |
-| `setFilter(column, values)` | Filter to these values; `setFilter(column, null)` removes that column's filter |
+| `setFilter(column, values)` | Filter to these values, or by a condition, see below; `setFilter(column, null)` removes that column's filter |
 | `clearFilters()` | Remove every filter |
 | `selectRange(range)` | Select cells, as a drag would |
 | `scrollTo(range)` | Bring a cell into view without changing the selection |
 | `showCells(range)` | Select **and** scroll — this is how you point at something |
 | `setColumnOrder(columns)` / `moveColumn(column, before?)` | Reorder; `setColumnOrder(null)` restores spreadsheet order |
+| `setHiddenColumns(columns)` | Hide exactly these columns; `[]` shows all. The search box doesn't look into hidden ones |
+| `clearSelection()` | Clear the selection |
 | `getSelectionText(mode?)` / `copySelection(mode?)` | Read the selection / put it on the system clipboard |
 | `reload()` | Re-read the file from disk |
 
@@ -107,6 +109,19 @@ app.setFilter("D", ["$19.50"])      // pass those strings verbatim
 If you get it wrong, `setFilter` tells you: it checks the values you passed against the column's
 real ones and says which are not there, rather than leaving you with an empty grid and no reason.
 
+### A condition instead of values
+
+`setFilter` also takes any condition that the user can choose in the funnel, and `getView().filters` reports it as `condition`:
+
+```js
+app.setFilter("D", { op: "range", from: 5, to: null })                      // the numbers BEHIND the cells
+app.setFilter("B", { op: "range", from: "2026-01-01", to: "2026-03-31" })   // days
+app.setFilter("A", { op: "contains", text: "north pier" })                  // all words, in any order
+app.setFilter("F", { op: "notIn", values: ["closed"] })                     // also: startsWith, equals, blank, notBlank
+```
+
+Only a range compares the underlying values. All others read the displayed text.
+
 ### Selection is a rectangle ON SCREEN
 
 A grid selection is a rectangle of what is displayed, not of the sheet. So `selectRange` refuses,
@@ -115,6 +130,7 @@ with a specific reason, when:
 - a **filter** is hiding one of the rows → `clearFilters()` first
 - a **sort** has moved the rows apart → `setSort(null)` first
 - a **reordered column** has put a gap between the columns → `setColumnOrder(null)` first
+- a column is **hidden** → `setHiddenColumns([])` first
 
 Take the refusal at face value and clear the thing it names; do not select a different range and
 hope. The reverse also holds: `getView().selection` reports the exact row numbers and column
@@ -143,7 +159,7 @@ These compact examples show the model's returned shapes; cell contents and view 
 ```text
 getStats() -> { fileName, filePath, sheetCount, sheets: [...], view: {...}, note }
 getSheets() -> { count: 2, active: "Sales", sheets: [{ name: "Sales", active: true, parsed: true, empty: false, range: "A1:B2", firstRow: 1, lastRow: 2, columns: "A–B", rowCount: 2, columnCount: 2 }, ...] }
-getView() -> { sheet: "Sales", hasGrid: true, rowCount: 2, totalRowCount: 2, hiddenByFilters: 0, sort: null, filters: [], search: null, columnOrder: ["A", "B"], columnsReordered: false, selection: null, visible: { firstRow: 1, lastRow: 2, note: "..." } }
+getView() -> { sheet: "Sales", hasGrid: true, rowCount: 2, totalRowCount: 2, hiddenByFilters: 0, sort: null, filters: [], search: null, columnOrder: ["A", "B"], columnsReordered: false, hiddenColumns: [], selection: null, visible: { firstRow: 1, lastRow: 2, note: "..." } }
 getCells("A1:B2") -> { sheet: "Sales", range: "A1:B2", source: "sheet", columns: ["A", "B"], rowCount: 2, rows: [{ row: 1, cells: ["Name", "Price"] }, { row: 2, cells: ["Ada", "$19.50"] }] }
 getMarkdown("A1:B2") -> "| A | B |\n| --- | --- |\n| Name | Price |\n| Ada | $19.50 |"
 getCsv("A1:B2") -> "Name,Price\nAda,$19.50"
@@ -163,6 +179,7 @@ scrollTo("B2") -> { scrolledTo: "B2", sheet: "Sales" }
 showCells("A2:B2") -> { selection: <selection description>, scrolledTo: "A2", note: "..." }
 setColumnOrder(["B", "A"]) -> { columnOrder: ["B", "A"], note: "..." }
 moveColumn("B", "A") -> the same result shape as setColumnOrder()
+setHiddenColumns(["B"]) -> { hiddenColumns: ["B"], columnOrder: ["A"], note: "..." }
 copySelection() -> { copied: true, mode: "copy", note: "..." }
 reload() -> { sheet: "Sales", note: "..." }
 openRangePage("A1:B2") -> return value from Persephone's openContent call for a Markdown page
@@ -173,8 +190,7 @@ In `getCells()` each row is `{ row, cells }`; `row` is the 1-based Excel row num
 ## Not features
 
 - **No editing.** The grid is not editable and there is no write path to the open workbook. `save*`
-  writes **new** files, at absolute paths you name (a relative path is refused — it would land
-  inside the board's own folder).
+  return text, and write no file.
 - **No formulas.** The board parses cached results, not formula text. A formula cell reads as its
   last computed value.
 - **No merged-cell spans.** A merge's value is in its top-left cell; the rest read as empty.

@@ -10,7 +10,7 @@
     "state.noSheets": "Ez a munkafüzet nem tartalmaz munkalapokat.",
     "state.openError": "Nem sikerült megnyitni ezt a fájlt.",
     "sheets.label": "Munkalapok",
-    "sheets.all": "Összes munkalap",
+    "kit.advanced.allTabs": "Összes munkalap",
     "summary.rows": "Sorok: {count}",
     "summary.rowsOf": "Sorok: {shown} / {count}",
     "summary.count": "Darab: {count}",

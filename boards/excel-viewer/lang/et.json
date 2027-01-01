@@ -10,7 +10,7 @@
     "state.noSheets": "Selles töövihikus pole töölehti.",
     "state.openError": "Faili avamine nurjus.",
     "sheets.label": "Lehed",
-    "sheets.all": "Kõik lehed",
+    "kit.advanced.allTabs": "Kõik lehed",
     "summary.rows": "Ridu: {count}",
     "summary.rowsOf": "Ridu: {shown}/{count}",
     "summary.count": "Arv: {count}",

@@ -10,7 +10,7 @@
     "state.noSheets": "이 통합 문서에 시트가 없습니다.",
     "state.openError": "이 파일을 열 수 없습니다.",
     "sheets.label": "시트",
-    "sheets.all": "모든 시트",
+    "kit.advanced.allTabs": "모든 시트",
     "summary.rows": "행: {count}",
     "summary.rowsOf": "행: {count}개 중 {shown}개",
     "summary.count": "개수: {count}",

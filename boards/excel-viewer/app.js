@@ -1,17 +1,16 @@
 // Excel Viewer: shows the workbook that Persephone opens with this board. It only reads, and never writes the file.
 //
 //   workbook.js       the file, and a sheet as columns and rows
-//   sheet-tabs.js     the tabs at the bottom
 //   summary.js        rows, or count and sum of the selection, at the bottom right
 //   xlsx-aivision.js  the model for agents
 //   i18n.js           texts
 //
 // CLAUDE.md says why things are as they are.
 
+import { TabBar } from "./lib/ui-kit/advanced.js";
 import { AVGrid } from "./lib/ui-kit/av-grid.js";
 import { fillIcons, showProgress, startClearButtons, startTooltips } from "./lib/ui-kit/core.js";
 import { t, translatePage } from "./i18n.js";
-import { SheetTabs } from "./sheet-tabs.js";
 import { Summary } from "./summary.js";
 import { sheetToGrid, Workbook } from "./workbook.js";
 import { createAiVisionModel } from "./xlsx-aivision.js";
@@ -30,7 +29,7 @@ const byName = (name) => document.querySelector(`[data-name="${name}"]`);
 const fileNameElement = byName("file-name");
 const search = byName("search");
 const reloadButton = byName("reload");
-const sheetPanel = byName("sheet");
+const content = document.querySelector(".xl-content");
 const message = byName("message");
 const columnsPlace = document.querySelector(".xl-columns");
 const bottom = document.querySelector(".xl-bottom");
@@ -43,7 +42,8 @@ let activeSheet = null;
 /** A new one for each sheet; null for an empty sheet and without a file. Don't keep it anywhere else. */
 let grid = null;
 
-const tabs = new SheetTabs(document.querySelector(".xl-tabs"), byName("all-sheets"), openSheet);
+const tabs = new TabBar({ label: t("sheets.label"), edge: "bottom", onChange: openSheet });
+bottom.prepend(tabs.mount());
 const summary = new Summary(byName("summary"));
 
 // It gets functions and no values, because all of them change.
@@ -79,11 +79,17 @@ const ROW_NUMBERS = {
     render: (cell) => String(cell.row.__row),
 };
 
-/** The user has chosen a sheet. */
+/** The names of the sheets below the grid. One sheet needs no tab. */
+function showTabs() {
+    const items = workbook.names.map((name) => ({ value: name, label: name, name: `sheet-${name}` }));
+    tabs.update({ items, value: activeSheet });
+    tabs.root.hidden = items.length < 2;
+}
+
+/** The user has chosen a sheet; its tab is selected already. */
 async function openSheet(name) {
     const opened = workbook;
     if (!opened.isRead(name)) {
-        tabs.show(opened.names, name);
         await whileCovered(async () => opened.sheet(name));
         if (workbook !== opened) return; // the file was read again meanwhile
     }
@@ -94,7 +100,7 @@ async function openSheet(name) {
 function showSheet(name) {
     removeGrid();
     activeSheet = name;
-    tabs.show(workbook.names, name);
+    showTabs();
 
     const { columns, rows } = sheetToGrid(workbook.sheet(name));
     search.disabled = rows.length === 0;
@@ -189,7 +195,7 @@ function whileCovered(read) {
         await new Promise((painted) => setTimeout(painted, 50));
         return read();
     };
-    return showProgress(work, { text: t("state.loading"), over: sheetPanel, delay: 0 });
+    return showProgress(work, { text: t("state.loading"), over: content, delay: 0 });
 }
 
 // ---- start ----

@@ -10,7 +10,7 @@
     "state.noSheets": "Esta pasta de trabalho não tem planilhas.",
     "state.openError": "Não foi possível abrir este arquivo.",
     "sheets.label": "Planilhas",
-    "sheets.all": "Todas as planilhas",
+    "kit.advanced.allTabs": "Todas as planilhas",
     "summary.rows": "Linhas: {count}",
     "summary.rowsOf": "Linhas: {shown} de {count}",
     "summary.count": "Contagem: {count}",

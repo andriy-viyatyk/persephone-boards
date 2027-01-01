@@ -6,7 +6,7 @@ the **next version** you'll release (the version `board-manifest.json` will be b
 ## 2.0.0
 - New look: the board is rebuilt with the components of Persephone's new design.
 - The sheets are tabs at the bottom, as in Excel; when they don't fit, a menu lists all of them.
-- The bar at the bottom shows the number of rows, or the count, sum and average of the selected cells.
+- Beside them stands the number of rows, or the count, sum and average of the selected cells.
 - Filters have conditions such as **contains** or **is empty**, a range for numbers, and a calendar for dates.
 - A **Columns** button hides, shows and orders columns.
 - Large files show a progress sign while they are read.

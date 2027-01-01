@@ -10,7 +10,7 @@
     "state.noSheets": "Tento zošit neobsahuje žiadne hárky.",
     "state.openError": "Súbor sa nepodarilo otvoriť.",
     "sheets.label": "Hárky",
-    "sheets.all": "Všetky hárky",
+    "kit.advanced.allTabs": "Všetky hárky",
     "summary.rows": "Riadky: {count}",
     "summary.rowsOf": "Riadky: {shown} z {count}",
     "summary.count": "Počet: {count}",

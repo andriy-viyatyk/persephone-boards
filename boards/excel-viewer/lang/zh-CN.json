@@ -10,7 +10,7 @@
     "state.noSheets": "此工作簿没有工作表。",
     "state.openError": "无法打开此文件。",
     "sheets.label": "工作表",
-    "sheets.all": "所有工作表",
+    "kit.advanced.allTabs": "所有工作表",
     "summary.rows": "行数: {count}",
     "summary.rowsOf": "行数: {shown} / {count}",
     "summary.count": "计数: {count}",

@@ -10,7 +10,7 @@
     "state.noSheets": "La cartella di lavoro non contiene fogli.",
     "state.openError": "Impossibile aprire questo file.",
     "sheets.label": "Fogli",
-    "sheets.all": "Tutti i fogli",
+    "kit.advanced.allTabs": "Tutti i fogli",
     "summary.rows": "Righe: {count}",
     "summary.rowsOf": "Righe: {shown} di {count}",
     "summary.count": "Conteggio: {count}",

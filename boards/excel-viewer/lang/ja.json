@@ -10,7 +10,7 @@
     "state.noSheets": "このブックにシートはありません。",
     "state.openError": "ファイルを開けませんでした。",
     "sheets.label": "シート",
-    "sheets.all": "すべてのシート",
+    "kit.advanced.allTabs": "すべてのシート",
     "summary.rows": "行数: {count}",
     "summary.rowsOf": "行数: {count} 行中 {shown} 行",
     "summary.count": "データの個数: {count}",

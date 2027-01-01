@@ -10,7 +10,7 @@
     "state.noSheets": "У гэтай кнізе няма аркушаў.",
     "state.openError": "Не ўдалося адкрыць гэты файл.",
     "sheets.label": "Аркушы",
-    "sheets.all": "Усе аркушы",
+    "kit.advanced.allTabs": "Усе аркушы",
     "summary.rows": "Радкі: {count}",
     "summary.rowsOf": "Радкі: {shown} з {count}",
     "summary.count": "Колькасць: {count}",

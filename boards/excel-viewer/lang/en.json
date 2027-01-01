@@ -10,7 +10,7 @@
     "state.noSheets": "This workbook has no sheets.",
     "state.openError": "Could not open this file.",
     "sheets.label": "Sheets",
-    "sheets.all": "All sheets",
+    "kit.advanced.allTabs": "All sheets",
     "summary.rows": "Rows: {count}",
     "summary.rowsOf": "Rows: {shown} of {count}",
     "summary.count": "Count: {count}",

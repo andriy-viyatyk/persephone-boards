@@ -10,7 +10,7 @@
     "state.noSheets": "Ce classeur ne contient aucune feuille.",
     "state.openError": "Impossible d’ouvrir ce fichier.",
     "sheets.label": "Feuilles",
-    "sheets.all": "Toutes les feuilles",
+    "kit.advanced.allTabs": "Toutes les feuilles",
     "summary.rows": "Lignes : {count}",
     "summary.rowsOf": "Lignes : {shown} sur {count}",
     "summary.count": "Nombre : {count}",

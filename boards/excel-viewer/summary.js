@@ -1,4 +1,4 @@
-// The text at the right of the bottom bar: how many rows are shown, or what is in the selected cells.
+// The text at the right below the sheet: how many rows are shown, or what is in the selected cells.
 
 import { locale, t } from "./i18n.js";
 

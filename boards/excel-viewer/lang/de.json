@@ -10,7 +10,7 @@
     "state.noSheets": "Diese Arbeitsmappe enthält keine Arbeitsblätter.",
     "state.openError": "Diese Datei konnte nicht geöffnet werden.",
     "sheets.label": "Blätter",
-    "sheets.all": "Alle Blätter",
+    "kit.advanced.allTabs": "Alle Blätter",
     "summary.rows": "Zeilen: {count}",
     "summary.rowsOf": "Zeilen: {shown} von {count}",
     "summary.count": "Anzahl: {count}",

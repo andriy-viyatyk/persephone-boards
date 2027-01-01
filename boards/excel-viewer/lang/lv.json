@@ -10,7 +10,7 @@
     "state.noSheets": "Šajā darbgrāmatā nav lapu.",
     "state.openError": "Nevarēja atvērt šo failu.",
     "sheets.label": "Lapas",
-    "sheets.all": "Visas lapas",
+    "kit.advanced.allTabs": "Visas lapas",
     "summary.rows": "Rindas: {count}",
     "summary.rowsOf": "Rindas: {shown} no {count}",
     "summary.count": "Skaits: {count}",

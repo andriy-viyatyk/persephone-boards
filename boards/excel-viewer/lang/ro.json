@@ -10,7 +10,7 @@
     "state.noSheets": "Acest registru de lucru nu conține foi.",
     "state.openError": "Nu s-a putut deschide acest fișier.",
     "sheets.label": "Foi",
-    "sheets.all": "Toate foile",
+    "kit.advanced.allTabs": "Toate foile",
     "summary.rows": "Rânduri: {count}",
     "summary.rowsOf": "Rânduri: {shown} din {count}",
     "summary.count": "Număr: {count}",

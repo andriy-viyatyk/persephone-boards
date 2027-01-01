@@ -25,8 +25,8 @@ this must be **> 100** for `.xlsx`. Opened plainly (no file) it shows an empty-s
    `new Workbook(bytes)` (`workbook.js`), which parses them with `XLSX.read(bytes, READ_OPTIONS)`. On a file ≥ `LAZY_MIN_BYTES`
    (4 MB) only the first sheet is parsed; the others when they are first needed. See **Load performance** below: every one of
    those choices is a measured one, and two of them are easy to "clean up" back into a 5× slower board.
-2. `SheetTabs` (`sheet-tabs.js`) shows `names` as tabs in the bottom bar, when there is more than one. They scroll in one line;
-   when they don't fit, a button in front of them opens a menu with all sheets (with a search for more than 20).
+2. `showTabs()` gives `names` to the kit's `TabBar`, in the line below the grid, inside of the sheet panel. With a single sheet it is
+   hidden. When the tabs don't fit, they scroll, and a button after them opens a menu with all sheets (with a search for more than 20).
 3. `sheetToGrid(ws)` turns one worksheet into `{ columns, rows }`, **Excel-style**:
    - One grid column per spreadsheet column of the used range, named with its **letter**; `key` is `"c" + colIndex`.
    - Each cell contributes **two** row properties: the value under the column's key (`c3`) and Excel's **text** under `d3`.
@@ -119,9 +119,7 @@ Everything is made from persephone-ui-kit in `lib/ui-kit/`; its documentation is
 has the address for this copy. Never change a file in that folder. `style.css` has only the layout and what the kit has no component
 for, with `--pk-…` variables:
 
-- **The sheet tabs.** The kit has tabs below each other (`TabList`) and a segmented control for up to five choices, and no tabs in
-  a line. These are small quiet buttons of the kit with `role="tab"` and a line of our own below the selected one.
-- **The message in place of the grid** (no file, empty sheet, error).
+- **The message in place of the grid** (no file, empty sheet, error). It lies over `.xl-content`, as the cover does, and not over the panel: the tabs below stay in reach.
 - **The row numbers**, which look like a part of the header. A rule for a cell needs two classes, `.pk-grid-data-cell.xl-row-number`,
   or the grid's own is stronger.
 - **The cover while a file is read** appears at once: its fading in would stop together with the page.
@@ -172,11 +170,10 @@ the key (authoritative, order-independent) rather than the column's `name`.
 
 | File | Role |
 |------|------|
-| `index.html` | The page: toolbar (file name, search, columns, Reload), the panel with the grid or a message, the bar with sheet tabs and summary. |
+| `index.html` | The page: toolbar (file name, search, columns, Reload), the panel with the grid or a message, and below it, in the same panel, the line with sheet tabs and summary. |
 | `style.css` | Layout, and the few things listed under "The page". |
-| `app.js` | Puts all together: `load()` (path → bytes → `Workbook`), `showSheet()` (the grid), messages. |
+| `app.js` | Puts all together: `load()` (path → bytes → `Workbook`), `showSheet()` (the grid), `showTabs()`, messages. |
 | `workbook.js` | SheetJS: `Workbook` (reading, also of single sheets), `sheetToGrid()` (worksheet → columns + rows). |
-| `sheet-tabs.js` | `SheetTabs`: tabs in one line, keyboard, and the menu with all sheets. |
 | `summary.js` | `Summary`: rows, or count, sum and average of the selection. |
 | `i18n.js` | `t()`, `locale`, and `translatePage()` for the page and the kit. |
 | `xlsx-aivision.js` | The **AiVision agent surface**, the whole of it: A1 parsing, workbook reads, grid driving, the published member list and help text. |

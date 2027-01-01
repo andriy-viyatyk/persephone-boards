@@ -23,13 +23,12 @@
         </div>
     </section>
     <section class="pk-panel xl-sheet" data-name="sheet">
-        <div class="xl-grid"></div>
-        <div class="xl-message" data-name="message" role="status" hidden></div>
-    </section>
-    <section class="pk-panel xl-bottom" hidden>
-        <div class="pk-toolbar" data-size="small">
-            <button class="pk-icon-button" data-name="all-sheets" data-i18n-title="sheets.all" hidden><svg data-icon="view-list"></svg></button>
-            <div class="xl-tabs" role="tablist" data-i18n-label="sheets.label"></div>
+        <div class="xl-content">
+            <div class="xl-grid"></div>
+            <div class="xl-message" data-name="message" role="status" hidden></div>
+        </div>
+        <!-- app.js puts the tabs of the sheets before the summary. -->
+        <div class="pk-toolbar xl-bottom" data-size="small" hidden>
             <span class="pk-toolbar-text xl-summary pk-push" data-name="summary"></span>
         </div>
     </section>

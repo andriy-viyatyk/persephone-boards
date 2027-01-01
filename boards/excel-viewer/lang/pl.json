@@ -10,7 +10,7 @@
     "state.noSheets": "Ten skoroszyt nie zawiera arkuszy.",
     "state.openError": "Nie można otworzyć tego pliku.",
     "sheets.label": "Arkusze",
-    "sheets.all": "Wszystkie arkusze",
+    "kit.advanced.allTabs": "Wszystkie arkusze",
     "summary.rows": "Wiersze: {count}",
     "summary.rowsOf": "Wiersze: {shown} z {count}",
     "summary.count": "Licznik: {count}",

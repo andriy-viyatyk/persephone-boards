@@ -10,7 +10,7 @@
     "state.noSheets": "Este libro no contiene hojas.",
     "state.openError": "No se pudo abrir este archivo.",
     "sheets.label": "Hojas",
-    "sheets.all": "Todas las hojas",
+    "kit.advanced.allTabs": "Todas las hojas",
     "summary.rows": "Filas: {count}",
     "summary.rowsOf": "Filas: {shown} de {count}",
     "summary.count": "Recuento: {count}",

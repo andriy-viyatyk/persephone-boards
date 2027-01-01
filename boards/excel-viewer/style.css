@@ -1,4 +1,4 @@
-/* Layout, and what the kit has no component for: the sheet tabs and the message in place of the grid. */
+/* Layout, and what the kit has no component for: the message in place of the grid. */
 
 html, body { height: 100%; margin: 0; }
 
@@ -9,7 +9,8 @@ html, body { height: 100%; margin: 0; }
 .xl-columns { display: contents; }
 
 /* The sheet */
-.xl-sheet { position: relative; flex: 1; min-height: 0; }
+.xl-sheet { flex: 1; min-height: 0; }
+.xl-content { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .xl-grid { flex: 1; min-height: 0; }
 
 /* The row numbers look like a part of the header. */
@@ -20,7 +21,7 @@ html, body { height: 100%; margin: 0; }
 }
 
 /* Reading a large file stops the page, also the fading in of the cover, so it has to be there at once. */
-.xl-sheet > .pk-progress-cover { animation: none; }
+.xl-content > .pk-progress-cover { animation: none; }
 
 .xl-message {
     position: absolute;
@@ -39,24 +40,8 @@ html, body { height: 100%; margin: 0; }
 .xl-message strong { color: var(--pk-text-strong); font-weight: 600; }
 .xl-message[data-tone="danger"] strong { color: var(--pk-danger); }
 
-/* Bottom bar */
-.xl-tabs {
-    display: flex;
-    flex: 0 1 auto;
-    gap: var(--pk-gap-small);
-    min-width: 96px;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-.xl-tabs:empty { display: none; }
-.xl-tab { flex: none; max-width: 240px; }
-.xl-tab > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xl-tab[aria-selected="true"] {
-    background: var(--pk-control);
-    color: var(--pk-text-strong);
-    box-shadow: inset 0 -2px var(--pk-accent);
-}
-
+/* Below the sheet: room for a tab and the button with all of them stays at any width. */
+.xl-bottom > .pk-tab-bar { min-width: 130px; }
 .xl-summary {
     flex: none;
     max-width: 60%;

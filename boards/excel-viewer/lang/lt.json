@@ -10,7 +10,7 @@
     "state.noSheets": "Šioje darbaknygėje nėra darbalapių.",
     "state.openError": "Nepavyko atidaryti šio failo.",
     "sheets.label": "Lapai",
-    "sheets.all": "Visi lapai",
+    "kit.advanced.allTabs": "Visi lapai",
     "summary.rows": "Eilutės: {count}",
     "summary.rowsOf": "Eilutės: {shown} iš {count}",
     "summary.count": "Kiekis: {count}",

@@ -34,6 +34,7 @@
   ],
   "guides": "guides",
   "languages": { "folder": "lang", "default": "en" },
+  "ownPanels": true,
   "screenshot": "screenshot.png",
   "settings": [
     { "id": "claude-executable", "type": "string", "default": "", "label": "Claude executable", "description": "Optional absolute path to the installed claude executable. Leave empty to resolve it from PATH." },

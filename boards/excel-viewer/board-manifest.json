@@ -21,6 +21,7 @@
     "geolocation": false,
     "notifications": false
   },
+  "ownPanels": true,
   "screenshot": "screenshot.png",
   "guides": "guides",
   "fileMasks": ["*.xlsx", "*.xls"],

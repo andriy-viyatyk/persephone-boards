@@ -7,14 +7,6 @@ SheetJS (xlsx) — parser
   source:  https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js
   role:    reads .xlsx (OOXML) and legacy .xls (BIFF) binary into arrays
 
-av-grid — renderer
-  version: 2.12.1
-  license: MIT
-  files:   av-grid.umd.js (renamed from the package's av-grid.umd.cjs), av-grid.css
-  source:  npm `av-grid` → dist/av-grid.umd.cjs + dist/av-grid.css
-           https://github.com/andriy-viyatyk/av-grid
-  role:    grid renderer — virtualized rendering, sorting, filtering, range select,
-           clipboard copy, context menu. Themed straight off the --p-* contract, so
-           it needs no skin file.
+See LICENSE for the full text.
 
-See LICENSE for the full Apache-2.0 (SheetJS) and MIT (av-grid) texts.
+persephone-ui-kit is in ui-kit/, with its own VERSION.txt and LICENSE.txt.

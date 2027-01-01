@@ -4,7 +4,7 @@
   "description": "A resumable agent session provider and chat board for the installed Claude and Codex CLIs.",
   "author": "Persephone",
   "repository": "https://github.com/andriy-viyatyk/persephone-boards",
-  "version": "1.12.0",
+  "version": "2.0.0",
   "minAppVersion": "5.0.18",
   "minBridgeVersion": "1.51.0",
   "permissions": {
@@ -34,6 +34,7 @@
   ],
   "guides": "guides",
   "languages": { "folder": "lang", "default": "en" },
+  "ownPanels": true,
   "screenshot": "screenshot.png",
   "settings": [
     { "id": "claude-executable", "type": "string", "default": "", "label": "Claude executable", "description": "Optional absolute path to the installed claude executable. Leave empty to resolve it from PATH." },

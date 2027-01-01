@@ -1,3 +1,12 @@
+## 2.0.0
+- New look: the board is rebuilt with the components of Persephone's new design, in panels like the rest of Persephone.
+- **Ctrl+F**, or the magnifier in the chat's header, finds text in the open chat, with the number of places and buttons for the next and previous one.
+- In a narrow window the board shows either the sessions or the chat.
+- Arrow keys and Enter work in the session list, also from its search box.
+- A link to a file opens it at its line, for links such as `src/app.js#L12`.
+- Pictures from the web in a reply are shown as links only, so that reading a reply doesn't tell their server about it.
+- The agent profiles are a list with a form beside it.
+
 ## 1.12.0
 - Right-click a working folder and choose **Open in new tab** to open it as a new Persephone page with the File Explorer rooted at that folder.
 - The **Agents** panel starts folded, and its header shows how many subagents are running out of those listed (for example **Agents 1/3**). Click the header to unfold or fold it; the choice is remembered.

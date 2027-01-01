@@ -1,0 +1,10 @@
+Persephone UI kit 0.1.0
+Commit: b1e138ef4425d35e2cd0dc1414e7b5e64fa9da73
+Date: 2027-01-01
+License: MIT, see LICENSE.txt. What is in markdown-viewer.js besides: markdown-viewer.licenses.md.
+
+These files belong together. Never change one, and never replace only some of them: take all from the same version.
+A board needs core.js, core.css and render-grid.js; the others only when it uses them. av-grid.* needs dates.* and advanced.* too.
+
+How to use this version: https://github.com/andriy-viyatyk/persephone-ui-kit/blob/b1e138ef4425d35e2cd0dc1414e7b5e64fa9da73/packages/core/docs/index.md
+What has changed since:  https://github.com/andriy-viyatyk/persephone-ui-kit/blob/main/CHANGELOG.md, entries after the date above

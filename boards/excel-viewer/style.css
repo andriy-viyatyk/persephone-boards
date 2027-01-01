@@ -1,0 +1,51 @@
+/* Layout, and what the kit has no component for: the message in place of the grid. */
+
+html, body { height: 100%; margin: 0; }
+
+/* One line at any width. At the top the name and the search share the room. */
+.pk-toolbar { flex-wrap: nowrap; }
+.xl-name { flex: 1 1 auto; min-width: 60px; }
+.xl-search { flex: 0 3 220px; min-width: 110px; }
+.xl-columns { display: contents; }
+
+/* The sheet */
+.xl-sheet { flex: 1; min-height: 0; }
+.xl-content { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.xl-grid { flex: 1; min-height: 0; }
+
+/* The row numbers look like a part of the header. */
+.pk-grid-data-cell.xl-row-number {
+    background: var(--pk-grid-header-bg);
+    color: var(--pk-text-muted);
+    font-size: var(--pk-font-size-small);
+}
+
+/* Reading a large file stops the page, also the fading in of the cover, so it has to be there at once. */
+.xl-content > .pk-progress-cover { animation: none; }
+
+.xl-message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pk-gap);
+    padding: var(--pk-padding);
+    color: var(--pk-text-muted);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.xl-message[hidden] { display: none; }
+.xl-message strong { color: var(--pk-text-strong); font-weight: 600; }
+.xl-message[data-tone="danger"] strong { color: var(--pk-danger); }
+
+/* Below the sheet: room for a tab and the button with all of them stays at any width. */
+.xl-bottom > .pk-tab-bar { min-width: 130px; }
+.xl-summary {
+    flex: none;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+}

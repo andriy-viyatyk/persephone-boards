@@ -1,61 +1,66 @@
 <!doctype html>
-<html>
-    <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Font Viewer</title>
-        <link rel="stylesheet" href="board-base.css" />
-        <link rel="stylesheet" href="style.css" />
-    </head>
-    <body>
-        <main>
-            <div id="state" role="status" data-i18n="loading"></div>
-            <div id="viewer" hidden>
-                <header>
-                    <div class="eyebrow" data-i18n="title"></div>
-                    <h1 id="family"></h1>
-                    <p id="subtitle"></p>
-                    <dl id="metadata"></dl>
-                </header>
-                <section>
-                    <h2 data-i18n="preview"></h2>
-                    <div class="controls">
-                        <label
-                            ><span data-i18n="sample"></span
-                            ><input
-                                id="sample"
-                                type="text"
-                                value="The quick brown fox jumps over the lazy dog 0123456789" /></label
-                        ><label
-                            ><span data-i18n="size"></span
-                            ><input id="size" type="range" min="12" max="96" value="32" /><output
-                                id="size-value"
-                                >32 px</output
-                            ></label
-                        >
-                    </div>
-                    <div id="previews"></div>
-                </section>
-                <section>
-                    <div class="section-heading">
-                        <h2 data-i18n="glyphs"></h2>
-                        <div class="pager">
-                            <button id="prev" data-i18n="previous"></button><span id="page"></span
-                            ><button id="next" data-i18n="next"></button>
-                        </div>
-                    </div>
-                    <div id="glyph-grid"></div>
-                </section>
-                <section>
-                    <h2 data-i18n="coverage"></h2>
-                    <p class="muted" data-i18n="coverageNote"></p>
-                    <div id="coverage"></div>
-                </section>
-            </div>
-        </main>
-        <script src="lib/opentype/opentype.js"></script>
-        <script src="lib/unicode/blocks.js"></script>
-        <script src="i18n.js"></script>
-        <script src="app.js"></script>
-    </body>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title">Font Viewer</title>
+  <link rel="stylesheet" href="./lib/ui-kit/core.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="pk-page">
+  <section id="bar" class="pk-panel" hidden>
+    <div class="pk-toolbar fv-bar">
+      <h1 class="pk-panel-title" id="family"></h1>
+      <span class="pk-toolbar-text" id="subtitle"></span>
+      <span id="views"></span>
+      <span id="preview-controls" class="fv-controls">
+        <label class="pk-input"><input id="sample" type="text" autocomplete="off" spellcheck="false" data-i18n-aria="sample"></label>
+        <input id="size" class="pk-slider" type="range" min="12" max="200" data-i18n-aria="size">
+        <output id="size-value" for="size"></output>
+      </span>
+      <span id="glyph-controls" class="fv-controls" hidden>
+        <label class="pk-input pk-push"><svg data-icon="search"></svg><input id="search" type="search" autocomplete="off" spellcheck="false" data-i18n-label="searchHint"></label>
+      </span>
+    </div>
+  </section>
+
+  <div id="viewer" class="fv-columns" hidden>
+    <!-- Only beside the glyphs: the blocks of Unicode that the font has something of. -->
+    <section id="blocks" class="pk-panel" hidden>
+      <header class="pk-panel-header">
+        <h2 class="pk-panel-title" id="blocks-title" data-i18n="coverage"></h2>
+        <span id="blocks-note" class="pk-push" role="img" tabindex="0" data-i18n-title="coverageNote"><svg data-icon="info"></svg></span>
+      </header>
+      <div id="coverage" class="fv-fill"></div>
+    </section>
+
+    <section id="main" class="pk-panel">
+      <div id="preview" class="fv-preview" tabindex="0" role="region" data-i18n-aria="preview">
+        <p id="missing" class="fv-missing" hidden></p>
+        <div id="large"></div>
+        <div id="lines"></div>
+      </div>
+      <div id="glyphs" class="fv-fill" hidden></div>
+    </section>
+
+    <!-- What belongs to what is shown: the font, or the selected glyph. -->
+    <section id="side" class="pk-panel">
+      <header class="pk-panel-header"><h2 class="pk-panel-title" id="side-title"></h2></header>
+      <div id="metadata" class="fv-details" tabindex="0" role="region" aria-labelledby="side-title"></div>
+      <div id="glyph" class="fv-details" tabindex="0" role="region" aria-labelledby="side-title" hidden></div>
+    </section>
+  </div>
+
+  <!-- In place of everything: nothing is open yet, or it can't be read. -->
+  <section id="state" class="pk-panel fv-message" role="status">
+    <span class="pk-spinner" id="state-busy"></span>
+    <strong id="state-title"></strong>
+    <span id="state-text"></span>
+  </section>
+
+  <!-- The decoder of WOFF2 is loaded by src/font.js, only for such a file. -->
+  <script src="./lib/opentype/opentype.js"></script>
+  <script src="./lib/unicode/blocks.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
 </html>

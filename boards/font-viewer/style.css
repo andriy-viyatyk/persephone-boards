@@ -1,157 +1,81 @@
-body {
-    font-family: var(--p-font-family, system-ui, sans-serif);
-    color: var(--p-text, #ddd);
-    background: var(--p-bg, #1e1e1e);
-    margin: 0;
-}
-main {
-    max-width: 1300px;
-    margin: auto;
-    padding: 24px;
-}
-header,
-section {
-    background: var(--p-panel, #252526);
-    border: 1px solid var(--p-border, #444);
-    border-radius: 8px;
-    padding: 20px;
-    margin-bottom: 16px;
-}
-h1 {
-    font-size: 30px;
-    margin: 4px 0;
-}
-h2 {
-    font-size: 18px;
-    margin: 0 0 16px;
-}
-.eyebrow,
-.muted,
-dt,
-#subtitle {
-    color: var(--p-text-muted, #aaa);
-}
-.eyebrow {
-    text-transform: uppercase;
-    font-size: 11px;
-    letter-spacing: 0.12em;
-}
-dl {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 12px;
-    margin: 18px 0 0;
-}
-dt {
-    font-size: 12px;
-}
-dd {
-    margin: 4px 0 0;
-    overflow-wrap: anywhere;
-}
-.controls {
-    display: flex;
-    gap: 24px;
-    align-items: end;
-    flex-wrap: wrap;
-}
-label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex: 1;
-    min-width: 180px;
-}
-input,
-button {
-    font: inherit;
-    color: inherit;
-    background: var(--p-bg, #1e1e1e);
-    border: 1px solid var(--p-border, #666);
-    border-radius: 4px;
-    padding: 7px;
-}
-input[type="range"] {
-    padding: 0;
-}
-button {
-    cursor: pointer;
-}
-button:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-:focus-visible {
-    outline: 2px solid var(--p-accent, #1685dc);
-    outline-offset: 2px;
-}
-#previews {
-    overflow: hidden;
-    margin-top: 16px;
-}
-.preview-line {
-    white-space: nowrap;
-    overflow: hidden;
-    padding: 8px 0;
-    border-top: 1px solid var(--p-border, #444);
-}
-.section-heading {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    align-items: center;
-}
-.pager {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-#glyph-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 8px;
-}
-.glyph {
-    border: 1px solid var(--p-border, #444);
-    border-radius: 5px;
-    padding: 8px;
-    min-width: 0;
-}
-.glyph canvas {
-    display: block;
-    margin: auto;
-    width: 64px;
-    height: 58px;
-}
-.glyph small {
-    display: block;
-    color: var(--p-text-muted, #aaa);
-    overflow-wrap: anywhere;
-}
-.coverage-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    border-top: 1px solid var(--p-border, #444);
-    padding: 7px 0;
-}
-.error {
-    color: var(--p-error, #f77);
-    white-space: pre-wrap;
-}
-@media (max-width: 600px) {
-    main {
-        padding: 10px;
-    }
-    .section-heading {
-        display: block;
-    }
-    .pager {
-        margin-bottom: 12px;
-    }
-}
-dd {
-    max-height: 4.5em;
-    overflow: auto;
-    white-space: pre-wrap;
+/* Layout, and what the kit has no component for: a text in the font, the cells of the glyphs, names with their values. */
+
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.fv-fill { flex: 1; min-height: 0; }
+.fv-columns { display: flex; flex: 1; gap: var(--pk-gap-panels); min-height: 0; }
+#blocks { width: 260px; }
+#main { flex: 1; min-width: 0; }
+#side { width: 300px; }
+
+/* ---- The bar ---- */
+.fv-bar { flex-wrap: nowrap; }
+.fv-bar > .pk-panel-title { flex: none; max-width: 30%; user-select: text; }
+.fv-bar > #subtitle { flex: none; max-width: 15%; overflow: hidden; color: var(--pk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.fv-bar > #views { flex: none; margin: 0 6px; }
+.fv-controls { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; }
+.fv-controls > .pk-input { flex: 1; min-width: 100px; }
+.fv-controls > .pk-push { max-width: 320px; }
+.fv-controls > .pk-slider { flex: 0 1 160px; min-width: 80px; }
+#size-value { flex: none; width: 6ch; }
+
+/* ---- A text in the font ---- */
+.fv-preview, .fv-details { flex: 1; min-height: 0; padding: 12px var(--pk-padding) 16px; overflow: auto; outline: 0; scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; }
+.fv-preview:focus-visible, .fv-details:focus-visible { box-shadow: inset 0 0 0 1px var(--pk-focus); }
+.fv-missing { display: flex; gap: 8px; margin: 0 0 12px; color: var(--pk-text-muted); }
+.fv-missing > svg { flex: none; color: var(--pk-warning); }
+.fv-missing > span { min-width: 0; overflow-wrap: anywhere; }
+#large, .fv-line > span + span { color: var(--pk-text-strong); font-family: var(--fv-family); }
+#large { padding-bottom: 20px; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fv-absent { opacity: 0.35; }
+.fv-line { display: flex; align-items: baseline; gap: 16px; padding: 6px 0; border-top: 1px solid var(--pk-divider); }
+.fv-line-size { flex: none; width: 2ch; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); text-align: right; }
+.fv-line > span + span { min-width: 0; overflow: hidden; line-height: 1.35; white-space: pre; }
+
+/* ---- Glyphs ---- */
+#blocks-note { display: inline-flex; border-radius: var(--pk-radius-small); outline: 0; color: var(--pk-text-muted); }
+#blocks-note:focus-visible { box-shadow: 0 0 0 1px var(--pk-focus); }
+#coverage .pk-list-item > :last-child:not(.pk-list-label) { font-variant-numeric: tabular-nums; }
+#glyphs { position: relative; }
+.fv-grid > * { overflow-x: hidden !important; scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; scrollbar-gutter: stable; } /* !important: the engine writes it on the element; the columns always fit */
+.fv-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; border: 2px solid transparent; border-radius: var(--pk-radius-control); background: content-box var(--pk-surface); color: var(--pk-text-muted); font-size: var(--pk-font-size-small); cursor: default; }
+.fv-cell > svg { width: calc(100% - 12px); height: 52px; color: var(--pk-text-strong); fill: currentColor; }
+.fv-cell:hover { background: var(--pk-control-hover); }
+.fv-cell[aria-selected="true"] { background: var(--pk-selected-rest); color: var(--pk-text); }
+[role="listbox"]:focus .fv-cell[aria-selected="true"] { background: var(--pk-selected); color: var(--pk-selected-text); }
+[role="listbox"]:focus .fv-cell[aria-selected="true"] > svg { color: inherit; }
+.fv-nothing { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; color: var(--pk-text-muted); }
+
+/* ---- Details ---- */
+.fv-large-glyph { display: block; width: 100%; height: 200px; margin-bottom: 8px; color: var(--pk-text-strong); fill: currentColor; }
+.fv-guides { fill: none; stroke: var(--pk-border); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.fv-rows { margin: 0; }
+.fv-row { display: grid; grid-template-columns: minmax(80px, 110px) minmax(0, 1fr); gap: 12px; padding: 5px 0; border-top: 1px solid var(--pk-divider); line-height: 20px; }
+.fv-row[data-long] { grid-template-columns: minmax(0, 1fr); gap: 0; }
+#metadata .fv-row:first-child { border-top: 0; }
+.fv-row > dt { min-width: 0; color: var(--pk-text-muted); overflow-wrap: break-word; }
+.fv-row > dd { min-width: 0; margin: 0; }
+.fv-value { position: relative; }
+.fv-value > span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fv-copy { position: absolute; top: 0; right: 0; height: 20px; background: var(--pk-surface); opacity: 0; } /* over the end of the text, which has the whole width */
+.fv-copy:focus-visible, .fv-value:hover > .fv-copy { opacity: 1; }
+@media (hover: none) { .fv-copy { opacity: 1; } }
+
+/* ---- In place of everything ---- */
+.fv-message { flex: 1; align-items: center; justify-content: center; gap: var(--pk-gap); min-height: 0; padding: var(--pk-padding); overflow: auto; color: var(--pk-text-muted); text-align: center; overflow-wrap: anywhere; }
+.fv-message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+.fv-message[data-tone="danger"] > strong { color: var(--pk-danger); }
+
+/* ---- Narrow: below each other ---- */
+@media (width < 760px) {
+  .fv-bar { flex-wrap: wrap; }
+  .fv-bar > .pk-panel-title { flex: 0 1 auto; max-width: none; min-width: 0; }
+  .fv-bar > #subtitle { max-width: 30%; }
+  .fv-controls { flex: 1 0 100%; }
+  .fv-controls > .pk-push { max-width: none; }
+  .fv-columns { flex-direction: column; }
+  #blocks, #side { flex: 0 0 26% !important; width: auto; } /* !important: the splitter has written its size there */
+  .fv-columns > .pk-splitter { display: none; }
+  .fv-large-glyph { height: 110px; }
 }

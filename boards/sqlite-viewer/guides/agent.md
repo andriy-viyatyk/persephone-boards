@@ -46,13 +46,13 @@ post-processing them. Reach for `runQuery` when the point is to show the user so
 | `getRows(options?)` | The result already on screen, without re-running it |
 | `getColumnValues(column)` | The distinct **displayed** values of one column of the result |
 | `getSelectionText(mode?)` | The selected cells as text, without the clipboard |
-| `saveCsv(path, sql?)` / `saveMarkdown(path, sql?)` | Write a result to a file — no size bound |
+| `saveCsv(sql?)` / `saveMarkdown(sql?)` | The whole result as text, not bounded by the cell limit. They write no file |
 
 ### Values are raw
 
 A SQL `NULL` comes back as `null`, a number as a number. That is the opposite of the spreadsheet
 boards, and deliberate: in SQL the difference between `NULL` and `''` carries meaning, so the
-model must not flatten it. A BLOB never reaches the page — the server replaces it with a
+model must not flatten it. A whole number beyond 2^53 comes as a string, so that no digit is lost. A BLOB never reaches the page — the server replaces it with a
 `"[BLOB 1234 bytes]"` placeholder.
 
 The grid is the exception: it **shows** a null as the literal text `NULL`, and that displayed text
@@ -66,8 +66,8 @@ not:
 - The **database server** stops at 20,000 rows per result. A read that hit it says
   `serverTruncated: true` — aggregate in the SQL, or add a `LIMIT`/`WHERE`.
 - **One call** returns about 20,000 cells and **truncates rather than failing**, telling you how
-  many rows of how many it gave you. For more, use `saveCsv(path, sql)` — that one has no bound —
-  and read the file.
+  many rows of how many it gave you. For more, use `saveCsv(sql)`: it has no bound of
+  its own, and returns text.
 
 ## Rows and columns
 
@@ -89,12 +89,13 @@ not:
 | `setSearch(text)` | Type in the toolbar search box. `""` clears it. This **hides** rows |
 | `highlightText(text)` | Mark words wherever they appear, hiding nothing. `""` clears it |
 | `setSort(column, direction)` | `"asc"` / `"desc"`; `setSort(null)` clears |
-| `setFilter(column, values)` | Filter to these values; `setFilter(column, null)` removes that column's filter |
+| `setFilter(column, values)` | Filter to these values, or by a condition (see below); `setFilter(column, null)` removes that column's filter |
 | `clearFilters()` | Remove every filter |
 | `selectRange(fromRow, toRow, fromColumn?, toColumn?)` | Select cells, as a drag would. Omit the columns for the whole width |
 | `scrollTo(row, column?)` | Bring a cell into view without changing the selection |
 | `showRange(...)` | Select **and** scroll — this is how you point at something |
 | `setColumnOrder(columns)` / `moveColumn(column, before?)` | Reorder; `setColumnOrder(null)` restores result order |
+| `setHiddenColumns(columns)` | Hide these columns and show all others; `[]` shows all. The user can hide columns too: see `hiddenColumns` in `getView()` |
 | `copySelection(mode?)` | Put the selection on the system clipboard |
 | `reload()` | Re-open the file from disk |
 
@@ -117,6 +118,16 @@ If you get it wrong, `setFilter` tells you: it checks the values you passed agai
 real ones and says which are not there, rather than leaving you with an empty grid and no reason.
 It also distinguishes that from *another* column's filter excluding everything.
 
+### Or a condition
+
+`setFilter` also takes any condition that the user can choose, and `getView()` reports it in the same form:
+
+```js
+app.setFilter("rating", { op: "range", from: 4.5, to: null })   // compares the numbers, both ends included
+app.setFilter("title", { op: "contains", text: "the" })          // also startsWith, equals
+app.setFilter("country", { op: "notIn", values: ["Italy"] })
+```
+
 ### Selection is a rectangle ON SCREEN
 
 A grid selection is a rectangle of what is displayed, not of the result. So `selectRange` refuses,
@@ -125,6 +136,7 @@ with a specific reason, when:
 - a **filter or the search box** is hiding one of the rows → `clearFilters()` / `setSearch("")` first
 - a **sort** has moved the rows apart → `setSort(null)` first
 - a **reordered column** has put a gap between the columns → `setColumnOrder(null)` first
+- a column is **hidden** → `setHiddenColumns([])` first
 
 Take the refusal at face value and clear the thing it names; do not select a different range and
 hope. The reverse also holds: `getView().selection` reports the exact row numbers and column names
@@ -175,6 +187,7 @@ scrollTo(1, "name") -> { row: 1, column: "name" }
 showRange(1, 1) -> selection result with `scrolledTo: { row: 1 }`
 setColumnOrder(["name"]) -> { columns: ["name"] }
 moveColumn("name") -> same result shape as setColumnOrder()
+setHiddenColumns(["id"]) -> { hiddenColumns: ["id"], columns: ["name"], note: "..." }
 copySelection() -> { copied: true, mode: "copy", note: "..." }
 reload() -> { fileName: "people.db", sql: "SELECT name FROM people", note: "..." }
 openResultPage() -> return value from Persephone's openContent call for a Markdown page
@@ -184,8 +197,9 @@ openResultPage() -> return value from Persephone's openContent call for a Markdo
 
 ## Not features
 
-- **No writing.** The connection is read-only at the SQLite level. `save*` writes **new** files, at
-  absolute paths you name (a relative path is refused — it would land inside the board's own folder).
+- **No writing.** The connection is read-only at the SQLite level. `save*` returns text; write it to a
+  file yourself if the user wants one.
+- **Only the first statement of a text is run.** Send one at a time.
 - **No transactions, no PRAGMA that writes, no ATTACH of a writable database** — all of it fails at
   the engine for the same reason.
 - **`reload()` re-runs nothing.** It re-opens the connection and leaves the user's result on

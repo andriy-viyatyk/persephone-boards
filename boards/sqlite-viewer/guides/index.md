@@ -25,25 +25,26 @@ tables (mneme's embeddings, for instance) are queryable, KNN `MATCH` included.
 - **Browse** — click a table or view in the Tables panel and it runs `SELECT * FROM` it.
 - **Query** — type any SELECT and press **Run** (or Ctrl+Enter). Full SQLite: JOINs, GROUP BY,
   CTEs, window functions, FTS5 `MATCH` with `snippet()`.
-- **Stop** — a runaway query can be cancelled; the status line reports it.
+- **Stop** — a runaway query can be cancelled. Choosing another table cancels it too.
 - **Sort** — click a header: ascending, then descending, then off. Sorting uses the real values
   behind the cells, so a number column orders numerically and NULLs group together.
-- **Filter** — every header has a funnel with a searchable checklist of that column's values.
-  Filters cascade against each other, and what you have filtered shows as removable chips above
-  the grid.
+- **Filter** — every header has a funnel with a searchable checklist of that column's values, and with
+  other conditions, such as a range of numbers or a text that the cell begins with. What you have
+  filtered shows as removable tags above the grid.
 - **Search** — the toolbar box narrows to rows containing every word you type, and highlights
   those words inside the cells.
 - **Select and copy** — click and drag, or Shift+arrows. Ctrl+C copies as TSV (so it pastes back
   into a spreadsheet as cells), Ctrl+Shift+C adds the column names as a header row, and
   right-click offers **Copy as…** JSON or an HTML table.
-- **Reorder columns** — drag a header sideways.
+- **Columns** — drag a header sideways to move it; the button above the grid hides columns.
 - **Reload** — the toolbar button re-opens the file from disk if it changed outside the app. It
   does not re-run your query; press Run again to see the new data.
+- **More room for the query** — drag the gap below it.
 
 A NULL shows as a muted italic **NULL**, so it stays distinguishable from an empty string — and
 it copies as an empty cell rather than the word. A BLOB is never loaded into the page: it shows as
-`[BLOB 1234 bytes]`. Results are capped at 20,000 rows, and the status line says when a result was
-cut off.
+`[BLOB 1234 bytes]`. Results are capped at 20,000 rows, and a warning above the grid says when a
+result was cut off.
 
 ## Asking an AI assistant about the database
 
@@ -61,23 +62,23 @@ It can also **do what you can do**, and you will see it happen:
 - type in the search box, or mark words without hiding any rows
 - sort a column, or filter one to particular values
 - select a block of cells and scroll it into view
-- reorder the columns
+- reorder or hide columns
 - stop a query that is taking too long
 
 That middle group is how it points at things. Ask *"which orders have no customer?"* and it can
 select exactly those cells, so you can see what it means rather than reading a list of row
 numbers.
 
-It can also write a result out to a CSV or Markdown file when it is too big to discuss in a
-message, or open it as a new Persephone page to show you what it read.
+It can also take a whole result as CSV or Markdown when it is too big to discuss in a message, or open
+it as a new Persephone page to show you what it read.
 
 ### What it will not do
 
 - **It cannot change the database.** The connection is read-only at the SQLite level, so no
   statement it sends can write to the file — this is enforced by the engine, not by the board
-  inspecting the SQL. Files it writes are new files, at a path it tells you.
+  inspecting the SQL.
 - **It cannot select cells that are not next to each other on screen.** A selection is a rectangle
   in the grid, so if a sort, a filter or a reordered column has moved the cells apart, it will say
   so rather than select the wrong ones.
 - **It does not see more than 20,000 rows of a result** — the same cap you get. For more than
-  that it has to aggregate in the SQL, or write the result to a file.
+  that it has to aggregate in the SQL.

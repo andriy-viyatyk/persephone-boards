@@ -1,0 +1,41 @@
+/* Layout, and what the kit has no component for: the message in place of the grid. */
+
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.sv-bar { flex-wrap: nowrap; padding-left: var(--pk-padding); }
+
+/* ---- The query ---- */
+#query { flex: none; height: 170px; }
+#name { min-width: 0; }
+#sql { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0 var(--pk-padding) var(--pk-padding); }
+#error { flex: none; max-height: 40%; margin: 0; padding: 0 var(--pk-padding) 10px; overflow: auto; color: var(--pk-danger); overflow-wrap: anywhere; scrollbar-width: thin; }
+
+::highlight(sql-keyword) { color: var(--pk-info); }
+::highlight(sql-text) { color: var(--pk-success); }
+::highlight(sql-comment) { color: var(--pk-text-muted); }
+
+/* ---- Its result ---- */
+#result { flex: 1; min-height: 0; }
+#busy, #columns { flex: none; }
+#status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cut { display: flex; flex: none; align-items: center; gap: var(--pk-gap-small); color: var(--pk-warning); white-space: nowrap; }
+@media (width < 640px) { #cut > span { display: none; } } /* its tooltip says it */
+.sv-search { flex: 0 1 240px; min-width: 90px; }
+#content { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+#grid { flex: 1; min-height: 0; }
+
+/* The row numbers look like a part of the header. */
+.pk-grid-data-cell.sv-row-number { background: var(--pk-grid-header-bg); color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+/* Not the same as an empty text. */
+.pk-grid-data-cell.sv-null { color: var(--pk-text-muted); font-style: italic; }
+
+#message { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--pk-gap); padding: var(--pk-padding); overflow: auto; background: var(--pk-surface); color: var(--pk-text-muted); text-align: center; overflow-wrap: anywhere; }
+#message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+#message[data-tone="danger"] > strong { color: var(--pk-danger); }
+#message-open { margin-top: var(--pk-gap); }
+
+/* ---- The list of the tables, in the sidebar ---- */
+.sv-side { display: flex; flex-direction: column; background: var(--pk-surface); color: var(--pk-text); font: var(--pk-font-size) var(--pk-font); }
+#find { flex: none; width: auto; margin: var(--pk-gap); }
+#tables { flex: 1; min-height: 0; }

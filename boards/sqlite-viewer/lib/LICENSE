@@ -1,32 +1,3 @@
-
-==============================================================================
-av-grid — v2.11.1 — MIT License
-https://github.com/andriy-viyatyk/av-grid  |  npm: av-grid
-Vendored files: av-grid.umd.js (the package's dist/av-grid.umd.cjs, renamed so it
-loads as a plain classic script), av-grid.css
-==============================================================================
-
-MIT License
-
-Copyright (c) 2026 Andriy Viyatyk
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ==============================================================================
 sqlite-vec — v0.1.9 — MIT License (dual-licensed MIT OR Apache-2.0; MIT chosen)
 https://github.com/asg017/sqlite-vec

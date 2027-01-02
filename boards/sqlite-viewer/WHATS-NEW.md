@@ -1,5 +1,17 @@
 # What's New
 
+## 2.0.0
+- New look, made with Persephone's UI kit.
+- The query has colours, and its height can be changed.
+- The list of the tables has a search when there are many. A click on another table stops a query that is still running.
+- Columns can be hidden. Filters have more conditions, such as a range of numbers.
+- An error is shown below the query. The number of rows says how many are left after a search or a filter.
+- Stop works at once, also with large databases.
+- Repaired: two columns with the same name both showed the value of the second one.
+- Repaired: a result with a whole number of more than 15 digits was an error.
+- Repaired: tables whose names begin with "sqlite" were missing, such as "sqlitehub".
+- AI agents can hide columns and filter by a condition.
+
 ## 1.2.2
 - The selection outline of a grid without focus is easier to see in dark and light themes.
 

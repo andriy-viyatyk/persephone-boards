@@ -4,7 +4,7 @@
   "description": "Offline, read-only inspection of X.509 certificates, requests, and certificate bundles.",
   "author": "Persephone",
   "repository": "https://github.com/andriy-viyatyk/persephone-boards",
-  "version": "1.1.2",
+  "version": "2.0.0",
   "minAppVersion": "5.0.18",
   "minBridgeVersion": "1.36.0",
   "permissions": {
@@ -21,6 +21,7 @@
     "notifications": false
   },
   "screenshot": "screenshot.png",
+  "ownPanels": true,
   "fileMasks": [
     "*.cer",
     "*.crt",

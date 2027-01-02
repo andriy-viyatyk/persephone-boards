@@ -1,5 +1,20 @@
 # What's New
 
+## 2.0.0
+
+- New look, the same as in Persephone 5.0.28, rebuilt with persephone-ui-kit.
+- The list shows everything that is in a file: certificates, requests, private keys (never their content), and blocks that can't be read. Before, only certificates were listed, and a damaged one beside them was left out without a word. A file with a single certificate has no list.
+- A certificate is called by its short name, and a website certificate without a subject by its first host name. In a list of more than 20 one can search.
+- Every value can be copied, also host names and extensions.
+- The dates say how far away they are, for example “in 3 months”. Expired certificates and those that soon will be are marked in the list.
+- “Raw / Details” is now “PEM”. What else it showed is in the overview.
+- Reload keeps the selected certificate. The width of the list is remembered.
+- After a cancelled password, a button asks for it again.
+- Fixed: CRL distribution points showed “[object Object]”, and Authority information access showed nothing.
+- Fixed: a certificate request showed the number of its signature algorithm instead of its name.
+- Fixed: a PKCS#12 file that has only a private key asked for its password again and again.
+- Fixed: Reload didn't work for the certificate of a website.
+
 ## 1.1.2
 - Opens certificate files in the Persephone Boards VS Code extension (it starts without `persephone.intent` there).
 

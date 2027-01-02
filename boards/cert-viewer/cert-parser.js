@@ -26,6 +26,7 @@
         "2.5.29.18": "Issuer Alternative Name",
         "2.5.29.30": "Name Constraints",
         "2.5.29.36": "Policy Constraints",
+        "1.3.6.1.4.1.11129.2.4.2": "Certificate Transparency Timestamps",
     };
 
     const SIGNATURE_OIDS = {
@@ -90,7 +91,7 @@
         return (cert.extensions || []).map((extension) => {
             const item = {
                 oid: String(extension.type),
-                name: EXT[extension.type] || "Unknown extension",
+                name: EXT[extension.type] || "",
                 critical: Boolean(extension.critical),
                 rawHex: hex(new Uint8Array(extension.value || [])),
             };
@@ -124,6 +125,9 @@
     function formatSignatureAlgorithm(value) {
         if (value == null) return "";
         if (typeof value === "number") return String(value);
+
+        // A request has only the OID of its algorithm.
+        if (SIGNATURE_OIDS[value]) return SIGNATURE_OIDS[value];
 
         const object = typeof value === "object" ? value : null;
         const oid = object && (object.algorithmId || object.algorithm || object.oid);
@@ -209,11 +213,24 @@
                 : "Key identifier unavailable";
         }
 
+        // An entry that isn't an address is left out; the raw value has it.
         if (type === "2.5.29.31") {
-            return simpleList(value.distributionPoints || value.points);
+            return (value.distributionPoints || [])
+                .flatMap((point) => point.distributionPoint && point.distributionPoint.fullName || [])
+                .map((name) => name.uniformResourceIdentifier)
+                .filter(Boolean)
+                .join("\n");
         }
         if (type === "1.3.6.1.5.5.7.1.1") {
-            return simpleList(value.accessDescriptions || value.accessDescription);
+            const kinds = [
+                ["OCSP", value.ocsp],
+                ["CA Issuers", value.caIssuers],
+                ["CA Repository", value.caRepository],
+                ["Time Stamping", value.timeStamping],
+            ];
+            return kinds
+                .flatMap(([kind, names]) => (names || []).map((name) => kind + ": " + String(name.value)))
+                .join("\n");
         }
         if (type === "2.5.29.32") return simpleList(value.policies);
         return "";
@@ -269,6 +286,15 @@
         return { name: sourceName, details: sourceName };
     }
 
+    // The part of a name that says most about it.
+    function shortName(name) {
+        for (const field of ["CN", "OU", "O"]) {
+            const values = name ? name.getField(field) : [];
+            if (values.length) return String(values[0]);
+        }
+        return "";
+    }
+
     // Build a normalized public-certificate record while preserving its original DER bytes.
     function makeRecord(der, source, sourceIndex) {
         const cert = new X.X509Certificate(der);
@@ -292,8 +318,9 @@
             der: der.slice(),
             source,
             sourceIndex,
-            subject: String(cert.subject || "(subject unavailable)"),
-            issuer: String(cert.issuer || "(issuer unavailable)"),
+            name: shortName(cert.subjectName),
+            subject: String(cert.subject || ""),
+            issuer: String(cert.issuer || ""),
             notBefore: cert.notBefore,
             notAfter: cert.notAfter,
             serial: String(cert.serialNumber || ""),
@@ -435,7 +462,7 @@
                 for (const extension of attribute.items || []) {
                     requested.push({
                         oid: extension.type,
-                        name: EXT[extension.type] || "Requested extension",
+                        name: EXT[extension.type] || "",
                         critical: Boolean(extension.critical),
                         decoded: formatExtension(extension, extension.type),
                         rawHex: hex(new Uint8Array(extension.value || [])),
@@ -450,7 +477,8 @@
             csr.asn.signatureAlgorithm.algorithm;
         return {
             kind: "csr",
-            subject: String(csr.subject || "(subject unavailable)"),
+            name: shortName(csr.subjectName),
+            subject: String(csr.subject || ""),
             publicKeyAlgorithm: publicKey.name,
             publicKeyDetails: publicKey.details,
             signatureAlgorithm: formatSignatureAlgorithm(algorithm),
@@ -745,7 +773,7 @@
         try {
             extracted = extractPfxDer(forge, bytes, password);
         } catch (_) {
-            throw new Error("Could not open PKCS#12. Check the password and file format.");
+            throw Object.assign(new Error("Could not open PKCS#12. Check the password and file format."), { needsPassword: true });
         }
 
         const certs = [];
@@ -754,7 +782,7 @@
             certs.push(makeRecord(der, filename, index));
             index += 1;
         }
-        if (!certs.length) {
+        if (!certs.length && !extracted.hasPrivateKey) {
             throw new Error("This PKCS#12 file contains no supported X.509 certificates.");
         }
 

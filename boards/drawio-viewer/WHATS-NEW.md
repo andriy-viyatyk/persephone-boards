@@ -4,6 +4,16 @@ One line per change, newest first. Keep it short. Record pending changes under a
 the **next version** you'll release (the version `board-manifest.json` will be bumped to) — so
 the number is decided up front and nothing needs renaming at release time.
 
+## 2.0.0
+
+- New look, the same as Persephone's: the page tabs are below the diagram, and the page is a white sheet on the ground of your theme.
+- Fixed: shapes with properties of their own, and the arrows to them, were missing when the file wasn't compressed.
+- Back from the text editor you are on the same page of the file. When the file changes while you look at it, zoom and place stay too.
+- Zoom with buttons, and with 1 for 100%; Ctrl+C copies the page. A file with many pages has a menu with all of them.
+- A page has its own background colour, %page% and %pagenumber% are filled in, animated arrows move, and a very large page can still be copied as PNG.
+- A damaged page no longer hides the others, and a file with only an <mxGraphModel> opens too.
+- For assistants: labels on arrows are read as part of the arrow, containers in containers are listed, and getView() says isFitted instead of fitZoom.
+
 ## 1.2.2
 - Added examples for the model's reading, export and navigation results.
 

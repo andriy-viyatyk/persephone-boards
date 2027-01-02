@@ -1,270 +1,36 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <title data-i18n="document.title">DrawIO Viewer</title>
-    <!-- Shared base: page background, themed scrollbars, monospace default. -->
-    <link rel="stylesheet" href="./board-base.css" />
-    <style>
-        html, body { height: 100%; margin: 0; }
-        body {
-            display: flex;
-            flex-direction: column;
-            background: var(--p-bg, #1e1e1e);
-            color: var(--p-text, #ddd);
-            overflow: hidden;
-            font-family: system-ui, sans-serif;
-        }
-        #bar {
-            flex: 0 0 auto;
-            display: flex;
-            align-items: center;
-            gap: var(--p-gap-md, 8px);
-            padding: var(--p-space-sm, 6px) var(--p-space-md, 8px);
-            /* Chrome = the app's titleBar/sideBar color (--p-bg-dark, Persephone 4.0.16+);
-               falls back to the old --p-panel look on older versions. */
-            background: var(--p-bg-dark, var(--p-panel, #252526));
-            border-bottom: 1px solid var(--p-border, #3c3c3c);
-            font-size: var(--p-font-base, 13px);
-        }
-        #name {
-            flex: 0 1 auto;
-            min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            color: var(--p-text-muted, #9aa0a6);
-        }
-        /* Equal flex spacers on both sides of #tabs center the page tabs in the bar,
-           with #name pinned left and #copy pinned right. */
-        .spacer { flex: 1 1 auto; min-width: 0; }
-        /* Page tabs live on the RIGHT of the top bar (#name takes the left, flex-grows,
-           and pushes these over). They shrink + scroll horizontally when numerous. */
-        #tabs {
-            flex: 0 1 auto;
-            min-width: 0;
-            display: none;
-            gap: 2px;
-            overflow-x: auto;
-        }
-        #tabs.show { display: flex; }
-        .tab {
-            flex: 0 0 auto;
-            font: inherit;
-            font-size: var(--p-font-sm, 12px);
-            cursor: pointer;
-            padding: var(--p-space-xs, 3px) var(--p-space-md, 10px);
-            border: 1px solid var(--p-border, #3c3c3c);
-            border-radius: var(--p-radius-sm, 3px);
-            background: transparent;
-            color: var(--p-text-muted, #9aa0a6);
-            white-space: nowrap;
-        }
-        .tab:hover { color: var(--p-text, #ddd); }
-        .tab.active {
-            /* Chip-active fill = --p-panel (the app's IconButton chip pattern); reads as a
-               raised chip on the darker chrome bar. */
-            background: var(--p-panel, #313131);
-            color: var(--p-text, #ddd);
-            border-color: var(--p-accent, #4c8bf5);
-        }
-        /* Toolbar icon actions (Open in Drawing, Copy) — pinned to the far right of the bar;
-           disabled when no diagram. Transparent by default (themes with the bar), a subtle
-           neutral translucent on hover (NOT --p-overlay — that's a modal scrim, 60% black).
-           The SVG inherits `currentColor`, so it themes with the button text color. Shared
-           class so every toolbar button is styled identically. */
-        .tool-btn {
-            flex: 0 0 auto;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            padding: var(--p-space-xs, 4px);
-            border: 1px solid var(--p-border, #3c3c3c);
-            border-radius: var(--p-radius-sm, 3px);
-            background: transparent;
-            color: var(--p-text-muted, #9aa0a6);
-        }
-        .tool-btn svg { display: block; width: 16px; height: 16px; }
-        .tool-btn:hover:not(:disabled) {
-            background: rgba(128, 128, 128, 0.15);
-            color: var(--p-text, #ddd);
-        }
-        .tool-btn:active:not(:disabled) { filter: brightness(0.9); }
-        .tool-btn:disabled { opacity: 0.4; cursor: default; }
-        /* A tiny caret appended to a split/menu button to hint it opens a dropdown. */
-        .tool-btn .caret { width: 8px; height: 8px; margin-left: 2px; }
-        /* Save dropdown menu — a small popover anchored under the Save button. Positioned
-           (left/top) in JS from the button's on-screen rect; position:fixed so body's
-           overflow:hidden can't clip it. Themed with the same --p-* tokens as the bar. */
-        #saveMenu {
-            position: fixed;
-            z-index: 1000;
-            display: none;
-            flex-direction: column;
-            min-width: 130px;
-            padding: var(--p-space-xs, 4px);
-            background: var(--p-panel, #252526);
-            border: 1px solid var(--p-border, #3c3c3c);
-            border-radius: var(--p-radius-sm, 3px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-            font-size: var(--p-font-base, 13px);
-        }
-        #saveMenu.show { display: flex; }
-        .menu-item {
-            font: inherit;
-            text-align: left;
-            cursor: pointer;
-            padding: var(--p-space-xs, 5px) var(--p-space-md, 10px);
-            border: none;
-            border-radius: var(--p-radius-sm, 3px);
-            background: transparent;
-            color: var(--p-text, #ddd);
-            white-space: nowrap;
-        }
-        .menu-item:hover { background: rgba(128, 128, 128, 0.15); }
-        /* Viewport for zoom/pan. Clips the (possibly scaled-up) diagram; the diagram itself is
-           absolutely centered inside and the pan/zoom transform is applied to it, so it starts
-           centered and zoomed-to-fit — like the built-in Image/Mermaid viewers. */
-        #diagram {
-            flex: 1 1 auto;
-            position: relative;
-            overflow: hidden;
-            cursor: grab;
-            /* Always white — a diagram is a page authored for a white canvas; render it faithfully
-               regardless of Persephone's light/dark theme (not tied to --p-bg). */
-            background: #ffffff;
-        }
-        #diagram[data-dragging] { cursor: grabbing; }
-        /* GraphViewer's container: fills the viewport so it has a definite width to size the graph
-           against (resize:true fits the graph to the container width). NOT the transform target —
-           app.js applies the transform to the `.mxgraph` diagram box it renders inside here. */
-        #canvas {
-            position: absolute;
-            inset: 0;
-        }
-        /* Zoom % pill — bottom-right; click to reset to fit (mirrors the built-in viewers).
-           Sits on the white diagram canvas, so it uses fixed light colors (not --p-* theme
-           tokens) to stay legible regardless of the app theme. */
-        #zoom {
-            position: absolute;
-            bottom: var(--p-space-lg, 12px);
-            right: var(--p-space-lg, 12px);
-            padding: var(--p-space-xs, 3px) var(--p-space-md, 8px);
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid #d0d0d0;
-            border-radius: var(--p-radius-sm, 3px);
-            color: #555555;
-            font-size: var(--p-font-sm, 12px);
-            font-family: monospace;
-            cursor: pointer;
-            user-select: none;
-            display: none;
-        }
-        #zoom:hover {
-            color: #222222;
-            background: #f0f0f0;
-        }
-        #state {
-            position: absolute;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: var(--p-space-xl, 16px);
-            color: var(--p-text-muted, #9aa0a6);
-            pointer-events: none;
-        }
-        #state.show { display: flex; }
-        #state.error { color: var(--p-error, #f48771); }
-        /* The "look here" ring an agent draws around one shape (focusShape). It lives INSIDE
-           the zoom/pan transform target so it stays on the shape while the user pans and zooms;
-           its border width is counter-scaled in app.js so it does not thicken with the zoom.
-           The accent colour is deliberate — the user should be able to tell a callout from the
-           diagram's own strokes. */
-        .shape-ring {
-            position: absolute;
-            box-sizing: border-box;
-            border: 2px solid var(--p-accent, #4c8bf5);
-            border-radius: 4px;
-            pointer-events: none;
-            animation: ring-in 0.25s ease-out;
-        }
-        @keyframes ring-in {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-    </style>
-    <!-- Keep the offline (static) renderer from probing REMOTE resources — the board CSP
-         forbids remote network (connect-src 'self', script-src 'self'). viewer-static inlines
-         its stencils; these globals repoint every base URL the bundle would otherwise resolve
-         to diagrams.net (math loader, stencils, images, export) at a same-origin (./lib) path,
-         so a missing asset is a harmless local 404 rather than a CSP violation. Set BEFORE the
-         viewer script executes. -->
-    <script>
-        window.mxLoadResources = false;
-        window.mxLoadStylesheets = false;
-        window.mxForceIncludes = false;
-        window.DRAW_MATH_URL = "./lib/math";
-        window.STENCIL_PATH = "./lib/stencils";
-        window.IMAGE_PATH = "./lib/images";
-        window.SHAPES_PATH = "./lib/shapes";
-        window.RESOURCES_PATH = "./lib/resources";
-        window.mxBasePath = "./lib";
-        window.mxImageBasePath = "./lib/images";
-    </script>
-    <script src="./lib/dompurify/purify.min.js"></script>
-    <script src="./lib/viewer-static.min.js"></script>
+  <meta charset="utf-8">
+  <title data-i18n="document.title">DrawIO Viewer</title>
+  <link rel="stylesheet" href="./lib/ui-kit/core.css">
+  <link rel="stylesheet" href="./lib/ui-kit/advanced.css">
+  <link rel="stylesheet" href="./style.css">
+  <!-- Before the library: every address that it would take from diagrams.net points into this folder. A board has no network. -->
+  <script>
+    window.mxLoadResources = window.mxLoadStylesheets = window.mxForceIncludes = false;
+    window.mxBasePath = "./lib";
+    window.mxImageBasePath = window.IMAGE_PATH = "./lib/images";
+    window.DRAW_MATH_URL = "./lib/math";
+    window.STENCIL_PATH = "./lib/stencils";
+    window.SHAPES_PATH = "./lib/shapes";
+    window.RESOURCES_PATH = "./lib/resources";
+  </script>
+  <!-- It has 4 MB, so the page is seen first. app.js, a module, runs after it. -->
+  <script defer src="./lib/viewer-static.min.js"></script>
 </head>
-<body>
-    <div id="bar">
-        <span id="name" data-i18n="board.name">DrawIO Viewer</span>
-        <div class="spacer"></div>
-        <div id="tabs"></div>
-        <div class="spacer"></div>
-        <button id="editdraw" class="tool-btn" title="Open in Drawing Editor (edit a copy in Excalidraw)" data-i18n-title="action.openDrawing.title" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-            </svg>
-        </button>
-        <button id="save" class="tool-btn" title="Save current page as an image (SVG or PNG)" data-i18n-title="action.save.title"
-                aria-haspopup="menu" aria-expanded="false" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-        </button>
-        <button id="copy" class="tool-btn" title="Copy diagram as PNG to clipboard" data-i18n-title="action.copy.title" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-            </svg>
-        </button>
+<body class="pk-page">
+  <section class="pk-panel dv-panel">
+    <div class="pk-toolbar dv-bar">
+      <h1 class="pk-panel-title dv-name" id="name" data-i18n="document.title">DrawIO Viewer</h1>
+      <button class="pk-icon-button" id="editdraw" data-i18n-title="action.openDrawing.title" disabled><svg data-icon="edit"></svg></button>
+      <button class="pk-icon-button" id="save" data-i18n-title="action.save.title" disabled><svg data-icon="download"></svg></button>
+      <button class="pk-icon-button" id="copy" data-i18n-title="action.copy.title" disabled><svg data-icon="copy"></svg></button>
     </div>
-    <div id="saveMenu" role="menu">
-        <button class="menu-item" data-format="svg" role="menuitem" data-i18n="action.saveSvg">Save as SVG</button>
-        <button class="menu-item" data-format="png" role="menuitem" data-i18n="action.savePng">Save as PNG</button>
-    </div>
-    <div id="diagram">
-        <div id="canvas"></div>
-        <div id="state"></div>
-        <div id="zoom" title="Reset zoom (double-click diagram)" data-i18n-title="zoom.reset.title">100%</div>
-    </div>
-
-    <!-- The AiVision agent surface, before app.js: it only defines window.DrawioAI, and app.js
-         constructs the model from it while evaluating. -->
-    <script src="./drawio-aivision.js"></script>
-    <script src="./i18n.js"></script>
-    <script src="./app.js"></script>
+    <div id="diagram" class="dv-diagram" hidden></div>
+    <div id="message" class="dv-message" role="status" hidden><strong></strong><span></span></div>
+    <div id="pages" hidden></div>
+  </section>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

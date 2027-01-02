@@ -1,0 +1,19 @@
+/* Layout, and what the kit has no component for: the message in place of the diagram, and the ring around a shape. */
+
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.dv-panel { flex: 1; min-height: 0; }
+.dv-bar { flex-wrap: nowrap; }
+.dv-name { flex: 1; min-width: 0; }
+.dv-diagram { flex: 1; min-height: 0; }
+
+.dv-message { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--pk-gap); min-height: 0; padding: var(--pk-padding); overflow: auto; color: var(--pk-text-muted); text-align: center; overflow-wrap: anywhere; }
+.dv-message > strong { color: var(--pk-text-strong); }
+.dv-message[data-tone="danger"] > strong { color: var(--pk-danger); }
+
+/* Below the toolbar: an error stays, and it would cover the buttons. */
+.pk-notifications { top: calc(var(--pk-height-bar) + 12px); }
+
+/* It lies on the picture and grows with it, its line doesn't. */
+.dv-ring { position: absolute; box-sizing: border-box; border: calc(2px / var(--pk-zoom)) solid var(--pk-accent); border-radius: 4px; box-shadow: 0 0 0 calc(3px / var(--pk-zoom)) color-mix(in srgb, var(--pk-accent) 30%, transparent); pointer-events: none; }

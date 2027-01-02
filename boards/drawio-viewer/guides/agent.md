@@ -45,12 +45,12 @@ want unless you are computing over the diagram.
 | `getText(page?)` | Just the labels, one per line |
 | `search(query, options?)` | Shapes and connections whose text matches, across every page |
 | `getXml(page?)` | The DECOMPRESSED mxGraphModel XML — what the file would hold uncompressed |
-| `getView()` | What is on screen: page, zoom, diagram size, which shape is ringed |
+| `getView()` | What is on screen: page, zoom, diagram size, whether all of the page is in view, which shape is ringed |
 
 Geometry is **absolute**, resolved through container chains: a box inside a swimlane reads at its
 real position on the page, not at its offset from the lane. Labels are resolved from HTML
 (`<b>API gateway</b><br>rate limiting` reads as `API gateway\nrate limiting`), and an `<object>`
-wrapper's custom attributes come back as `data`.
+wrapper's custom attributes come back as `data`. Labels that lie on an arrow belong to its `label`.
 
 ## When there is nothing to read
 
@@ -59,16 +59,16 @@ no words. `getText()` will honestly return nothing, and no amount of XML will te
 shows.
 
 ```js
-app.savePageImage("C:\\Users\\you\\Temp\\page-2.png", 2)   // then open the file and look at it
+app.savePageImage(2)   // { fileName, mimeType: "image/png", base64 }: save it with your own tools and look at it
 ```
 
 Reach for it in one more case: whenever the answer depends on **colour, icons, or spatial
 arrangement** rather than on the words. The labels do not tell you that two boxes sit inside the
 same dashed region; the image does.
 
-`savePageImage` renders **off screen** — it does not move the user to that page. `savePageSvg`
-writes vector instead, and `savePageImages(directory)` does every page. Every path must be
-absolute; a relative one is refused rather than written inside the board's own folder.
+`savePageImage` draws **off screen** — it does not move the user to that page. `savePageSvg(page)`
+returns SVG text instead, and `savePageImages()` every page that isn't empty. Nothing is written to
+the disk. One call returns at most 6 MiB of base64; a smaller `{ scale }` helps.
 
 ## Referring to a shape
 
@@ -82,11 +82,11 @@ resolved to whichever came first. Take the refusal and pass an id.
 | Call | Does |
 |---|---|
 | `focusShape(ref, options?)` | Switch to the shape's page, zoom to it, and ring it on screen |
-| `clearHighlight()` | Remove the ring |
+| `clearHighlight()` | Remove the ring. A click of the user on the diagram does it too |
 | `goToPage(page)` | Switch the page tab. A 1-based number or a page name |
 | `zoomToFit()` / `setZoom(scale)` | The zoom the user sees |
 | `highlight(name, message)` | Ring one of the BOARD's own controls — see `elements` |
-| `reload()` | Re-read from the content host and re-render |
+| `reload()` | Re-read from the content host and draw again, on the same page |
 | `openTextPage(page?)` | Open `describe()` as a new Markdown page for the user |
 | `openInDrawing()` | Open the current page as an editable copy in the Drawing editor |
 
@@ -99,29 +99,28 @@ current page first, then the rest of the file, so a name from `describe()` is en
 ## Not features
 
 - **No writing.** The board never sends content back to the host, so nothing here can modify the
-  diagram. `save*` writes NEW files at absolute paths you name.
+  diagram. `save*` return what they made; they write no files.
 - **No editing of shapes, styles or layout.** To change a diagram, the user switches the page to
   the Text Editor and edits the XML — you can tell them so, and `highlight()` cannot reach that
   control because it belongs to Persephone's page toolbar, not to this board.
-- **A shape that is not drawn cannot be ringed.** `focusShape` reads the position from the live
-  renderer, so a collapsed or hidden cell is refused with that reason rather than ringed at a
+- **A shape that is not drawn cannot be ringed.** `focusShape` takes the place from the drawing, so a collapsed or hidden cell is refused with that reason rather than ringed at a
   guessed place.
 
 ## Example results
 
 ```text
 getStats() -> { kind: "DrawioStats", fileName: "architecture.drawio", pageCount: 2, compressed: true, totalShapes: 3, totalConnections: 1, currentPage: 1, pages: [{ page: 1, name: "Overview", shapes: 2, connections: 1, textChars: 18 }, ...] }
-describe() -> "# architecture.drawio\n\n## Overview ..."
+describe() -> "# architecture.drawio\n\n## Page 1: Overview ..."
 getShapes() -> [{ id: "gateway", text: "API gateway", kind: "shape", page: 1, x: 20, y: 30, width: 120, height: 60 }]
 getConnections() -> [{ id: "edge-1", label: "reads", page: 1, from: { id: "gateway", text: "API gateway" }, to: { id: "db", text: "Database" } }]
 getShape("gateway") -> { id: "gateway", text: "API gateway", kind: "shape", page: 1, x: 20, y: 30, width: 120, height: 60, style: "...", outgoing: [...], incoming: [] }
 getText() -> "API gateway\nDatabase\nreads"
 search("gateway") -> { query: "gateway", hitCount: 1, pages: [1], truncated: false, hits: [{ type: "shape", id: "gateway", text: "API gateway", page: 1 }], note: "..." }
 getXml(1) -> "<mxGraphModel>...</mxGraphModel>"
-getView() -> { kind: "DrawioView", page: 1, pageName: "Overview", pageCount: 2, zoom: 1, fitZoom: 0.8, diagramSize: { width: 800, height: 600 } }
-savePageImage(1) -> { fileName: "architecture-page-1.png", mimeType: "image/png", base64: "..." }
+getView() -> { kind: "DrawioView", page: 1, pageName: "Overview", pageCount: 2, zoom: 0.8, isFitted: true, diagramSize: { width: 800, height: 600 } }
+savePageImage(1) -> { fileName: "page-1-Overview.png", mimeType: "image/png", base64: "..." }
 savePageSvg(1) -> "<svg ...>...</svg>"
-savePageImages() -> [{ fileName: "architecture-page-1.png", mimeType: "image/png", base64: "..." }, ...]
+savePageImages() -> [{ fileName: "page-1-Overview.png", mimeType: "image/png", base64: "..." }, ...]
 goToPage(2) -> { page: 2, pageName: "Icons", shapes: 1, connections: 0 }
 focusShape("gateway") -> { page: 1, shape: { id: "gateway", text: "API gateway", kind: "shape", page: 1, x: 20, y: 30, width: 120, height: 60 }, zoom: 1.5, note: "..." }
 clearHighlight() -> { ringed: false }

@@ -22,10 +22,8 @@
     "save.action": "Зберегти як MP3",
     "save.dialogTitle": "Зберегти запис як MP3",
     "save.mp3Filter": "Аудіо MP3",
-    "save.progress": "Перебіг кодування MP3",
     "save.filename": "Запис {stamp}.mp3",
     "waveform.empty": "Записів ще немає. Натисніть «Записати», щоб почати.",
-    "dialog.cancel": "Скасувати",
     "confirm.overwriteTitle": "Замінити цей запис?",
     "confirm.deleteTitle": "Видалити цей запис?",
     "lock.unavailable": "Аудіозаписувач відкрито в іншому вікні.",
@@ -45,7 +43,6 @@
     "error.save": "Не вдалося зберегти MP3: {message}",
     "section.transport": "Запис і відтворення",
     "section.crop": "Обрізати й зберегти",
-    "notice.close": "Закрити повідомлення",
     "record.headphones": "Використовуйте навушники, інакше мікрофон також запише звук із динаміків.",
     "record.startTip": "Записати (R)",
     "record.stopTip": "Зупинити запис (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Замінити",
     "confirm.deleteMessage": "Запис буде видалено. Збережені з нього файли MP3 не постраждають.",
     "status.restoredSaved": "Збережено",
-    "status.starting": "Запуск…"
+    "status.starting": "Запуск…",
+    "kit.close": "Закрити",
+    "kit.cancel": "Скасувати",
+    "kit.loading": "Завантаження",
+    "kit.noItems": "Немає елементів",
+    "kit.nothingFound": "Нічого не знайдено",
+    "kit.search": "Пошук",
+    "kit.moreNotifications": "Ще {count}"
   }
 }

@@ -22,10 +22,8 @@
     "save.action": "保存为 MP3",
     "save.dialogTitle": "将录音保存为 MP3",
     "save.mp3Filter": "MP3 音频",
-    "save.progress": "MP3 编码进度",
     "save.filename": "录音 {stamp}.mp3",
     "waveform.empty": "尚无录音。按“录音”开始。",
-    "dialog.cancel": "取消",
     "confirm.overwriteTitle": "替换此录音？",
     "confirm.deleteTitle": "删除此录音？",
     "lock.unavailable": "音频录音机已在另一个窗口中打开。",
@@ -45,7 +43,6 @@
     "error.save": "无法保存 MP3：{message}",
     "section.transport": "录音和播放",
     "section.crop": "裁剪并保存",
-    "notice.close": "关闭消息",
     "record.headphones": "请使用耳机，否则麦克风也会录下扬声器的声音。",
     "record.startTip": "录音 (R)",
     "record.stopTip": "停止录音 (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "替换",
     "confirm.deleteMessage": "录音将被删除。从中保存的 MP3 文件不受影响。",
     "status.restoredSaved": "已保存",
-    "status.starting": "正在启动…"
+    "status.starting": "正在启动…",
+    "kit.close": "关闭",
+    "kit.cancel": "取消",
+    "kit.loading": "正在加载",
+    "kit.noItems": "没有项目",
+    "kit.nothingFound": "未找到结果",
+    "kit.search": "搜索",
+    "kit.moreNotifications": "还有 {count} 条"
   }
 }

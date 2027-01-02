@@ -1,0 +1,58 @@
+/* Layout, and what the kit has no component for: the waveform with its handles, the round buttons and the level meters. */
+
+html, body { height: 100%; margin: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* ---- What is recorded ---- */
+#source-bar { flex-wrap: nowrap; }
+#source-bar > .pk-select { flex: 0 1 260px; min-width: 120px; }
+.ar-hint { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Waveform. The sides leave room for the handles at both ends. ---- */
+.ar-wave { flex: 1; min-height: 110px; padding: 8px 12px 4px; }
+.ar-wave-area { position: relative; flex: 1; min-height: 0; }
+#waveform { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.ar-handle { position: absolute; top: 0; bottom: 20px; width: 15px; transform: translateX(-50%); outline: 0; color: var(--pk-text); cursor: ew-resize; touch-action: none; }
+.ar-handle::before { position: absolute; inset: 0 6.5px; background: currentColor; content: ""; }
+.ar-handle::after { position: absolute; top: 50%; right: 3px; left: 3px; height: 30px; margin-top: -15px; border-radius: 4px; background: currentColor; content: ""; }
+.ar-handle:is(:hover, :active, :focus-visible) { color: var(--pk-focus); }
+.ar-message { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--pk-text-muted); text-align: center; }
+
+/* ---- Record, play, and how loud it is ---- */
+.ar-transport { flex-flow: row wrap; align-items: center; gap: 10px; padding: 10px var(--pk-padding); }
+.ar-round { display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--pk-border); border-radius: 50%; outline: 0; background: var(--pk-control); color: var(--pk-text-strong); cursor: pointer; transition: var(--pk-transition); }
+.ar-round:hover { border-color: currentColor; background: var(--pk-control-hover); }
+.ar-round:active { background: var(--pk-control-active); }
+.ar-round:focus-visible { box-shadow: 0 0 0 1px var(--pk-focus); border-color: var(--pk-focus); }
+.ar-round:disabled { opacity: 0.4; pointer-events: none; }
+.ar-round > svg { width: 24px; height: 24px; fill: currentColor; }
+.ar-round .ar-stop, .ar-round[data-on] .ar-start { display: none; }
+.ar-round[data-on] .ar-stop { display: inline; }
+.ar-record { color: var(--pk-danger); }
+.ar-record[data-on] { border-color: currentColor; }
+.ar-clock { min-width: 210px; padding-left: var(--pk-gap); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#clock { color: var(--pk-text-strong); font-size: 24px; line-height: 1; }
+#clock-total { margin-left: 8px; color: var(--pk-text-muted); }
+.ar-levels { display: flex; flex: 1 1 260px; flex-direction: column; gap: 2px; min-width: 0; }
+.ar-level { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; min-height: 24px; font-size: var(--pk-font-size-small); }
+.ar-level[data-mixed] { grid-template-columns: 90px minmax(50px, 1fr) 110px 5ch; }
+.ar-level-name { overflow: hidden; color: var(--pk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.ar-level > output { font-variant-numeric: tabular-nums; text-align: right; }
+.ar-meter { height: 8px; overflow: hidden; border-radius: 4px; background: var(--pk-field); box-shadow: inset 0 0 0 1px var(--pk-border); }
+.ar-meter > i { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--pk-success); transition: transform 0.18s linear; }
+.ar-meter[data-state="loud"] > i { background: var(--pk-warning); }
+.ar-meter[data-state="clipping"] > i { background: var(--pk-danger); }
+
+/* ---- Crop and save ---- */
+.ar-export { flex-flow: row wrap; align-items: center; gap: var(--pk-gap) 18px; padding: 8px var(--pk-padding); }
+.ar-crop { display: flex; align-items: center; gap: var(--pk-gap); }
+.ar-crop > label, #kept { color: var(--pk-text-muted); }
+.ar-crop > .pk-input { width: 92px; font-variant-numeric: tabular-nums; }
+#kept { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#save { margin-left: auto; }
+
+@media (width < 760px) {
+  #source-bar { flex-wrap: wrap; }
+  .ar-hint { display: none; } /* the tooltip of “Both” says it too */
+  .ar-clock { min-width: 0; }
+}

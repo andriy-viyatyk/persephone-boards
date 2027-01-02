@@ -22,10 +22,8 @@
     "save.action": "Zapisz jako MP3",
     "save.dialogTitle": "Zapisz nagranie jako MP3",
     "save.mp3Filter": "Dźwięk MP3",
-    "save.progress": "Postęp kodowania MP3",
     "save.filename": "Nagranie {stamp}.mp3",
     "waveform.empty": "Brak nagrań. Naciśnij „Nagraj”, aby rozpocząć.",
-    "dialog.cancel": "Anuluj",
     "confirm.overwriteTitle": "Zastąpić to nagranie?",
     "confirm.deleteTitle": "Usunąć to nagranie?",
     "lock.unavailable": "Rejestrator audio jest otwarty w innym oknie.",
@@ -45,7 +43,6 @@
     "error.save": "Nie udało się zapisać MP3: {message}",
     "section.transport": "Nagrywanie i odtwarzanie",
     "section.crop": "Przytnij i zapisz",
-    "notice.close": "Zamknij komunikat",
     "record.headphones": "Użyj słuchawek, w przeciwnym razie mikrofon nagra też dźwięk głośników.",
     "record.startTip": "Nagraj (R)",
     "record.stopTip": "Zatrzymaj nagrywanie (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Zastąp",
     "confirm.deleteMessage": "Nagranie zostanie usunięte. Zapisane z niego pliki MP3 pozostaną bez zmian.",
     "status.restoredSaved": "Zapisane",
-    "status.starting": "Uruchamianie…"
+    "status.starting": "Uruchamianie…",
+    "kit.close": "Zamknij",
+    "kit.cancel": "Anuluj",
+    "kit.loading": "Ładowanie",
+    "kit.noItems": "Brak elementów",
+    "kit.nothingFound": "Nic nie znaleziono",
+    "kit.search": "Wyszukaj",
+    "kit.moreNotifications": "Jeszcze {count}"
   }
 }

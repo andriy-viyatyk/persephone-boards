@@ -22,10 +22,8 @@
     "save.action": "Mentés MP3-ként",
     "save.dialogTitle": "Felvétel mentése MP3-ként",
     "save.mp3Filter": "MP3-hang",
-    "save.progress": "MP3-kódolás állapota",
     "save.filename": "Felvétel {stamp}.mp3",
     "waveform.empty": "Még nincs felvétel. A kezdéshez nyomd meg a Felvétel gombot.",
-    "dialog.cancel": "Mégse",
     "confirm.overwriteTitle": "Lecseréled ezt a felvételt?",
     "confirm.deleteTitle": "Törlöd ezt a felvételt?",
     "lock.unavailable": "A Hangrögzítő egy másik ablakban van megnyitva.",
@@ -45,7 +43,6 @@
     "error.save": "Az MP3 mentése nem sikerült: {message}",
     "section.transport": "Felvétel és lejátszás",
     "section.crop": "Vágás és mentés",
-    "notice.close": "Üzenet bezárása",
     "record.headphones": "Használj fejhallgatót, különben a mikrofon a hangszórókat is rögzíti.",
     "record.startTip": "Felvétel (R)",
     "record.stopTip": "Felvétel leállítása (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Csere",
     "confirm.deleteMessage": "A felvétel törlődik. A belőle mentett MP3-fájlokat ez nem érinti.",
     "status.restoredSaved": "Mentve",
-    "status.starting": "Indítás…"
+    "status.starting": "Indítás…",
+    "kit.close": "Bezárás",
+    "kit.cancel": "Mégse",
+    "kit.loading": "Betöltés",
+    "kit.noItems": "Nincsenek elemek",
+    "kit.nothingFound": "Nincs találat",
+    "kit.search": "Keresés",
+    "kit.moreNotifications": "Még {count}"
   }
 }

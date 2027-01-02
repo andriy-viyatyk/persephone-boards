@@ -22,10 +22,8 @@
     "save.action": "Įrašyti kaip MP3",
     "save.dialogTitle": "Įrašyti įrašą kaip MP3",
     "save.mp3Filter": "MP3 garso failas",
-    "save.progress": "MP3 kodavimo eiga",
     "save.filename": "Įrašas {stamp}.mp3",
     "waveform.empty": "Įrašų dar nėra. Norėdami pradėti, spustelėkite „Įrašyti“.",
-    "dialog.cancel": "Atšaukti",
     "confirm.overwriteTitle": "Pakeisti šį įrašą?",
     "confirm.deleteTitle": "Ištrinti šį įrašą?",
     "lock.unavailable": "Garso įrašymo priemonė atidaryta kitame lange.",
@@ -45,7 +43,6 @@
     "error.save": "Nepavyko įrašyti MP3: {message}",
     "section.transport": "Įrašymas ir atkūrimas",
     "section.crop": "Apkirpti ir įrašyti",
-    "notice.close": "Užverti pranešimą",
     "record.headphones": "Naudokite ausines, nes kitaip mikrofonas įrašys ir garsiakalbių garsą.",
     "record.startTip": "Įrašyti (R)",
     "record.stopTip": "Sustabdyti įrašymą (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Pakeisti",
     "confirm.deleteMessage": "Įrašas bus ištrintas. Iš jo įrašyti MP3 failai liks nepaliesti.",
     "status.restoredSaved": "Įrašyta",
-    "status.starting": "Paleidžiama…"
+    "status.starting": "Paleidžiama…",
+    "kit.close": "Uždaryti",
+    "kit.cancel": "Atšaukti",
+    "kit.loading": "Įkeliama",
+    "kit.noItems": "Elementų nėra",
+    "kit.nothingFound": "Nieko nerasta",
+    "kit.search": "Ieškoti",
+    "kit.moreNotifications": "Dar {count}"
   }
 }

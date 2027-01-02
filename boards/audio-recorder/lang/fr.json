@@ -22,10 +22,8 @@
     "save.action": "Enregistrer en MP3",
     "save.dialogTitle": "Enregistrer l’audio en MP3",
     "save.mp3Filter": "Audio MP3",
-    "save.progress": "Progression de l’encodage MP3",
     "save.filename": "Enregistrement {stamp}.mp3",
     "waveform.empty": "Aucun enregistrement. Appuyez sur « Enregistrer » pour commencer.",
-    "dialog.cancel": "Annuler",
     "confirm.overwriteTitle": "Remplacer cet enregistrement ?",
     "confirm.deleteTitle": "Supprimer cet enregistrement ?",
     "lock.unavailable": "L’enregistreur audio est ouvert dans une autre fenêtre.",
@@ -45,7 +43,6 @@
     "error.save": "Impossible d’enregistrer le MP3 : {message}",
     "section.transport": "Enregistrement et lecture",
     "section.crop": "Couper et enregistrer",
-    "notice.close": "Fermer le message",
     "record.headphones": "Utilisez un casque, sinon le microphone captera aussi les haut-parleurs.",
     "record.startTip": "Enregistrer (R)",
     "record.stopTip": "Arrêter l’enregistrement (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Remplacer",
     "confirm.deleteMessage": "L’enregistrement sera supprimé. Les fichiers MP3 enregistrés depuis celui-ci ne seront pas affectés.",
     "status.restoredSaved": "Enregistré",
-    "status.starting": "Démarrage…"
+    "status.starting": "Démarrage…",
+    "kit.close": "Fermer",
+    "kit.cancel": "Annuler",
+    "kit.loading": "Chargement",
+    "kit.noItems": "Aucun élément",
+    "kit.nothingFound": "Aucun résultat",
+    "kit.search": "Rechercher",
+    "kit.moreNotifications": "{count} de plus"
   }
 }

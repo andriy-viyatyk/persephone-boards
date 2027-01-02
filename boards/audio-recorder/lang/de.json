@@ -22,10 +22,8 @@
     "save.action": "Als MP3 speichern",
     "save.dialogTitle": "Aufnahme als MP3 speichern",
     "save.mp3Filter": "MP3-Audio",
-    "save.progress": "MP3-Kodierung",
     "save.filename": "Aufnahme {stamp}.mp3",
     "waveform.empty": "Noch keine Aufnahme. Klicke auf „Aufnehmen“, um zu starten.",
-    "dialog.cancel": "Abbrechen",
     "confirm.overwriteTitle": "Diese Aufnahme ersetzen?",
     "confirm.deleteTitle": "Diese Aufnahme löschen?",
     "lock.unavailable": "Audioaufnahme ist in einem anderen Fenster geöffnet.",
@@ -45,7 +43,6 @@
     "error.save": "MP3 konnte nicht gespeichert werden: {message}",
     "section.transport": "Aufnahme und Wiedergabe",
     "section.crop": "Zuschneiden und speichern",
-    "notice.close": "Meldung schließen",
     "record.headphones": "Verwende Kopfhörer, sonst nimmt das Mikrofon auch die Lautsprecher auf.",
     "record.startTip": "Aufnehmen (R)",
     "record.stopTip": "Aufnahme stoppen (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Ersetzen",
     "confirm.deleteMessage": "Die Aufnahme wird gelöscht. Gespeicherte MP3-Dateien bleiben erhalten.",
     "status.restoredSaved": "Gespeichert",
-    "status.starting": "Wird gestartet…"
+    "status.starting": "Wird gestartet…",
+    "kit.close": "Schließen",
+    "kit.cancel": "Abbrechen",
+    "kit.loading": "Wird geladen",
+    "kit.noItems": "Keine Elemente",
+    "kit.nothingFound": "Nichts gefunden",
+    "kit.search": "Suchen",
+    "kit.moreNotifications": "{count} weitere"
   }
 }

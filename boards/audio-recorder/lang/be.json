@@ -22,10 +22,8 @@
     "save.action": "Захаваць як MP3",
     "save.dialogTitle": "Захаваць запіс як MP3",
     "save.mp3Filter": "Аўдыё MP3",
-    "save.progress": "Прагрэс кадавання MP3",
     "save.filename": "Запіс {stamp}.mp3",
     "waveform.empty": "Пакуль няма запісаў. Націсніце «Запіс».",
-    "dialog.cancel": "Скасаваць",
     "confirm.overwriteTitle": "Замяніць гэты запіс?",
     "confirm.deleteTitle": "Выдаліць гэты запіс?",
     "lock.unavailable": "Аўдыярэкордэр адкрыты ў іншым акне.",
@@ -45,7 +43,6 @@
     "error.save": "Не ўдалося захаваць MP3: {message}",
     "section.transport": "Запіс і прайграванне",
     "section.crop": "Абрэзаць і захаваць",
-    "notice.close": "Закрыць паведамленне",
     "record.headphones": "Выкарыстоўвайце навушнікі, інакш мікрафон таксама запіша гук з дынамікаў.",
     "record.startTip": "Запіс (R)",
     "record.stopTip": "Спыніць запіс (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Замяніць",
     "confirm.deleteMessage": "Запіс будзе выдалены. Захаваныя з яго файлы MP3 застануцца.",
     "status.restoredSaved": "Захаваны",
-    "status.starting": "Запуск…"
+    "status.starting": "Запуск…",
+    "kit.close": "Закрыйце",
+    "kit.cancel": "Скасаваць",
+    "kit.loading": "Загрузка",
+    "kit.noItems": "Няма элементаў",
+    "kit.nothingFound": "Нічога не знойдзена",
+    "kit.search": "Пошук",
+    "kit.moreNotifications": "Яшчэ {count}"
   }
 }

@@ -22,10 +22,8 @@
     "save.action": "MP3로 저장",
     "save.dialogTitle": "녹음을 MP3로 저장",
     "save.mp3Filter": "MP3 오디오",
-    "save.progress": "MP3 인코딩 진행률",
     "save.filename": "녹음 {stamp}.mp3",
     "waveform.empty": "아직 녹음이 없습니다. 녹음을 눌러 시작하세요.",
-    "dialog.cancel": "취소",
     "confirm.overwriteTitle": "이 녹음을 바꿀까요?",
     "confirm.deleteTitle": "이 녹음을 삭제할까요?",
     "lock.unavailable": "오디오 녹음기가 다른 창에서 열려 있습니다.",
@@ -45,7 +43,6 @@
     "error.save": "MP3를 저장하지 못했습니다: {message}",
     "section.transport": "녹음 및 재생",
     "section.crop": "자르기 및 저장",
-    "notice.close": "메시지 닫기",
     "record.headphones": "헤드폰을 사용하세요. 그렇지 않으면 마이크가 스피커 소리도 녹음합니다.",
     "record.startTip": "녹음 (R)",
     "record.stopTip": "녹음 중지 (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "바꾸기",
     "confirm.deleteMessage": "녹음이 삭제됩니다. 이 녹음에서 저장한 MP3 파일은 영향을 받지 않습니다.",
     "status.restoredSaved": "저장됨",
-    "status.starting": "시작 중…"
+    "status.starting": "시작 중…",
+    "kit.close": "닫기",
+    "kit.cancel": "취소",
+    "kit.loading": "로드 중",
+    "kit.noItems": "항목 없음",
+    "kit.nothingFound": "검색 결과 없음",
+    "kit.search": "검색",
+    "kit.moreNotifications": "{count}개 더"
   }
 }

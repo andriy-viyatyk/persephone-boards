@@ -22,10 +22,8 @@
     "save.action": "Salvesta MP3-na",
     "save.dialogTitle": "Salvesta salvestis MP3-na",
     "save.mp3Filter": "MP3-heli",
-    "save.progress": "MP3 kodeerimise edenemine",
     "save.filename": "Salvestis {stamp}.mp3",
     "waveform.empty": "Salvestisi pole veel. Alustamiseks vajuta „Salvesta”.",
-    "dialog.cancel": "Tühista",
     "confirm.overwriteTitle": "Kas asendada see salvestis?",
     "confirm.deleteTitle": "Kas kustutada see salvestis?",
     "lock.unavailable": "Helisalvesti on avatud teises aknas.",
@@ -45,7 +43,6 @@
     "error.save": "MP3 salvestamine ebaõnnestus: {message}",
     "section.transport": "Salvestamine ja esitus",
     "section.crop": "Lõika ja salvesta",
-    "notice.close": "Sulge teade",
     "record.headphones": "Kasuta kõrvaklappe, muidu salvestab mikrofon ka kõlarite heli.",
     "record.startTip": "Salvesta (R)",
     "record.stopTip": "Peata salvestamine (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Asenda",
     "confirm.deleteMessage": "Salvestis kustutatakse. Sellest salvestatud MP3-failid jäävad alles.",
     "status.restoredSaved": "Salvestatud",
-    "status.starting": "Käivitamine…"
+    "status.starting": "Käivitamine…",
+    "kit.close": "Sulge",
+    "kit.cancel": "Tühista",
+    "kit.loading": "Laadimine",
+    "kit.noItems": "Üksusi pole",
+    "kit.nothingFound": "Midagi ei leitud",
+    "kit.search": "Otsi",
+    "kit.moreNotifications": "Veel {count}"
   }
 }

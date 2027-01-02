@@ -22,10 +22,8 @@
     "save.action": "MP3 として保存",
     "save.dialogTitle": "録音を MP3 として保存",
     "save.mp3Filter": "MP3 音声",
-    "save.progress": "MP3 エンコードの進行状況",
     "save.filename": "録音 {stamp}.mp3",
     "waveform.empty": "録音はまだありません。「録音」を押して開始してください。",
-    "dialog.cancel": "キャンセル",
     "confirm.overwriteTitle": "この録音を置き換えますか？",
     "confirm.deleteTitle": "この録音を削除しますか？",
     "lock.unavailable": "オーディオレコーダーは別のウィンドウで開いています。",
@@ -45,7 +43,6 @@
     "error.save": "MP3 を保存できませんでした: {message}",
     "section.transport": "録音と再生",
     "section.crop": "トリミングと保存",
-    "notice.close": "メッセージを閉じる",
     "record.headphones": "ヘッドホンを使ってください。使わないとマイクがスピーカーの音も録音します。",
     "record.startTip": "録音 (R)",
     "record.stopTip": "録音を停止 (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "置き換え",
     "confirm.deleteMessage": "録音を削除します。この録音から保存した MP3 ファイルには影響しません。",
     "status.restoredSaved": "保存済み",
-    "status.starting": "開始しています…"
+    "status.starting": "開始しています…",
+    "kit.close": "閉じる",
+    "kit.cancel": "キャンセル",
+    "kit.loading": "読み込み中",
+    "kit.noItems": "項目はありません",
+    "kit.nothingFound": "見つかりませんでした",
+    "kit.search": "検索",
+    "kit.moreNotifications": "ほか {count} 件"
   }
 }

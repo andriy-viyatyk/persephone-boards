@@ -22,10 +22,8 @@
     "save.action": "Salvar como MP3",
     "save.dialogTitle": "Salvar gravação como MP3",
     "save.mp3Filter": "Áudio MP3",
-    "save.progress": "Progresso da codificação MP3",
     "save.filename": "Gravação {stamp}.mp3",
     "waveform.empty": "Ainda não há gravações. Pressione Gravar para começar.",
-    "dialog.cancel": "Cancelar",
     "confirm.overwriteTitle": "Substituir esta gravação?",
     "confirm.deleteTitle": "Excluir esta gravação?",
     "lock.unavailable": "O Gravador de áudio está aberto em outra janela.",
@@ -45,7 +43,6 @@
     "error.save": "Não foi possível salvar o MP3: {message}",
     "section.transport": "Gravação e reprodução",
     "section.crop": "Cortar e salvar",
-    "notice.close": "Fechar mensagem",
     "record.headphones": "Use fones de ouvido; caso contrário, o microfone também grava os alto-falantes.",
     "record.startTip": "Gravar (R)",
     "record.stopTip": "Parar gravação (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Substituir",
     "confirm.deleteMessage": "A gravação será excluída. Os arquivos MP3 salvos a partir dela não serão afetados.",
     "status.restoredSaved": "Salva",
-    "status.starting": "Iniciando…"
+    "status.starting": "Iniciando…",
+    "kit.close": "Fechar",
+    "kit.cancel": "Cancelar",
+    "kit.loading": "Carregando",
+    "kit.noItems": "Nenhum item",
+    "kit.nothingFound": "Nenhum resultado",
+    "kit.search": "Pesquisar",
+    "kit.moreNotifications": "Mais {count}"
   }
 }

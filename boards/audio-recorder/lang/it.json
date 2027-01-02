@@ -22,10 +22,8 @@
     "save.action": "Salva come MP3",
     "save.dialogTitle": "Salva registrazione come MP3",
     "save.mp3Filter": "Audio MP3",
-    "save.progress": "Avanzamento codifica MP3",
     "save.filename": "Registrazione {stamp}.mp3",
     "waveform.empty": "Nessuna registrazione. Premi «Registra» per iniziare.",
-    "dialog.cancel": "Annulla",
     "confirm.overwriteTitle": "Sostituire questa registrazione?",
     "confirm.deleteTitle": "Eliminare questa registrazione?",
     "lock.unavailable": "Registratore audio è aperto in un’altra finestra.",
@@ -45,7 +43,6 @@
     "error.save": "Impossibile salvare l’MP3: {message}",
     "section.transport": "Registrazione e riproduzione",
     "section.crop": "Taglia e salva",
-    "notice.close": "Chiudi messaggio",
     "record.headphones": "Usa le cuffie, altrimenti il microfono registrerà anche gli altoparlanti.",
     "record.startTip": "Registra (R)",
     "record.stopTip": "Ferma registrazione (R)",
@@ -67,6 +64,13 @@
     "confirm.overwriteAction": "Sostituisci",
     "confirm.deleteMessage": "La registrazione verrà eliminata. I file MP3 salvati da essa non saranno interessati.",
     "status.restoredSaved": "Salvata",
-    "status.starting": "Avvio…"
+    "status.starting": "Avvio…",
+    "kit.close": "Chiudi",
+    "kit.cancel": "Annulla",
+    "kit.loading": "Caricamento",
+    "kit.noItems": "Nessun elemento",
+    "kit.nothingFound": "Nessun risultato",
+    "kit.search": "Cerca",
+    "kit.moreNotifications": "Altri {count}"
   }
 }

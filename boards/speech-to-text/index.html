@@ -1,83 +1,79 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="board.title">Speech to Text</title>
-  <link rel="stylesheet" href="./board-base.css">
-  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./lib/ui-kit/core.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-  <main id="app">
-    <header class="page-header">
-      <div><h1 data-i18n="board.title">Speech to Text</h1><p data-i18n="board.subtitle"></p></div>
-      <span id="engine-state" class="state-pill" data-i18n="engine.notReady"></span>
-    </header>
-    <p id="error" role="alert" hidden></p>
-    <details id="setup-panel" class="panel disclosure">
-      <summary><span data-i18n="models.title"></span><span id="setup-summary" class="muted"></span></summary>
-      <div class="disclosure-body">
-        <div id="runtime-row" class="asset-row"></div>
-        <div id="model-list"></div>
-        <p id="active-model" class="muted"></p>
-        <label id="gpu-row" class="gpu-row" hidden>
-          <span data-i18n="gpu.label"></span>
-          <select id="gpu-device"></select>
-        </label>
-        <p id="gpu-hint" class="muted" data-i18n="gpu.hint"></p>
-      </div>
-    </details>
-    <section class="test-block" aria-label="Microphone test">
-      <label class="microphone"><span data-i18n="recorder.microphone"></span><select id="microphones"></select></label>
-      <fieldset id="mode-switch" class="mode-switch">
-        <legend data-i18n="test.modeLabel"></legend>
-        <label><input type="radio" name="test-mode" value="record" checked><span data-i18n="test.recordThenType"></span></label>
-        <label><input type="radio" name="test-mode" value="live"><span data-i18n="test.liveTyping"></span></label>
-      </fieldset>
-      <div class="level-track" aria-label="Microphone level"><div id="level"></div></div>
-      <button id="test-button" class="primary test-button" disabled>
-        <span class="mic-icon" aria-hidden="true"></span>
-        <span id="test-button-label" data-i18n="test.start"></span>
-      </button>
-      <p id="recording-status" class="muted" data-i18n="recorder.idle"></p>
-      <p id="not-ready-hint" class="muted" data-i18n="engine.notReady" hidden></p>
-      <div id="transcript" aria-live="polite"><span id="committed-text"></span><span id="draft-text" class="draft-text"></span></div>
-      <p id="result-meta" class="muted"></p>
-      <p class="privacy-note" data-i18n="privacy.local"></p>
-    </section>
-    <details id="audio-debug-panel" class="panel disclosure">
-      <summary><span data-i18n="debug.title"></span><span id="debug-summary" class="muted" data-i18n="debug.idle"></span></summary>
-      <div class="disclosure-body debug-body">
-        <p data-i18n="debug.explain"></p>
-        <p class="muted" data-i18n="debug.privacy"></p>
-        <div class="debug-controls">
-          <button id="debug-record" class="primary" type="button" data-i18n="debug.record"></button>
-          <button id="debug-stop" type="button" data-i18n="debug.stop" disabled></button>
-          <label class="debug-request"><span data-i18n="debug.select"></span><select id="debug-requests"><option value="" data-i18n="debug.noRequests"></option></select></label>
-          <button id="debug-attach" type="button" data-i18n="debug.attach" disabled></button>
-          <button id="debug-clear" type="button" data-i18n="debug.clear"></button>
-          <button id="debug-play" type="button" data-i18n="debug.play" disabled></button>
-          <button id="debug-play-stop" type="button" data-i18n="debug.playStop" disabled></button>
+<body class="pk-page">
+  <div class="st-columns">
+    <!-- What is installed, and which model is used. Its rows come from src/assets.js. -->
+    <section class="pk-panel st-assets">
+      <header class="pk-panel-header">
+        <h1 class="pk-panel-title" id="assets-title" data-i18n="models.title"></h1>
+        <button class="pk-icon-button pk-push" id="licenses" type="button" data-name="licenses" data-i18n-tip="licenses.title"><svg data-icon="info"></svg></button>
+      </header>
+      <div class="pk-panel-body">
+        <div id="runtime-row"></div>
+        <h2 class="pk-field-label" id="model-title" data-i18n="models.model"></h2>
+        <div id="model-list" role="radiogroup" aria-labelledby="model-title"></div>
+        <div class="pk-field" id="gpu-row">
+          <span class="pk-field-label" data-i18n="gpu.label"></span>
+          <span class="pk-field-hint" id="gpu-hint"></span>
         </div>
-        <p id="debug-status" role="status" aria-live="polite" class="muted" data-i18n="debug.disconnected"></p>
-        <p id="debug-duration" class="muted">0:00 / 0:00</p>
-        <canvas id="debug-waveform" height="54" role="img" data-i18n-aria-label="debug.waveformLabel"></canvas>
-        <canvas id="debug-spectrogram" height="180" role="img" data-i18n-aria-label="debug.spectrogramLabel"></canvas>
-        <label class="debug-seek"><span data-i18n="debug.seek"></span><input id="debug-seek" type="range" min="0" max="1000" value="0" step="1" disabled></label>
       </div>
-    </details>
-    <details id="license-panel" class="panel disclosure">
-      <summary><span data-i18n="licenses.title"></span></summary>
-      <div class="disclosure-body license-body">
-        <p><span data-i18n="licenses.model"></span> <a href="https://github.com/openai/whisper/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a>.</p>
-        <p data-i18n="licenses.runtime"></p>
-        <div id="runtime-licenses" class="license-list"></div>
+    </section>
+
+    <!-- Try it: speak, and see the text. -->
+    <section class="pk-panel st-test" data-i18n-label="test.label">
+      <div class="pk-toolbar" id="test-bar"></div>
+      <div class="st-message" id="setup" hidden>
+        <strong data-i18n="engine.notReady"></strong>
+        <button class="pk-button" id="install" type="button" data-variant="primary" data-size="large" data-name="install"><svg data-icon="download"></svg><span id="install-text"></span></button>
       </div>
-    </details>
-  </main>
-  <script src="./i18n.js"></script>
-  <script src="./audio-debug.js"></script>
-  <script src="./app.js"></script>
+      <div class="st-message" id="empty">
+        <span data-i18n="recorder.idle"></span>
+        <span class="st-small" data-i18n="privacy.local"></span>
+      </div>
+      <div class="pk-panel-body st-transcript" id="transcript" aria-live="polite" hidden><span id="committed-text"></span> <span id="draft-text"></span></div>
+      <div class="st-transport">
+        <button class="st-round" id="test-button" type="button" data-name="test" disabled>
+          <svg class="st-start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+          <svg class="st-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>
+        </button>
+        <div class="st-state">
+          <div class="st-meter" id="level" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="recorder.level"><i></i></div>
+          <div class="st-status"><span id="recording-status" role="status"></span><span id="result-meta"></span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- What the service has really heard. -->
+  <details class="pk-panel st-debug" id="audio-debug">
+    <summary class="pk-panel-header" data-name="audio-debug">
+      <span class="pk-panel-title" data-i18n="debug.title"></span>
+      <span class="st-debug-state"><span class="pk-dot" id="debug-dot"></span><span id="debug-status" role="status"></span></span>
+      <span class="pk-push" id="debug-time"></span>
+    </summary>
+    <div class="pk-toolbar" id="debug-bar">
+      <button class="pk-button" id="debug-record" type="button" data-name="debug-record" data-i18n-title="debug.explain"><span data-i18n="debug.record"></span></button>
+      <button class="pk-button" id="debug-stop" type="button" data-name="debug-stop"><svg data-icon="stop"></svg><span data-i18n="debug.stop"></span></button>
+      <button class="pk-button pk-push" id="debug-play" type="button" data-name="debug-play"><svg data-icon="play"></svg><span data-i18n="debug.play"></span></button>
+      <button class="pk-button" id="debug-play-stop" type="button" data-name="debug-play-stop"><svg data-icon="stop"></svg><span data-i18n="debug.playStop"></span></button>
+      <button class="pk-button" id="debug-clear" type="button" data-variant="quiet" data-name="debug-clear"><svg data-icon="clear-list"></svg><span data-i18n="debug.clear"></span></button>
+    </div>
+    <div class="pk-panel-body">
+      <p class="st-small" data-i18n="debug.privacy"></p>
+      <canvas id="debug-waveform" role="img" data-i18n-label="debug.waveformLabel"></canvas>
+      <canvas id="debug-spectrogram" role="img" data-i18n-label="debug.spectrogramLabel"></canvas>
+      <input class="pk-slider" id="debug-seek" data-size="small" type="range" min="0" max="1000" step="1" value="0" data-i18n-label="debug.seek">
+    </div>
+  </details>
+
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

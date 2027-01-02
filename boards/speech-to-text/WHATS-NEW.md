@@ -1,3 +1,17 @@
+## 2.0.0
+- New look, the same as in Persephone 5.0.28, rebuilt with persephone-ui-kit: engine and models at the left, the microphone test in the large panel, and **Audio debug** in a panel that opens below.
+- The first setup is one button: it downloads the engine and the default model.
+- A model is chosen in the list. When the chosen one isn't installed, or is removed, the board uses the best one that is.
+- Removing the engine or a model asks first, because it has to be downloaded again.
+- Progress and errors of a download stand at the model they belong to.
+- **Audio debug** shows the whole recording over the whole width, so a click on the picture plays the right place. Before, this was wrong for nearly every length. A running request is taken by choosing it in the list.
+- The microphone test fills **Audio debug** as before, but doesn't open it any more.
+- A recording that reaches five minutes is transcribed; before, it was lost. Live typing in the test has no limit.
+- The licenses are in a dialog.
+- All labels are translated.
+- Fixed: after the service had restarted, **Audio debug** stayed disconnected until the page was loaded again.
+- Fixed: the size of the engine was wrong, and a missing microphone was announced as a microphone that isn't available any more.
+
 ## 1.5.1
 - Store downloaded runtime and models in the profile-scoped board data folder.
 

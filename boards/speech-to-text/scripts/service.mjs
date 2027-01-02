@@ -22,6 +22,7 @@ const MAX_RETRY_LANGUAGES = 3;
 const USE_TRANSLATE_TASK_FOR_SUPPORTED_MODELS = false;
 const SETTING_IDS = ["language-hints", "vocabulary-prompt", "use-gpu", "idle-unload-minutes", "caller-approval-policy"];
 const MAX_GPU_DEVICE = 15;
+const ASSET_SIZES = Object.fromEntries([["runtime", RUNTIME.bytes], ...MODELS.map((model) => [model.file, model.bytes])]);
 const ACTIVE_MODEL_KEY = "speech-to-text.active-model";
 // The device lives in storage beside the active model rather than in a manifest setting: a manifest
 // setting can only be a bare number, and an index means nothing without the name beside it. The names
@@ -188,7 +189,7 @@ function debugCommand(channel, message) {
 const publishManagement = async (extra = {}) => {
   const installed = await assetSnapshot(root).catch(() => ({ runtime: false, models: {}, licenses: [] }));
   const activeModel = await getActiveModel();
-  const snapshot = { type: "snapshot", assets: installed, activeModel, runtimeVersion: RUNTIME.displayVersion, engine: engine ? "running" : "stopped", gpuDevices, gpuDevice: settings.device, progress: [...downloads.values()].map(({ asset, phase, loaded, total, error }) => ({ asset, phase, loaded, total, ...(error ? { error } : {}) })), ...extra };
+  const snapshot = { type: "snapshot", assets: installed, activeModel, runtimeVersion: RUNTIME.displayVersion, sizes: ASSET_SIZES, engine: engine ? "running" : "stopped", gpuDevices, gpuDevice: settings.device, progress: [...downloads.values()].map(({ asset, phase, loaded, total, error }) => ({ asset, phase, loaded, total, ...(error ? { error } : {}) })), ...extra };
   await Promise.all([...management].map((channel) => send(channel, snapshot)));
 };
 async function getActiveModel() {
@@ -207,6 +208,11 @@ const installedModel = async (name) => {
   })());
   return verifiedModels.get(name);
 };
+// The chosen model isn't there, but another one is: use that one, the best first. Otherwise nothing would work.
+async function useInstalledModel() {
+  if (await installedModel(await getActiveModel())) return;
+  for (const { file } of MODELS) if (await installedModel(file)) return void await persephone.storage.set(ACTIVE_MODEL_KEY, file);
+}
 // Hashing the runtime costs a pass over ~20 MB, so verify once and redo it only after install or remove.
 let runtimeVerified = null;
 const installedRuntime = () => runtimeVerified ??= verifyRuntime(root).catch(() => false);
@@ -909,6 +915,7 @@ function beginDownload(channel, asset) {
           if (now - (progress.lastBroadcast || 0) >= 500) { progress.lastBroadcast = now; void publishManagement(); }
         } });
         verifiedModels.delete(asset);
+        await useInstalledModel();
       }
       progress.phase = "ready";
       progress.loaded = progress.total;
@@ -933,6 +940,7 @@ async function removeAsset(asset) {
   await rm(file, { recursive: true, force: true });
   if (asset !== "runtime") await rm(`${file}.part`, { force: true });
   verifiedModels.delete(asset);
+  if (asset !== "runtime") await useInstalledModel();
   if (asset === "runtime") { runtimeVerified = null; await rm(path.join(root, "runtime"), { recursive: true, force: true }); }
   await publishManagement();
 }

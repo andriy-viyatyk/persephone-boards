@@ -1,0 +1,75 @@
+/* Layout, and what the kit has no component for: the rows of the models, the round button, the level meter and the pictures. */
+
+html, body { height: 100%; margin: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+p { margin: 0; }
+.st-small { color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+.st-link { color: var(--pk-text-strong); }
+
+.st-columns { display: flex; flex: 1; gap: var(--pk-gap-panels); min-height: 0; }
+.st-assets { flex: none; width: 340px; }
+.st-test { flex: 1; min-width: 0; }
+
+/* ---- What is installed ---- */
+.st-assets > .pk-panel-body { display: flex; flex-direction: column; gap: 14px; }
+.st-assets h2 { margin: 0 0 -8px; font-weight: inherit; }
+#model-list { display: flex; flex-direction: column; gap: 10px; }
+.st-asset { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--pk-gap); }
+.st-asset > .pk-choice, .st-asset > .st-asset-text { flex: 1; min-width: 0; }
+.st-asset-text { display: flex; flex-direction: column; min-width: 0; }
+.st-asset-name { color: var(--pk-text-strong); }
+/* What can be downloaded is an offer and not out of use, so only its radio button is pale. */
+.st-asset > .pk-choice:has(> input:disabled) { opacity: 1; }
+.st-asset > .pk-choice > input:disabled:disabled:disabled { opacity: 0.45; }
+.st-asset[data-state="missing"] .st-asset-name { color: var(--pk-text); }
+.st-asset .pk-dot { margin-right: 6px; }
+.st-asset > :is(.pk-progress, .pk-field-error) { flex-basis: 100%; overflow-wrap: anywhere; }
+#model-list .pk-field-error { padding-left: 23px; } /* below the name */
+
+/* ---- Microphone test ---- */
+#test-bar > .pk-select { flex: 0 1 320px; min-width: 120px; }
+#test-bar > .pk-segments { margin-left: auto; }
+.st-message { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--pk-gap); min-height: 0; padding: var(--pk-padding); overflow: auto; color: var(--pk-text-muted); text-align: center; }
+.st-message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+.st-message > button { margin-top: 10px; }
+.st-transcript { flex: 1; color: var(--pk-text-strong); font-size: var(--pk-font-size-large); line-height: 1.5; overflow-wrap: anywhere; }
+#draft-text { color: var(--pk-text-muted); }
+.st-transport { display: flex; flex: none; align-items: center; gap: var(--pk-padding); padding: 10px var(--pk-padding); border-top: 1px solid var(--pk-divider); }
+.st-round { display: grid; flex: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid transparent; border-radius: 50%; outline: 0; background: var(--pk-accent); color: var(--pk-accent-text); cursor: pointer; transition: var(--pk-transition); }
+.st-round:hover { background: var(--pk-accent-hover); }
+.st-round:active { background: var(--pk-accent-active); }
+.st-round:focus-visible { box-shadow: 0 0 0 2px var(--pk-surface), 0 0 0 4px var(--pk-focus); }
+.st-round:disabled { opacity: 0.4; pointer-events: none; }
+.st-round > svg { width: 26px; height: 26px; }
+.st-round[data-on] { border-color: currentColor; background: var(--pk-control); color: var(--pk-danger); }
+.st-round[data-on]:hover { background: var(--pk-control-hover); }
+.st-round .st-stop, .st-round[data-on] .st-start { display: none; }
+.st-round[data-on] .st-stop { display: inline; }
+.st-state { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+.st-meter { height: 8px; overflow: hidden; border-radius: 4px; background: var(--pk-field); box-shadow: inset 0 0 0 1px var(--pk-border); }
+.st-meter > i { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--pk-success); transition: transform 0.08s linear; }
+.st-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 18px; min-height: 18px; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+#recording-status { color: var(--pk-text); overflow-wrap: anywhere; }
+#recording-status[data-error] { color: var(--pk-danger); }
+
+/* ---- Audio debug ---- */
+.st-debug[open] { max-height: 62%; }
+.st-debug-state { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); white-space: nowrap; }
+#debug-time { flex: none; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); font-variant-numeric: tabular-nums; }
+.st-debug > .pk-panel-body { display: flex; flex-direction: column; gap: var(--pk-gap); }
+#debug-bar > .pk-select { flex: 0 1 200px; min-width: 120px; }
+.st-debug canvas { display: block; flex: none; width: 100%; border-radius: var(--pk-radius-small); cursor: pointer; }
+#debug-waveform { height: 44px; }
+#debug-spectrogram { height: 130px; }
+
+/* ---- Licenses ---- */
+.st-licenses { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.st-license { flex: 1; min-height: 0; margin: 0; padding: var(--pk-gap) var(--pk-padding); overflow: auto; border-radius: var(--pk-radius-control); background: var(--pk-field); font-size: var(--pk-font-size-small); white-space: pre-wrap; }
+
+@media (width < 760px) {
+  .st-columns { flex-direction: column; overflow: auto; scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; }
+  .st-columns > * { flex: none; width: auto; }
+  .st-test { order: -1; min-height: 300px; } /* the models are chosen once */
+  .st-debug[open] { max-height: 70%; }
+  #test-bar > .pk-segments { margin-left: 0; }
+}

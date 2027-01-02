@@ -10,9 +10,9 @@ The optional whisper-server `translate=true` form field is separate from English
 
 ## First use
 
-1. Open the board and explicitly download the whisper.cpp runtime and one model.
-2. Select a microphone and use **Record**, then **Stop and transcribe**.
-3. Choose **Use** beside a model to make it the provider's active model.
+1. Open the board and press **Download**: it gets the whisper.cpp runtime and the default model. Or download the runtime and another model in the list at the left.
+2. Select a microphone, press the round button, speak, and press it again. With **Live typing** the text appears while you speak.
+3. Select a model in the list to make it the provider's active model.
 
 The runtime and model weights are stored in the Persephone profile's board data folder (default-profile example: `%LOCALAPPDATA%\Persephone\board-data\speech-to-text`). Each download is checked against its pinned size and SHA-256. Downloads continue if the board page closes; partial files can resume.
 
@@ -24,9 +24,9 @@ The microphone picker uses `audio.devices()` and capture uses Persephone's `audi
 
 ## Audio debug
 
-Expand **Audio debug** and click **Record** to arm the next accepted streaming transcription. This includes requests sent by another trusted client. To inspect an active request, select its temporary identifier and attach; only later audio is captured. Concurrent requests remain separate. Source, device and processing are unknown because the transcription contract carries no such metadata; file transcription is not tapped.
+Expand **Audio debug** and click **Record** to arm the next accepted streaming transcription. This includes requests sent by another trusted client. To inspect an active request, choose it in **Active request**, where each has the time when it began; only later audio is captured. Concurrent requests remain separate. Source, device and processing are unknown because the transcription contract carries no such metadata; file transcription is not tapped.
 
-The panel displays and plays the provider-accepted mono 16 kHz PCM samples. It keeps at most 60 seconds in page memory, creates no file and never writes audio to storage or logs. Clear and page close release the buffer. Stop, request completion, channel failure or delivery pressure marks a partial recording incomplete. At the 60-second cap only the debug tap stops; transcription continues.
+The microphone test of the board is always shown there too. The panel displays and plays the provider-accepted mono 16 kHz PCM samples. It keeps at most 60 seconds in page memory, creates no file and never writes audio to storage or logs. Clear and page close release the buffer. Stop, request completion, channel failure or delivery pressure marks a partial recording incomplete. At the 60-second cap only the debug tap stops; transcription continues.
 
 ## Settings
 

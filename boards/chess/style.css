@@ -1,0 +1,97 @@
+/* Layout, the chessboard, the list of moves and the chat. The colours of the chessboard are fixed, as in a picture. */
+
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.ch-columns { display: flex; flex: 1; gap: var(--pk-gap-panels); min-height: 0; }
+#play { flex: 1; min-width: 0; }
+#side { display: flex; flex: none; flex-direction: column; gap: var(--pk-gap-panels); width: 320px; min-width: 0; }
+#progress { flex: 0 0 42%; }
+#talk { flex: 1; min-height: 0; }
+
+/* ---- Chessboard ---- */
+.ch-ground { display: grid; flex: 1; place-items: center; min-height: 0; margin: 12px; container-type: size; }
+#board {
+  --ch-light: #f0d9b5;
+  --ch-dark: #b58863;
+  --ch-last: rgb(205 210 106 / 0.75);
+  --ch-mark: rgb(20 85 30 / 0.5);
+  --ch-arrow: rgb(37 99 235);
+  position: relative;
+  width: round(down, min(100cqw, 100cqh), 8px); /* so that all squares are equal */
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+}
+#squares { display: grid; grid-template-columns: repeat(8, 1fr); height: 100%; overflow: hidden; border-radius: var(--pk-radius-mark); }
+.ch-square { position: relative; aspect-ratio: 1; color: var(--ch-dark); }
+.ch-light { background: var(--ch-light); }
+.ch-dark { background: var(--ch-dark); color: var(--ch-light); }
+.ch-square::before, .ch-square::after { position: absolute; inset: 0; pointer-events: none; }
+.ch-square[data-last]::before { background: var(--ch-last); content: ""; }
+.ch-square[data-selected]::before { background: var(--ch-mark); content: ""; }
+.ch-square[data-check]::before { background: radial-gradient(closest-side, rgb(255 0 0) 0%, rgb(231 0 0) 25%, rgb(169 0 0 / 0) 100%); content: ""; }
+.ch-square[data-target]::after { background: radial-gradient(closest-side, var(--ch-mark) 29%, transparent 31%); content: ""; }
+.ch-square[data-capture]::after { background: radial-gradient(circle, transparent 79%, var(--ch-mark) 80%); }
+.ch-rank, .ch-file { position: absolute; font-size: 11px; font-weight: 600; line-height: 1; pointer-events: none; }
+.ch-rank { top: 3px; left: 3px; }
+.ch-file { right: 3px; bottom: 2px; }
+.ch-square[data-movable] { cursor: grab; }
+.ch-piece { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ch-square[data-dragged] > .ch-piece { opacity: 0.3; }
+.ch-ghost { position: fixed; z-index: 50; inset: auto; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); }
+
+#arrows { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#arrowLayer { opacity: 0.8; }
+#arrowLayer > line { stroke: var(--ch-arrow); stroke-width: 0.17; stroke-linecap: round; }
+#arrows path { fill: var(--ch-arrow); }
+
+.ch-choices { display: flex; gap: var(--pk-gap); }
+.ch-choice { position: relative; width: 60px; height: 60px; padding: 0; border: 0; border-radius: var(--pk-radius-control); outline: 0; background: #b58863; cursor: pointer; }
+.ch-choice:hover { background: #c79c78; }
+.ch-choice:focus-visible { box-shadow: 0 0 0 2px var(--pk-focus); }
+
+/* ---- Whose turn it is, and the moves ---- */
+.ch-status { display: flex; align-items: flex-start; gap: var(--pk-gap); padding: 10px var(--pk-padding); border-bottom: 1px solid var(--pk-divider); }
+.ch-status > div { display: grid; flex: 1; gap: 2px; min-width: 0; }
+#turn { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+#turn-note { color: var(--pk-text-muted); }
+#thinking { margin-top: 5px; }
+#moves, #chat { flex: 1; min-height: 0; overflow: auto; outline: 0; scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; }
+#moves:focus-visible, #chat:focus-visible { box-shadow: inset 0 0 0 1px var(--pk-focus); }
+#moves { display: grid; grid-template-columns: max-content 1fr 1fr; align-content: start; justify-items: start; gap: 2px; padding: var(--pk-gap) var(--pk-padding); font-variant-numeric: tabular-nums; }
+.ch-number { justify-self: end; margin-right: 4px; color: var(--pk-text-muted); line-height: 22px; }
+.ch-move { padding: 0 8px; border-radius: var(--pk-radius-small); line-height: 22px; }
+.ch-move[data-last] { background: var(--pk-selected-rest); color: var(--pk-text-strong); }
+.ch-none { grid-column: 1 / -1; margin: 0; color: var(--pk-text-muted); line-height: 22px; }
+
+/* ---- Chat ---- */
+#chat { display: flex; flex-direction: column; gap: var(--pk-gap); padding: var(--pk-padding); }
+.ch-message { flex: none; max-width: 88%; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--pk-radius-control); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch-agent { align-self: flex-start; border-color: var(--pk-border); }
+.ch-user { align-self: flex-end; background: var(--pk-control); }
+.ch-system { align-self: center; max-width: none; padding: 2px 0; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); text-align: center; }
+.ch-hint { color: var(--pk-text-muted); line-height: 1.45; }
+.ch-hint > p { margin: 0; }
+.ch-example { display: flex; align-items: flex-start; gap: var(--pk-gap); margin: 8px 0; padding: 6px 6px 6px 10px; border: 1px solid var(--pk-border); border-radius: var(--pk-radius-control); color: var(--pk-text); }
+.ch-example > span { flex: 1; min-width: 0; }
+.ch-composer { padding: 0 8px 8px; }
+
+/* ---- Narrow: the chessboard above, and below it the state in one line, the moves as in a book, and the chat ---- */
+@media (width < 640px) {
+  .ch-columns { flex-direction: column; }
+  .pk-splitter { display: none; }
+  #play { flex: 0 0 min(100vw + 38px, 62vh); }
+  #side { flex: 1 1 0 !important; width: auto; min-height: 0; } /* !important: here and below the splitter has written its size */
+  #progress { flex: none !important; }
+  .ch-status { align-items: center; padding-block: 5px; border-bottom: 0; }
+  .ch-status > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  #thinking { margin-top: 0; }
+  #moves { display: block; max-height: 46px; padding-top: 0; }
+  .ch-number, .ch-move { display: inline-block; }
+  .ch-number { margin-right: 0; }
+  .ch-move { padding: 0 5px; }
+}
+@media (width < 640px) and (height < 480px) {
+  #moves { display: none; }
+}

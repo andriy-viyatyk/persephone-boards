@@ -1,5 +1,16 @@
 # What's new — Agent Chess
 
+## 2.0.0
+
+- New look, the same as Persephone's: the chessboard, the moves and the chat are panels. Their sizes can be changed by dragging the gaps between them, and are remembered.
+- "New game" is one button that asks for your colour, so a click by mistake no longer ends a game.
+- Until an agent has joined, the board says that it is waiting for one, and shows the message to send to it, with a copy button. It now names the right colour, also when you play Black.
+- In a narrow window the chessboard stays large, with the moves and the chat below it.
+- Long chat messages go on in the next line while you type.
+- The choice of a piece for a pawn works with the keyboard, and Escape takes the move back.
+- For agents: `waitForTurn()` also returns what the user wrote while the agent wasn't waiting. Before, such messages could get lost.
+- Repaired: the colours were in English or in the wrong form in other languages, and the chat stopped waking the agent after 200 messages.
+
 ## 1.2.2
 - The game is restored when the board reopens in the Persephone Boards VS Code extension (saved with persephone.pageState there).
 

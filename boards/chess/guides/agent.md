@@ -21,7 +21,8 @@ call pages["<id>"].editor.app.say   args ["…"]      → a short comment in the
 1. Read `agentColor`. If the user has not started a game the way they asked, call
    `newGame("black")` (or `"white"`) — the argument is **your** colour.
 2. Call `waitForTurn()` (60 s by default, 105 s at most). It returns at once when it is your turn
-   or the game is over, early with `userSaid` when the user wrote in the board chat, and otherwise
+   or the game is over, early with `userSaid` when the user wrote in the board chat (everything
+   since your last wait, so skip what you have answered already), and otherwise
    `{timedOut: true, userIdleSeconds}`.
 3. On your turn read `ascii` (White at the bottom, uppercase = White) and `legalMoves`, then call
    `move()` with SAN (`"e5"`, `"Nxd4"`, `"O-O"`, `"e8=Q"`) or from-to (`"g8f6"`, `"e7e8q"`).
@@ -50,7 +51,7 @@ The samples use short illustrative values; keys and return forms match the model
 ```text
 move("Nf6") -> position snapshot with lastMove: { from: "g8", to: "f6", san: "Nf6", color: "black", by: "agent" }, plus played: "Nf6"
 say("Good move") -> true
-waitForTurn() -> position snapshot with waited: true and optional userSaid: ["..."]
+waitForTurn() -> position snapshot with waited: false or true and optional userSaid: ["..."]
 waitForTurn() timeout -> { timedOut: true, isAgentTurn: false, userIdleSeconds: 60, hint: "..." }
 showArrows(["e2e4", "d2d4"]) -> 2
 clearArrows() -> true
@@ -102,5 +103,5 @@ usual notification. On `{timedOut: true}` just call `waitForUserTurn()` again.
 | `isUserTurn` | the user's colour is to move |
 | `userMove(move)` / `waitForUserTurn(seconds?)` | the user's side, for agent-vs-agent matches only |
 
-Named elements: `board`, `status`, `moves`, `chat`, `chat-input`, `new-white`, `new-black`,
-`takeback`, `resign` — use `highlight(name, message)` to point at one.
+Named elements: `board`, `status`, `moves`, `copy-pgn`, `chat`, `chat-input`, `new-game`,
+`takeback`, `resign`, `flip` — use `highlight(name, message)` to point at one.

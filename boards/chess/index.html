@@ -1,53 +1,52 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <title data-i18n="chess.documentTitle">Agent Chess</title>
-    <link rel="stylesheet" href="./board-base.css" />
-    <link rel="stylesheet" href="./styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="chess.documentTitle">Agent Chess</title>
+  <link rel="stylesheet" href="./lib/ui-kit/core.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-    <div id="bar" class="p-toolbar">
-        <button id="newWhite" data-i18n="chess.game.newWhite" class="p-btn" data-name="new-white" title="Start a new game: you play White and move first" data-i18n-title="chess.game.newWhite.title">New game: I'm White</button>
-        <button id="newBlack" data-i18n="chess.game.newBlack" class="p-btn" data-name="new-black" title="Start a new game: you play Black, the agent moves first" data-i18n-title="chess.game.newBlack.title">New game: I'm Black</button>
-        <span class="p-sep"></span>
-        <button id="takeback" data-i18n="chess.game.takeback" class="p-btn" data-name="takeback" title="Take back your last move (and the agent's reply to it)" data-i18n-title="chess.game.takeback.title">Take back</button>
-        <button id="resign" data-i18n="chess.game.resign" class="p-btn" data-name="resign" title="Resign this game" data-i18n-title="chess.game.resign.title">Resign</button>
-        <span class="p-spacer"></span>
-        <button id="flip" class="p-btn icon ghost" title="Flip the board" data-i18n-title="chess.board.flip.title">
-            <svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
-        </button>
-        <button id="copyPgn" data-i18n="chess.pgn.copy" class="p-btn" title="Copy the game as PGN" data-i18n-title="chess.pgn.copy.title">Copy PGN</button>
-    </div>
-
-    <main id="main">
-        <div id="boardWrap">
-            <div id="board" data-name="board">
-                <div id="squares"></div>
-                <svg id="arrows" viewBox="0 0 8 8" preserveAspectRatio="none">
-                    <defs>
-                        <marker id="head" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto">
-                            <path d="M0 0 L10 5 L0 10 z" />
-                        </marker>
-                    </defs>
-                    <g id="arrowLayer"></g>
-                </svg>
-                <div id="promo" hidden></div>
-            </div>
+<body class="pk-page">
+  <div class="ch-columns">
+    <section class="pk-panel" id="play">
+      <div class="pk-toolbar">
+        <button class="pk-button" id="new-game" type="button" data-name="new-game"><span data-i18n="chess.game.new"></span><svg data-icon="chevron-down"></svg></button>
+        <span class="pk-separator"></span>
+        <button class="pk-button" id="takeback" type="button" data-name="takeback" data-i18n-title="chess.game.takeback.title"><svg data-icon="undo"></svg><span data-i18n="chess.game.takeback"></span></button>
+        <button class="pk-button" id="resign" type="button" data-name="resign" data-i18n-title="chess.game.resign.title" data-i18n="chess.game.resign"></button>
+        <button class="pk-icon-button pk-push" id="flip" type="button" data-name="flip" data-i18n-title="chess.board.flip.title"><svg class="pk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button>
+      </div>
+      <div class="ch-ground">
+        <div id="board" data-name="board">
+          <div id="squares"></div>
+          <svg id="arrows" viewBox="0 0 8 8" aria-hidden="true">
+            <defs><marker id="arrow-head" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+            <g id="arrowLayer"></g>
+          </svg>
         </div>
-        <aside id="side">
-            <div id="status" data-name="status"></div>
-            <div id="moves" data-name="moves"></div>
-            <div id="chat" data-name="chat"></div>
-            <form id="chatForm">
-                <input id="chatInput" data-i18n-placeholder="chess.chat.placeholder" data-name="chat-input" class="p-input" placeholder="Message your agent…" autocomplete="off" />
-            </form>
-        </aside>
-    </main>
+      </div>
+    </section>
 
-    <div id="sprite" hidden></div>
-    <script src="./lib/chess.js"></script>
-    <script src="./i18n.js"></script>
-    <script src="./app.js"></script>
+    <div id="side">
+      <section class="pk-panel" id="progress">
+        <div class="ch-status" data-name="status">
+          <div role="status">
+            <strong id="turn"></strong>
+            <span id="turn-note"></span>
+          </div>
+          <span class="pk-spinner" id="thinking"></span>
+        </div>
+        <div id="moves" data-name="moves" tabindex="0"></div>
+      </section>
+      <section class="pk-panel" id="talk">
+        <div id="chat" data-name="chat" tabindex="0"></div>
+        <div class="ch-composer" id="composer"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="./lib/chess.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

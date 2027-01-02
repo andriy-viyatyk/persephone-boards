@@ -1,245 +1,92 @@
-/* AiVision Explorer — all visual colours come from Persephone's live --p-* palette. */
+/* Layout, and what the kit has no component for: code, members, and the signs in the tree. */
+
+:root { --av-mono: ui-monospace, Consolas, monospace; }
+html, body { height: 100%; margin: 0; }
 [hidden] { display: none !important; }
 
-:root {
-    color-scheme: dark;
-    /* Persephone sets the --p-font-* tokens inline on <html>, so they cannot be overridden
-       there. Alias them under a different name first (a custom property that referenced
-       itself would be a cycle), then re-declare the real tokens one pixel larger on <body>.
-       Everything inside body inherits the larger values, board-base.css included. */
-    --av-base: var(--p-font-base, 13px);
-    --av-sm: var(--p-font-sm, 12px);
-    --av-md: var(--p-font-md, 13px);
-    --av-lg: var(--p-font-lg, 16px);
-    --av-xl: var(--p-font-xl, 20px);
-    /* One height for both toolbars — the tree pane's and the centre column's — so the
-       tree and the detail pane always start on the same line. */
-    --av-toolbar-height: 30px;
-}
-body {
-    --p-font-base: calc(var(--av-base) + 1px);
-    --p-font-sm: calc(var(--av-sm) + 1px);
-    --p-font-md: calc(var(--av-md) + 1px);
-    --p-font-lg: calc(var(--av-lg) + 1px);
-    --p-font-xl: calc(var(--av-xl) + 1px);
-    font-size: var(--p-font-base);
-    margin: 0;
-    min-width: 720px;
-    height: 100vh;
-    overflow: hidden;
-    color: var(--p-text);
-    background: var(--p-bg);
-}
-button, input, select { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: .52; }
-code, pre, .path-chip { font-family: var(--p-font-mono, ui-monospace, monospace); }
-.sr-only {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-}
-.boot-state {
-    height: 100vh; display: grid; place-items: center; padding: var(--p-space-xl);
-    box-sizing: border-box; background: var(--p-bg);
-}
-.boot-card {
-    max-width: 520px; padding: var(--p-space-xl); border: 1px solid var(--p-border);
-    border-radius: var(--p-radius-lg); background: var(--p-panel); box-shadow: var(--p-shadow);
-}
-.boot-card h1 { margin: 8px 0; font-size: var(--p-font-xl); color: var(--p-text-strong); }
-.boot-card p { margin: 0 0 var(--p-space-lg); color: var(--p-text-muted); line-height: 1.5; }
-.topbar { flex: 0 0 var(--av-toolbar-height); min-height: var(--av-toolbar-height); box-sizing: border-box; }
-.path-chip {
-    max-width: min(38vw, 520px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    color: var(--p-text-strong); font-size: var(--p-font-sm);
-}
-.toolbar-path {
-    min-width: 0; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    color: var(--p-text-strong);
-}
-.operation-status { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-text-muted); font-size: var(--p-font-sm); }
-.operation-status.error { color: var(--p-error); }
-.operation-status.success { color: var(--p-success); }
-/* The tree pane runs the full page height; the toolbar belongs to the centre column only. */
-#app-shell { display: flex; height: 100vh; }
-/* Drag handle between the tree and the centre column. Wider hit area than its visible
-   line, which is the border it sits on. */
-.pane-resizer {
-    flex: 0 0 5px; margin: 0 -2px; z-index: 1; cursor: col-resize; background: transparent;
-}
-.pane-resizer:hover, .pane-resizer.dragging { background: var(--p-accent); }
-.pane-resizer:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -2px; }
-body.resizing { cursor: col-resize; user-select: none; }
-.center-panel { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-.tree-pane { flex: 0 0 282px; }
-.tree-pane { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-right: 1px solid var(--p-border); background: var(--p-bg-dark); }
-.tree-toolbar {
-    display: flex; flex: 0 0 var(--av-toolbar-height); min-height: var(--av-toolbar-height);
-    box-sizing: border-box; align-items: center; justify-content: flex-end; gap: var(--p-space-sm); padding: 0 var(--p-space-sm);
-    border-bottom: 1px solid var(--p-border);
-}
-.section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--p-space-md); }
-.section-heading h2 { margin: 3px 0 0; color: var(--p-text-strong); font-size: var(--p-font-lg); }
-.inline-status { min-height: 18px; color: var(--p-text-muted); font-size: var(--p-font-sm); line-height: 1.4; }
-.tree { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--p-space-sm) var(--p-space-sm) var(--p-space-xl); }
-.tree-row {
-    display: flex; align-items: center; width: 100%; min-height: 22px; gap: 5px; padding: 1px 7px;
-    border: 0; border-radius: var(--p-radius-sm); background: transparent; color: var(--p-text);
-    text-align: left; font-size: var(--p-font-sm);
-}
-.tree-row:hover { background: var(--p-hover); }
-.tree-row.selected { background: var(--p-tree-selection); color: var(--p-selection-text); }
-.tree-caret { flex: 0 0 14px; color: var(--p-text-muted); font-size: 15px; text-align: center; }
-.tree-kind { flex: 0 0 auto; color: var(--p-accent); font-size: 14px; font-weight: 700; }
-.tree-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tree-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-text-muted); font-size: 12px; }
-.restricted-label { color: var(--p-warning); font-size: 11px; }
-/* The tab bar sits between the toolbar and the centre content; it scrolls with neither. */
-.tab-bar {
-    display: flex; flex: 0 0 auto; align-items: center; gap: 2px;
-    padding: 0 var(--p-space-sm); border-bottom: 1px solid var(--p-border); background: var(--p-bg-dark);
-}
-.tab {
-    padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
-    background: transparent; color: var(--p-text-muted); font-size: var(--p-font-sm);
-}
-.tab:hover { color: var(--p-text); background: var(--p-hover); }
-.tab.active { border-bottom-color: var(--p-accent); color: var(--p-text-strong); }
-/* The two AiVision-wide facilities, marked the same way in the tree and the tab bar. */
-.tab-count { margin-left: 4px; color: var(--p-text-muted); }
-.tab.special { color: var(--p-success); }
-.tab.special.active { border-bottom-color: var(--p-success); }
-.tree-kind.special { color: var(--p-success); }
-.tab-panel {
-    display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--p-space-lg);
-    overflow: auto; padding: var(--p-space-xl);
-}
-/* The events feed is the tab's whole content, so it stretches instead of scrolling the
-   panel under a short, fixed-height box. */
-#tab-events { overflow: hidden; }
-/* align-content keeps the rows at their natural height: a grid taller than its content
-   would otherwise stretch every event card to fill the gap. */
-#tab-events #events { flex: 1 1 auto; min-height: 0; max-height: none; align-content: start; }
-.ops-panel { border-color: var(--p-accent); }
-/* The Explorer's own aside, distinct from the agent envelope below it. */
-.explorer-note {
-    margin: 0; padding: var(--p-space-sm) var(--p-space-md);
-    border-left: 3px solid var(--p-accent); background: var(--p-bg-dark);
-    color: var(--p-accent); font-size: var(--p-font-sm); line-height: 1.45;
-}
-/* A one-line panel header: title on the left, at most one control on the right. */
-/* Pulled out to the panel's edges so the rule spans its full width. */
-.panel-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: var(--p-space-sm);
-    margin: 0; padding: var(--p-space-sm) var(--p-space-lg); border-bottom: 1px solid var(--p-border);
-}
-/* The content area fills the panel under its header: one darker block, no inset, no border
-   of its own — the panel's border is already the outline. */
-.panel > .code-block,
-.panel > .panel > .members-list {
-    margin: 0; border: 0; border-radius: 0; background: var(--p-bg-dark);
-}
-.panel-bar h2 { margin: 0; color: var(--p-text-strong); font-size: var(--p-font-md); font-weight: 650; }
-/* The hint is prose the agent reads, so it keeps its line breaks and wraps. */
-.hint-block { white-space: pre-wrap; }
-/* JSON syntax colours, from the live palette — never literal colours. */
-.json-key { color: var(--p-link); }
-.json-string { color: var(--p-success); }
-.json-number { color: var(--p-warning); }
-.json-boolean, .json-null { color: var(--p-accent); font-weight: 600; }
-.detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: hidden; background: var(--p-bg); }
-.detail-header { padding-bottom: var(--p-space-sm); }
-.eyebrow { color: var(--p-text-muted); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.descriptor-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--p-space-sm); }
-.muted { color: var(--p-text-muted); }
-.kind-badge, .status-pill, .member-badge {
-    display: inline-flex; align-items: center; border: 1px solid var(--p-border);
-    border-radius: var(--p-radius-sm); color: var(--p-text-muted); font-size: 12px; line-height: 20px;
-}
-.kind-badge { padding: 0 7px; border-color: var(--p-accent); color: var(--p-accent); }
-.status-pill { padding: 0 7px; white-space: nowrap; }
-/* A panel is an outline on the page, not a raised surface: same background as the page,
-   a border, and a rule under its header. */
-.panel { margin-bottom: var(--p-space-lg); border: 1px solid var(--p-border); border-radius: var(--p-radius-md); background: var(--p-bg); overflow: hidden; }
-.section-heading { margin-bottom: var(--p-space-md); }
-.section-heading.compact { margin-bottom: var(--p-space-sm); }
-.search-form { display: flex; gap: var(--p-space-sm); }
-.search-form .p-input { min-width: 0; flex: 1; }
-.search-form .p-select { flex: 0 0 58px; }
-.search-results { display: grid; gap: 3px; margin-top: var(--p-space-sm); }
-.search-result {
-    display: grid; grid-template-columns: minmax(110px, .55fr) minmax(0, 1fr); gap: var(--p-space-sm);
-    width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--p-radius-sm);
-    background: var(--p-bg); color: var(--p-text); text-align: left;
-}
-.search-result:hover { border-color: var(--p-accent); background: var(--p-hover); }
-.search-result-path { overflow: hidden; color: var(--p-link); text-overflow: ellipsis; white-space: nowrap; }
-.search-result-line { overflow: hidden; color: var(--p-text-muted); text-overflow: ellipsis; white-space: nowrap; }
-/* The Agent tab pins the description and the operation block, and scrolls everything
-   below them as one column. The blocks inside are fully expanded — the scroll lives
-   here, not in each block. */
-#tab-agent { overflow: hidden; }
-/* scrollbar-gutter keeps the gap reserved whether or not the bar is showing, so the blocks
-   do not shift sideways as content grows; the padding keeps them clear of the bar. */
-.agent-scroll {
-    flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto;
-    padding-right: var(--p-space-md); scrollbar-gutter: stable;
-}
-.agent-scroll > .panel:last-child { margin-bottom: 0; }
-.code-block {
-    min-height: 76px; margin: 0; padding: var(--p-space-md);
-    border-radius: var(--p-radius-sm); background: var(--p-bg-dark);
-    color: var(--p-text); font-size: var(--p-font-sm); line-height: 1.45; white-space: pre-wrap; word-break: break-word;
-}
-.members-list { display: grid; gap: 0; }
-.panel > .members-list { padding: var(--p-space-md); }
-/* A rule between rows reads as a list; a box around each row reads as a stack of cards, which is
-   heavier than the content deserves. */
-.member-card { padding: var(--p-space-sm) 0; border: 0; border-bottom: 1px solid var(--p-border); border-radius: 0; background: transparent; }
-.member-card:last-child { border-bottom: 0; }
-/* The Agent tab shows exactly one member, already framed by its panel — a card frame
-   inside that frame is a box in a box. The Members tab keeps its cards. */
-#member-ops-body .member-card { padding: 0; border: 0; border-radius: 0; }
-.member-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
-.member-name { color: var(--p-text-strong); font-weight: 700; }
-.member-badge { padding: 0 5px; border-color: var(--p-border-light); font-size: 11px; line-height: 18px; }
-.member-badge.writable { border-color: var(--p-success); color: var(--p-success); }
-.member-summary { margin: 5px 0 0; color: var(--p-text-muted); font-size: var(--p-font-sm); line-height: 1.4; }
-.member-signature { margin: 6px 0 0; color: var(--p-accent); font-size: 12px; white-space: pre-wrap; }
-.caution-box { margin-top: 8px; padding: 7px 8px; border-left: 3px solid var(--p-warning); background: var(--p-bg-dark); color: var(--p-warning); font-size: 12px; line-height: 1.4; }
-.member-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 5px; margin-top: 9px; }
-/* Everything under the name line hangs off it: the name and its badges are the row's heading, and
-   the summary, signature, caution and controls are what that heading is about. */
-.member-card > *:not(.member-top) { margin-left: 16px; }
-.member-actions .p-input { min-width: 160px; flex: 1 1 220px; }
-.form-error { flex-basis: 100%; color: var(--p-error); font-size: 12px; }
-.empty-state { padding: var(--p-space-lg) 0; color: var(--p-text-muted); font-size: var(--p-font-sm); }
-.events-list { display: grid; gap: 4px; max-height: 260px; overflow: auto; }
-.event-item { padding: 7px 8px; border-left: 2px solid var(--p-border-light); background: var(--p-bg); }
-.event-meta { display: flex; gap: 8px; margin-bottom: 3px; color: var(--p-text-muted); font-size: 11px; }
-.event-type { color: var(--p-accent); font-weight: 700; }
-.event-data { margin: 0; color: var(--p-text); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
-.error-text { color: var(--p-error); }
-.confirm-overlay {
-    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--p-space-xl);
-    background: var(--p-overlay);
-}
-.confirm-box { width: min(500px, 100%); padding: var(--p-space-xl); border: 1px solid var(--p-warning); border-radius: var(--p-radius-md); background: var(--p-panel); box-shadow: var(--p-shadow); }
-.confirm-title { margin-bottom: var(--p-space-sm); color: var(--p-text-strong); font-size: var(--p-font-lg); font-weight: 700; }
-.confirm-context { margin-bottom: var(--p-space-md); color: var(--p-text-muted); font-size: 12px; }
-.confirm-caution { padding: var(--p-space-md); border-left: 3px solid var(--p-warning); background: var(--p-bg-dark); color: var(--p-warning); line-height: 1.5; white-space: pre-wrap; }
-.confirm-actions { display: flex; justify-content: flex-end; gap: var(--p-space-sm); margin-top: var(--p-space-lg); }
-/* The result dialog reuses the confirm shell but is informational, so it drops the warning
-   border and is wide enough for a JSON value; the block itself scrolls rather than growing
-   the box past the viewport. */
-.result-box { width: min(760px, 100%); border-color: var(--p-border); }
-.result-box.error { border-color: var(--p-error); }
-.result-code { max-height: min(56vh, 460px); overflow: auto; }
-.notification-mount { position: fixed; right: var(--p-space-lg); bottom: var(--p-space-lg); z-index: 40; display: grid; gap: 5px; }
-.notification { max-width: 360px; padding: 8px 10px; border: 1px solid var(--p-border); border-radius: var(--p-radius-sm); background: var(--p-panel); color: var(--p-text); box-shadow: var(--p-shadow); font-size: var(--p-font-sm); }
-.notification.error { border-color: var(--p-error); }
+.av-about, .av-code, .av-members { scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; }
+.av-fill { flex: 1; min-height: 0; }
+.av-contents { display: contents; }
+.av-columns { display: flex; flex: 1; gap: var(--pk-gap-panels); min-height: 0; }
 
-@media (max-width: 900px) {
-    .tree-pane { flex-basis: 235px; }
-    .tab-panel { padding: var(--p-space-lg); }
+/* ---- At the left ---- */
+#navigator { width: 300px; }
+#navigator[data-view="model"] > [data-of]:not([data-of="model"]),
+#navigator[data-view="search"] > [data-of]:not([data-of="search"]),
+#navigator[data-view="events"] > [data-of]:not([data-of="events"]),
+#navigator:not([data-view="model"]) > .pk-toolbar > [data-of="model"] { display: none; }
+.av-search { padding: 8px; }
+.av-search > .pk-input { width: 100%; }
+.av-note { display: flex; flex-direction: column; align-items: flex-start; gap: var(--pk-gap); padding: 8px var(--pk-padding); color: var(--pk-text-muted); font-size: var(--pk-font-size-small); overflow-wrap: anywhere; }
+.av-note[data-tone="danger"] { color: var(--pk-danger); }
+
+.av-sign { display: inline-block; width: 16px; color: var(--pk-text-muted); font-size: 11px; line-height: 16px; text-align: center; }
+.av-sign[data-kind="node"] { color: var(--pk-accent); }
+.av-sign[data-kind="method"] { font-family: Georgia, serif; font-size: 15px; font-style: italic; }
+.pk-list:focus-within [aria-selected="true"] .av-sign { color: inherit; }
+
+.av-two-lines { flex-wrap: wrap; align-content: center; gap: 0 8px; }
+.av-two-lines::after { flex: 0 0 100%; overflow: hidden; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); text-overflow: ellipsis; white-space: nowrap; content: attr(data-line); }
+.pk-list:focus-within .av-two-lines[aria-selected="true"]::after { color: inherit; }
+
+/* ---- What is selected ---- */
+.av-details { display: flex; flex: 1; flex-direction: column; gap: var(--pk-gap-panels); min-width: 0; min-height: 0; }
+#about { flex: none; max-height: 60%; }
+.av-bar { flex-wrap: nowrap; }
+.av-bar > button { flex: none; }
+.av-bar > .pk-panel-title { flex: 0 1 auto; min-width: 0; user-select: text; }
+#detailViews > * { margin-left: auto; }
+.av-about { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px var(--pk-padding); overflow: auto; }
+#tags > .pk-tag { margin-right: 4px; }
+#summary { white-space: pre-line; overflow-wrap: anywhere; }
+.av-callout { padding: 6px 10px; border-radius: var(--pk-radius-small); background: color-mix(in srgb, var(--av-tone) 14%, transparent); }
+.av-callout[data-tone="info"] { --av-tone: var(--pk-info); }
+.av-callout[data-tone="warning"] { --av-tone: var(--pk-warning); }
+#signature { display: block; margin-bottom: 6px; color: var(--pk-text-strong); font-family: var(--av-mono); overflow-wrap: anywhere; }
+.av-operation { display: flex; align-items: flex-start; gap: var(--pk-gap); }
+.av-operation .pk-textarea { flex: 1; min-width: 0; font-family: var(--av-mono); }
+.av-operation > button { flex: none; }
+
+#value, #hint, #members { min-height: 0; }
+#hint, #members { flex: 1; }
+.av-details[data-view="members"] > :is(#value, #hint, .pk-splitter) { display: none; }
+#value:has(~ #hint[hidden]) { flex: 1 !important; } /* !important: the splitter has written its size there */
+.av-details[data-waiting] > #value:has(~ #hint:not([hidden])), .av-details[data-waiting]:has(> #hint:not([hidden])) > .pk-splitter { display: none; }
+#read[hidden] + #copyValue { margin-left: auto; }
+#value .pk-spinner { flex: none; }
+.av-code { flex: 1; min-height: 0; margin: 0; padding: 10px var(--pk-padding); overflow: auto; outline: none; font-family: var(--av-mono); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.av-code:focus-visible { box-shadow: inset 0 0 0 1px var(--pk-focus); }
+.av-code[data-tone="muted"] { color: var(--pk-text-muted); font-family: inherit; }
+.av-code[data-tone="danger"] { color: var(--pk-danger); font-family: inherit; }
+.av-json-key { color: var(--pk-info); }
+.av-json-text { color: var(--pk-success); }
+.av-json-number { color: var(--pk-warning); }
+.av-json-word { color: var(--pk-warning); }
+
+/* ---- Members ---- */
+.av-member-search { flex: 0 1 320px !important; }
+.av-members { flex: 1; min-height: 0; padding: 4px; overflow: auto; }
+.av-member { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 2px 16px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--pk-radius-small); background: none; color: var(--pk-text); font: inherit; text-align: left; cursor: pointer; }
+.av-member:hover { background: var(--pk-control); }
+.av-member:focus-visible { outline: 1px solid var(--pk-focus); outline-offset: -1px; }
+.av-member-name { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 2px 8px; min-width: 0; color: var(--pk-text-strong); overflow-wrap: anywhere; }
+.av-member-name > span:nth-child(2) { min-width: 0; }
+.av-member-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.av-member-text > code { color: var(--pk-text-muted); font-family: var(--av-mono); }
+.av-member-caution { color: var(--pk-warning); }
+.av-empty { padding: 40px; color: var(--pk-text-muted); text-align: center; }
+
+/* ---- In place of everything ---- */
+.av-message { flex: 1; align-items: center; justify-content: center; gap: var(--pk-gap); min-height: 0; padding: var(--pk-padding); overflow: auto; color: var(--pk-text-muted); text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
+.av-message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+.av-message[data-tone="danger"] > strong { color: var(--pk-danger); }
+.av-message > button { margin-top: 10px; }
+
+/* ---- Narrow: below each other ---- */
+@media (width < 620px) {
+    .av-columns { flex-direction: column; }
+    #navigator { flex: 0 0 38% !important; width: auto; }
+    .av-columns > .pk-splitter { display: none; }
+    .av-member { grid-template-columns: 1fr; }
+    .av-member-text { padding-left: 24px; }
 }

@@ -1,126 +1,94 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="utf-8">
     <title data-i18n="aiExplorer.documentTitle">AiVision Explorer</title>
-    <link rel="stylesheet" href="./board-base.css" />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./lib/ui-kit/core.css">
+    <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-    <div id="boot" class="boot-state" aria-live="polite">
-        <div class="boot-card">
-            <div class="eyebrow">AiVision Explorer</div>
-            <h1 id="boot-title" data-i18n="aiExplorer.boot.connecting">Connecting to the live model…</h1>
-            <p id="boot-message" data-i18n="aiExplorer.boot.reading">Reading the Persephone root descriptor.</p>
-            <button id="retry" data-i18n="aiExplorer.retry" class="p-btn primary" type="button" hidden>Retry</button>
+<body class="pk-page">
+    <div id="explorer" class="av-columns" hidden>
+        <!-- How one gets to something: the model as a tree, a search in its help, or what has just happened. -->
+        <section id="navigator" class="pk-panel" data-view="model">
+            <div class="pk-toolbar">
+                <span id="navigatorViews" class="av-contents"></span>
+                <button id="collapse" class="pk-icon-button pk-push" type="button" data-of="model" data-i18n-title="aiExplorer.collapse"><svg data-icon="tree-collapsed"></svg></button>
+                <button id="refresh" class="pk-icon-button" type="button" data-of="model" data-i18n-title="aiExplorer.refresh"><svg data-icon="refresh"></svg></button>
+            </div>
+            <div id="tree" class="av-fill" data-of="model"></div>
+            <div class="av-search" data-of="search">
+                <label class="pk-input">
+                    <svg data-icon="search"></svg>
+                    <input id="query" type="search" autocomplete="off" spellcheck="false" data-i18n-label="aiExplorer.search.title">
+                    <span id="searchBusy" class="pk-spinner" role="status" hidden></span>
+                </label>
+            </div>
+            <div id="searchNote" class="av-note" data-of="search" role="status" hidden></div>
+            <div id="results" class="av-fill" data-of="search"></div>
+            <div id="eventsNote" class="av-note" data-of="events" data-tone="danger" role="status" hidden><span></span><button class="pk-button" data-size="small" type="button" data-i18n="aiExplorer.retry"></button></div>
+            <div id="events" class="av-fill" data-of="events"></div>
+        </section>
+
+        <!-- What is selected. -->
+        <div class="av-details">
+            <section id="about" class="pk-panel">
+                <div class="pk-toolbar av-bar">
+                    <button id="back" class="pk-icon-button" type="button" data-i18n-title="aiExplorer.back"><svg data-icon="arrow-left"></svg></button>
+                    <button id="forward" class="pk-icon-button" type="button" data-i18n-title="aiExplorer.forward"><svg data-icon="arrow-right"></svg></button>
+                    <h1 id="path" class="pk-panel-title"></h1>
+                    <button id="copyPath" class="pk-icon-button" type="button" data-i18n-title="aiExplorer.copyPath"><svg data-icon="copy"></svg></button>
+                    <span id="detailViews" class="av-contents"></span>
+                </div>
+                <div class="av-about">
+                    <div><span id="tags"></span> <span id="summary"></span></div>
+                    <div id="note" class="av-callout" data-tone="info" hidden></div>
+                    <div id="caution" class="av-callout" data-tone="warning" hidden></div>
+                    <div id="operation" hidden>
+                        <code id="signature"></code>
+                        <div class="av-operation">
+                            <span id="input" class="av-contents"></span>
+                            <button id="run" class="pk-button" data-variant="primary" type="button"></button>
+                        </div>
+                        <span id="inputError" class="pk-field-error" role="alert" hidden></span>
+                    </div>
+                </div>
+            </section>
+            <section id="value" class="pk-panel">
+                <header class="pk-panel-header">
+                    <h2 id="valueTitle" class="pk-panel-title"></h2>
+                    <span id="valueBusy" class="pk-spinner" role="status" hidden></span>
+                    <button id="read" class="pk-button pk-push" data-size="small" type="button"><svg data-icon="refresh"></svg><span data-i18n="aiExplorer.read"></span></button>
+                    <button id="copyValue" class="pk-icon-button" type="button" data-i18n-title="aiExplorer.copy"><svg data-icon="copy"></svg></button>
+                </header>
+                <pre id="valueText" class="av-code" tabindex="0"></pre>
+            </section>
+            <section id="hint" class="pk-panel">
+                <header class="pk-panel-header">
+                    <h2 id="hintTitle" class="pk-panel-title"></h2>
+                    <button id="copyHint" class="pk-icon-button pk-push" type="button" data-i18n-title="aiExplorer.copy"><svg data-icon="copy"></svg></button>
+                </header>
+                <pre id="hintText" class="av-code" tabindex="0"></pre>
+            </section>
+            <section id="members" class="pk-panel" hidden>
+                <div class="pk-toolbar">
+                    <label class="pk-input av-member-search">
+                        <svg data-icon="search"></svg>
+                        <input id="memberQuery" type="search" autocomplete="off" spellcheck="false" data-i18n-label="kit.search">
+                    </label>
+                </div>
+                <div id="memberList" class="av-members"></div>
+            </section>
         </div>
     </div>
 
-    <div id="app-shell" hidden>
-        <aside class="tree-pane" aria-label="AiVision tree" data-i18n-aria-label="aiExplorer.tree.aria">
-            <div class="tree-toolbar">
-            <button id="collapse-tree" data-i18n="aiExplorer.collapse" class="p-btn icon" type="button" title="Collapse all" data-i18n-title="aiExplorer.collapse">−</button>
-            </div>
-            <nav id="tree" class="tree" aria-label="Model nodes" data-i18n-aria-label="aiExplorer.nodes.aria"></nav>
-        </aside>
+    <!-- In place of everything: while connecting, or when the model can't be read. -->
+    <section id="message" class="pk-panel av-message">
+        <span id="messageBusy" class="pk-spinner" role="status"></span>
+        <strong id="messageTitle"></strong>
+        <span id="messageText"></span>
+        <button id="retry" class="pk-button" type="button" data-i18n="aiExplorer.retry" hidden></button>
+    </section>
 
-        <div id="pane-resizer" class="pane-resizer" role="separator" aria-orientation="vertical"
-             tabindex="0" aria-label="Resize the tree panel" data-i18n-aria-label="aiExplorer.resize.aria"></div>
-
-        <div class="center-panel">
-            <header class="topbar p-toolbar">
-                <code id="selected-path" class="path-chip toolbar-path" data-i18n="aiExplorer.path.root">Persephone root</code>
-                <span class="p-spacer"></span>
-                <span id="operation-status" class="operation-status" aria-live="polite" data-i18n="aiExplorer.ready">Ready</span>
-                <button id="refresh" data-i18n="aiExplorer.refresh" class="p-btn" type="button">Refresh</button>
-            </header>
-
-            <div class="tab-bar" role="tablist" aria-label="Detail views" data-i18n-aria-label="aiExplorer.tabs.aria">
-                <button id="tab-btn-agent" data-i18n="aiExplorer.tab.agent" class="tab" type="button" role="tab" data-tab="agent" aria-controls="tab-agent" aria-selected="true">Agent</button>
-                <button id="tab-btn-members" data-i18n="aiExplorer.tab.members" class="tab" type="button" role="tab" data-tab="members" aria-controls="tab-members" aria-selected="false">Members<span id="member-count" class="tab-count"></span></button>
-                <button id="tab-btn-search" data-i18n="aiExplorer.tab.search" class="tab special" type="button" role="tab" data-tab="search" aria-controls="tab-search" aria-selected="false" hidden>Search</button>
-                <button id="tab-btn-events" data-i18n="aiExplorer.tab.events" class="tab special" type="button" role="tab" data-tab="events" aria-controls="tab-events" aria-selected="false" hidden>Events</button>
-            </div>
-
-            <main class="detail-pane" aria-label="Selected node details" data-i18n-aria-label="aiExplorer.details.aria">
-                <section id="tab-agent" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-agent">
-                    <div class="detail-header">
-                        <div class="descriptor-line">
-                            <span id="selected-kind" class="kind-badge">Persephone</span>
-                            <span id="selected-summary" class="muted" data-i18n="aiExplorer.loading">Loading descriptor…</span>
-                        </div>
-                    </div>
-
-                    <p id="explorer-note" class="explorer-note" hidden></p>
-
-                    <section id="member-ops" class="panel ops-panel" aria-labelledby="ops-title" hidden>
-                        <div class="panel-bar">
-                            <h2 id="ops-title" data-i18n="aiExplorer.ops.title">Operate on this member</h2>
-                        </div>
-                        <div id="member-ops-body" class="members-list"></div>
-                    </section>
-
-                    <div class="agent-scroll">
-                        <section class="panel result-panel" aria-labelledby="result-title">
-                            <div class="panel-bar">
-                                <h2 id="result-title" data-i18n="aiExplorer.value.title">Returned value</h2>
-                                <button id="read-selected" data-i18n="aiExplorer.read" class="p-btn md" type="button" hidden>Read</button>
-                            </div>
-                            <pre id="returned-value" class="code-block" data-i18n="aiExplorer.value.empty">No value read yet.</pre>
-                        </section>
-
-                        <section id="hint-panel" class="panel hint-panel" aria-labelledby="hint-title">
-                            <div class="panel-bar">
-                                <h2 id="hint-title" data-i18n="aiExplorer.hint.title">Hint</h2>
-                            </div>
-                            <pre id="agent-hint" class="code-block hint-block" data-i18n="aiExplorer.hint.empty">No descriptor.</pre>
-                        </section>
-
-                    </div>
-
-                </section>
-
-                <section id="tab-search" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-search" hidden>
-                    <section class="panel search-panel" aria-labelledby="search-title">
-                        <div class="section-heading compact">
-                            <div>
-                                <div class="eyebrow" data-i18n="aiExplorer.search.eyebrow">Find in help</div>
-                                <h2 id="search-title" data-i18n="aiExplorer.search.title">Help search</h2>
-                            </div>
-                        </div>
-                        <form id="search-form" class="search-form">
-                            <label class="sr-only" for="search-query" data-i18n="aiExplorer.search.label">Search query</label>
-                            <input id="search-query" data-i18n-placeholder="aiExplorer.search.placeholder" class="p-input" type="search" placeholder="Search the live descriptor graph…" autocomplete="off" />
-                            <label class="sr-only" for="search-limit" data-i18n="aiExplorer.search.limit">Result limit</label>
-                            <select id="search-limit" class="p-select">
-                                <option value="10">10</option>
-                                <option value="20" selected>20</option>
-                                <option value="50">50</option>
-                            </select>
-                            <button class="p-btn primary" type="submit" data-i18n="aiExplorer.search.button">Search</button>
-                        </form>
-                        <div id="search-status" class="inline-status" aria-live="polite"></div>
-                        <div id="search-results" class="search-results"></div>
-                    </section>
-                </section>
-
-                <section id="tab-members" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-members" hidden>
-                    <div id="members" class="members-list"></div>
-                </section>
-
-                <section id="tab-events" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-events" hidden>
-                    <div id="events-state" class="inline-status" hidden></div>
-                    <div id="event-error" class="inline-status error-text" hidden></div>
-                    <div id="events" class="events-list"></div>
-                </section>
-            </main>
-        </div>
-    </div>
-
-    <div id="dialog-mount"></div>
-    <div id="notification-mount" class="notification-mount" aria-live="polite"></div>
-    <script src="./i18n.js"></script>
-    <script src="./app.js"></script>
+    <script type="module" src="./app.js"></script>
 </body>
 </html>

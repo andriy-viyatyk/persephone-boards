@@ -1,87 +1,45 @@
-# AiVision Explorer board
+# AiVision Explorer — author notes
 
-## Purpose
+Shows the live AiVision model of the host, as an agent reaches it through `call`: of Persephone, or of VS Code with the extension
+“Persephone Boards”. It is a generic board without file association. Task history: BT-022, BT-023, BT-138 in `doc/tasks/completed.md`.
 
-AiVision Explorer is a trusted, offline viewer for the live Persephone object model. It starts at
-the Persephone root (`""`). Every descriptor member is a tree row, so a rendered board or browser
-page's `editor.app` appears in place as an ordinary expandable node. It is a generic board and has
-no file association.
+## Architecture
 
-## How it works
+| File | Role |
+|---|---|
+| `app.js` | What is selected, the way back and forward, the three views at the left, start and failure. |
+| `src/model.js` | The only file that calls the host. Descriptors and their cache, what is in a node (`placesIn`), what may be read at once (`readsAtOnce`), finding a path (`locate`). |
+| `src/tree.js` | The tree. Its items are made from the descriptors that are known; a branch reads its own when it is opened. |
+| `src/search.js`, `src/events.js`, `src/rows.js` | The help search, the events, and the list with two lines that both have. |
+| `src/details.js` | The right side: value, hint or help, members, and the controls to read, assign and invoke. |
+| `src/hint.js` | The hint of an agent, made from a descriptor. |
+| `src/elements.js`, `src/i18n.js` | Small elements and JSON with colours; texts of the board and of the kit. |
+| `style.css` | Layout, and what the kit has no component for, with `--pk-…` variables only. |
+| `lib/ui-kit/` | A copy of persephone-ui-kit, only its core. Never change a file in it; `VERSION.txt` has the address of its documentation. |
 
-`index.html` supplies the shell: a full-height, resizable tree pane on the left, and a centre column
-of toolbar (selected path, operation status, Refresh), tab bar, and tab content. `app.js` uses one
-`persephone.call` adapter, preflights the root with `$describe`, caches descriptors, and merges every
-`children[]` entry with every `members[]` entry into the tree, prefixed by a `$help` row for the node
-itself. Live children and `node: true` members are expandable; leaf properties and methods stay
-selectable and use their parent member record for the detail editor. `style.css` uses the live
-`--p-*` palette and `board-base.css`.
+## Rules that matter
 
-The centre has four tabs. **Agent** is the point of the board: it shows what a `call` actually hands
-an agent — the returned value (JSON-highlighted) and the hint, rebuilt from the same `$describe`
-payload in `buildHint`'s format and, unlike a real session, never deduplicated — except on a `$help`
-row, which hides the Hint block entirely, because the resolver answers a help segment with the prose
-alone and attaches no hint to it. It also carries the operation controls for a selected leaf. **Members** lists the selected node's whole member list, with
-its count on the tab. **Search** and **Events** are contextual: they belong to AiVision rather than to
-any node, so their two root members (`helpSearch`, `events`) are marked green in the tree and each
-reveals its own tab when selected.
+- **Nothing is invoked by looking.** A path with parentheses invokes its method, and the help search returns such paths, so
+  `locate` takes them away before the path goes anywhere.
+- **Everything selected is read at once, except a property with a `caution`:** there the caution says that reading does something, as
+  `pages[0].grouped` makes a page. In the record of a **node** the caution is about what is in it (`fs`), and reading the node is safe; the
+  library ai-vision says so too. Whatever has a caution asks before it is read, assigned or invoked, each time.
+- **Never add `.$describe` to a leaf.** Its member record, from the descriptor of its parent, says all about it. A live child may have
+  no descriptor either (`boards[0]`): the host answers with an error, and the child becomes a leaf with a value.
+- **The hint is a copy of `buildHint` in the library** (`ai-vision/dist/core/hint.js`), because the bridge of a board returns values without
+  hints. When the library changes it, change `src/hint.js`. To compare: `hints: "always"` in a `call` of an agent. Two differences are
+  known: a node can list more or fewer children than 20, which its descriptor doesn't say (`guides.agents`, `boards`), and the
+  paths below `page` have the id of the page there. A leaf, a method and a `$help` have no hint for an agent, and so none here.
+- **Order:** the tree and the members are sorted by name, for a person who looks for one. The hint keeps the order of the host, which puts the
+  important ones first. Live children keep it everywhere.
+- **The root has no value here:** an agent reads it without a path, and the bridge wants one.
+- **After each `await`** compare `shown` (details), `searching`, `feed` or `locating`: the user may have gone on.
+- **Events:** `events.wait` only says that there is something; what it is comes from `events.since`, so none is missed. It starts when
+  the view is opened first. A host without `events` or `helpSearch`, such as VS Code, doesn't get that view.
+- All values are shown with `textContent`. They may come from a web page.
 
-**A tab's results stay on that tab.** Invoke, Read and Assign on the **Members** tab show what came
-back in a result dialog; only the Agent tab's own **Operate on this member** panel writes into the
-Agent tab's "Returned value" block. `renderMember` builds both lists, so it takes an `origin`
-(`"agent"` / `"members"`) and `deliverResult` routes on it. Writing a Members-tab result into the
-Agent panel coupled two tabs that describe different things — the Agent tab is about the *selected*
-node, the Members tab is a list of that node's members — and put the answer on a tab the user was
-not looking at.
+## Testing
 
-**The tree and the Members tab sort members by name; the Hint never does.** The two lists a person
-scans are easier to scan sorted, but the hint is a rebuild of what the agent is handed, and a host
-orders its members by importance — `pages` before `boardVars` — which is a ranking an agent reads.
-Live children keep descriptor order in both places: they are often indexed (`[0]`, `[1]`, `[10]`),
-which sorts as text into nonsense.
-
-There are no backend scripts or vendored libraries. The board is fully offline and uses native DOM
-and JSON. Help search calls `helpSearch`; the events panel reads `events.recent()` and then waits
-with the documented `events.wait()` loop. Member assignment and invocation parse JSON locally and
-show a fresh in-frame caution dialog whenever descriptor metadata contains `caution`.
-
-## Key files
-
-- `board-manifest.json` — public identity, version `1.1.0`, and `minAppVersion` `5.0.10`.
-- `icon.svg` — the board's tab/tile/sidebar icon. Keep it valid XML: `--` is illegal inside an
-  XML comment and silently renders nothing.
-- `index.html` — boot/trust state, tree, descriptor details, search, events, and dialog mounts.
-- `app.js` — bridge adapter, descriptor projection, explicit operations, theme listener, and event loop.
-- `style.css` — themed layout and CSP-safe in-frame confirmation overlay.
-- `WHATS-NEW.md` — release note.
-
-## Run & test
-
-Open the board with `boards.openBoard` and inspect its page via `pages[pageId].editor.snapshot()`.
-After edits, call `pages[pageId].editor.reload()` and inspect a visual screenshot. Expand the root
-and node rows to inspect the live Persephone object model. This board does not publish its own
-`editor.app` model. Select properties and methods, then use Read/Assign/Invoke,
-run help search, and inspect the events feed. Use a harmless writable board property for assignment;
-exercise a cautioned member by cancelling first, then only confirm a call whose effect is safe for
-the current session. A never-activated editor page has no `app` member; its descriptor shows the
-activation-and-refresh hint.
-
-## Gotchas
-
-The bridge returns the plain JSON-safe result, not MCP envelope metadata such as truncation hints.
-The selected value is therefore labelled “Returned value”. Child paths from descriptors are used
-verbatim; static member paths use dot syntax for identifiers and bracketed JSON names otherwise.
-The boot state hides the tree until the root preflight succeeds and converts trust failures into
-host trust instructions. Only expandable rows are described; a leaf is rendered from its parent's
-member record. **Every row reads on selection except one whose descriptor declares a `caution`** —
-reading is an ordinary resolve, and reading a method path returns its descriptor rather than calling
-it, but a caution on a property is exactly the statement that reading acts (`pages[i].grouped`
-CREATES a grouped page). Those read only through the Read control, behind a fresh confirmation. No
-`window.confirm`/`window.prompt`, network request, external asset, or implicit getter/method call is
-used during discovery. Search results are sanitized before selection so call syntax cannot invoke a
-method.
-
-## Reference
-
-For the bridge contract, `$describe`, theme tokens, and board testing workflow, read the canonical
-Persephone guide at `persephone://guides/boards` (also available as `guides.agents.boards`).
+Open the board, and use `data-name`: a row in the tree has its path there (`root` for the root), and so has a result of the search and a
+member. Only rows in view are in the page. To try things safely: `events.recent` to invoke, `page.grouped` for a caution that one cancels.
+Persephone's UI test is `integration-test/tests/published-boards/agents/aivision-explorer.test.mjs`.

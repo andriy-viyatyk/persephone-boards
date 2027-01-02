@@ -1,3 +1,17 @@
+## 2.0.0
+
+- New look, the same as in Persephone 5.0.28: the board is rebuilt with persephone-ui-kit.
+- At the left are the tree, the help search and the events, one click from each other. Search and events no longer hide behind two nodes of the tree.
+- The help search finds while you type. A result opens with its controls, and the tree goes to it.
+- Each event is a line with its time. Select one to see all of it.
+- Back and forward, also with Alt+Left and Alt+Right.
+- The list of members can be searched, and a click opens a member with its controls and its result.
+- Methods and properties show their own help, which an agent reads with `$help`.
+- The hint is again the one that an agent gets: groups of members, who wrote the text of a page, and a long list of children cut after 20.
+- Nodes such as `fs` and `shell` are read at once. Only a property whose reading does something still waits for **Read**.
+- **Refresh** keeps what is open and selected.
+- The arguments can be left empty for a method without any, and take several lines. Enter invokes.
+
 ## 1.1.2
 
 - The root label names the host being explored: "VS Code root" in the Persephone Boards VS Code extension, "Persephone root" in Persephone.

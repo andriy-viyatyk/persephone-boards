@@ -1,0 +1,60 @@
+/* Layout, and what the kit has no component for: names with their values. */
+
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.sv-muted { color: var(--pk-text-muted); }
+.sv-code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+
+/* ---- Which shortcut it is ---- */
+#viewer { flex: 1; min-height: 0; }
+.sv-identity { display: flex; flex: none; align-items: center; gap: 12px; padding: 14px var(--pk-padding) 12px; border-bottom: 1px solid var(--pk-divider); }
+.sv-identity > img { flex: none; width: 36px; height: 36px; }
+.sv-identity > div { flex: 1; min-width: 0; }
+.sv-identity h1, .sv-identity p { margin: 0; overflow-wrap: anywhere; }
+.sv-identity h1 { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); line-height: 1.3; }
+#target { display: -webkit-box; overflow: hidden; color: var(--pk-text-muted); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+#kinds { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 45%; }
+
+/* ---- What is in it ---- */
+#sheet { flex: 1; min-height: 0; padding: 4px var(--pk-padding) 16px; overflow: auto; outline: 0; scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; }
+#sheet:focus-visible { box-shadow: inset 0 0 0 1px var(--pk-focus); }
+.sv-flow { max-width: 1400px; columns: 380px 2; column-gap: 36px; } /* one column when there is no room for two */
+.sv-section { break-inside: avoid; padding: 10px 0 12px; }
+.sv-section[data-long] { break-inside: auto; }
+.sv-section h2 { margin: 0 0 4px; color: var(--pk-text-strong); font-size: var(--pk-font-size); break-after: avoid; }
+.sv-rows { margin: 0; }
+.sv-row { display: grid; grid-template-columns: minmax(100px, 150px) minmax(0, 1fr); gap: 14px; padding: 5px 0; border-top: 1px solid var(--pk-divider); line-height: 20px; break-inside: avoid; }
+.sv-row > dd:only-child { grid-column: 1 / -1; }
+.sv-row > dt { min-width: 0; color: var(--pk-text-muted); overflow-wrap: anywhere; }
+.sv-row > dd { min-width: 0; margin: 0; }
+.sv-value { position: relative; }
+.sv-value > span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sv-value > .sv-muted { font-size: var(--pk-font-size-small); }
+.sv-copy { position: absolute; top: 0; right: 0; height: 20px; background: var(--pk-surface); opacity: 0; } /* over the end of the text, which has the whole width */
+.sv-copy:focus-visible, .sv-value:hover > .sv-copy { opacity: 1; }
+@media (hover: none) { .sv-copy { opacity: 1; } }
+.sv-unseen { margin: 0 1px; padding: 0 4px; border-radius: var(--pk-radius-small); background: color-mix(in srgb, var(--pk-warning) 22%, transparent); color: var(--pk-text); font-size: var(--pk-font-size-small); unicode-bidi: isolate; white-space: nowrap; }
+.sv-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.sv-note { display: flex; gap: 8px; margin: 10px 0; color: var(--pk-text-muted); break-inside: avoid; }
+.sv-note[data-warning] { color: var(--pk-text); }
+.sv-note > svg { flex: none; margin-top: 2px; color: var(--pk-warning); }
+.sv-note > span { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.sv-section > .sv-note { margin: 0 0 8px; font-size: var(--pk-font-size-small); }
+
+.sv-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.sv-colors > * { width: 14px; height: 14px; border: 1px solid var(--pk-border); border-radius: 2px; }
+.sv-colors > .sv-code { width: auto; height: auto; margin-right: 6px; padding: 0 8px; }
+
+/* ---- In place of it ---- */
+.sv-message { flex: 1; align-items: center; justify-content: center; gap: var(--pk-gap); min-height: 0; padding: var(--pk-padding); overflow: auto; color: var(--pk-text-muted); text-align: center; overflow-wrap: anywhere; }
+.sv-message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+.sv-message[data-tone="danger"] > strong { color: var(--pk-danger); }
+
+/* ---- Narrow: the kinds below the name ---- */
+@media (width < 640px) {
+  .sv-identity { flex-wrap: wrap; align-items: flex-start; }
+  .sv-identity > div { flex: 1 1 200px; }
+  #kinds { justify-content: flex-start; max-width: none; }
+}

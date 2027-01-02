@@ -29,13 +29,16 @@ deck-reading methods such as `getStats()` still require rendered slides.
 
 ```json
 { "slideCount": 6, "totalChars": 365, "totalMarkdownChars": 832, "totalTables": 1,
-  "totalImages": 1, "totalCharts": 1, "slidesWithNotes": 4, "slidesWithText": 6, "scanMs": 1,
+  "totalImages": 1, "totalCharts": 1, "slidesWithNotes": 4, "slidesWithText": 6,
   "slides": [ { "slide": 1, "title": "Quarterly Review", "chars": 45, "markdownChars": 130,
                 "tables": 0, "images": 0, "charts": 0, "hasNotes": true, "hasText": true }, … ] }
 ```
 
+A slide that is left out of the slide show also has `"isHidden": true`. The user sees it in the board, paler in the
+list.
+
 A `call` result is bounded (20 000 characters by default), so for a long deck read a slide range
-you can receive, raise `maxLength`, or use `saveMarkdown` and read the file.
+you can receive, or raise `maxLength`.
 
 ## Reading
 
@@ -63,7 +66,7 @@ first, then read the slides it names.**
 `getMarkdown` includes them by default; pass `{ notes: false }` to leave them out, and
 `getNotes()` returns them on their own.
 
-They are **not written on the slides** — they are the presenter's script, and for "what is this
+They are **not written on the slides** (the user sees them in a panel below) — they are the presenter's script, and for "what is this
 deck actually saying" they are frequently more informative than the bullets, which are often just
 captions. A slide reading `Architecture` plus a diagram may carry its entire meaning in its notes.
 
@@ -73,11 +76,14 @@ captions. A slide reading `Architecture` plus a diagram may carry its entire mea
 
 ```
 pages[pageId].editor.app.getCharts()
-→ { count, charts: [ { index, slide, title, categories, series: [ { name, values } ] } ] }
+→ { count, charts: [ { index, slide, title, kind, categories, series: [ { name, values } ] } ] }
 ```
 
+`kind` is what it is drawn as, such as `bar`, `line` or `bar + line`. Scatter and bubble charts have no categories;
+their series have `x` beside `values`. A value that the deck doesn't have is `null`.
+
 These are the deck's **own** chart values. Do **not** try to read figures off the rendered chart:
-the rendering carries only axis tick marks and a placeholder title, so anything you infer from it
+the rendering carries mostly axis tick marks, so anything you infer from it
 is a guess when the exact numbers are one call away.
 
 ## Pictures
@@ -89,28 +95,24 @@ and look at it:
 pages[pageId].editor.app.getImages()
 → { count, images: [ { index, slide, alt, width, height, format, bytes } ] }
 
-pages[pageId].editor.app.saveImage("C:\\Users\\me\\AppData\\Local\\Temp\\fig1.png", 0)
-→ { path, slide, width, height, format, bytes }
+pages[pageId].editor.app.saveImage(0)
+→ { fileName, mimeType, base64 }
 ```
 
-Then open that file with your own image-reading tool. `saveImages(directory)` writes them all at
-once. The bytes are the deck's own embedded picture, copied out **unchanged** — not a re-render —
-so what you read is exactly what the deck contains.
+`saveImages()` returns all of them, up to 6 MiB of base64 together. The bytes are the deck's own
+embedded picture, **unchanged** — not a re-render. Some formats, such as EMF and WMF, can't be shown
+by the board and stand there as a grey box; you still get them.
 
-This matters more here than in the Word or PDF boards: **this renderer is approximate** for
-SmartArt, complex shapes and some fonts. When a slide's meaning looks like it lives in a graphic,
-read the graphic rather than trusting the extracted text to carry it.
+When a slide's meaning looks like it lives in a graphic, read the graphic rather than trusting the
+extracted text to carry it.
 
 There is no way to render a whole SLIDE as an image.
 
-## Writing files
+## Saving
 
-`saveMarkdown(path, from, to, options?)`, `saveText(path, from, to, options?)`,
-`saveImage(path, index)` and `saveImages(directory)` are the only things that touch disk, and they
-only ever create **new** files at a path you name. The open deck is never modified.
-
-Paths must be **absolute** — a relative path would resolve inside the board's own folder, so it is
-rejected with an error saying so.
+`saveMarkdown(from, to, options?)`, `saveText(from, to, options?)`, `saveImage(index)` and
+`saveImages()` **return** the content. The board writes no files; write what you need with your own
+tools. The open deck is never modified.
 
 ## Showing the user
 
@@ -125,16 +127,14 @@ rejected with an error saying so.
 
 It is **read-only** with respect to the deck: no editing, no adding slides, no changing notes.
 
-**Bulleted vs numbered is not reported.** Every body paragraph is emitted as a `-` item indented
-by its real outline level. The level is exact; the marker style is not available — bullet markers
-are not rendered, and in the package the style is inherited from the slide layout rather than set
-on the paragraph. Do not infer numbering from the output.
+**Bullets and plain paragraphs look the same.** Both are `-` items, indented by their real outline
+level. Numbered ones keep their number: `1.`, `a)`.
 
 Inline emphasis (bold, italic) is not carried into the Markdown — only block structure is.
 
 Animations, transitions and builds do not exist here: you see each slide's final state.
 
-To drive the board's own UI (the prev/next buttons, the Reload button), use the board editor's
+To drive the board's own UI (the list of slides, the zoom, the find bar), use the board editor's
 `snapshot()` / `click()` rather than this model.
 
 ## Example results
@@ -143,9 +143,9 @@ Slide numbers are 1-based in method arguments, result objects and fields such as
 
 ```text
 getStats() -> { slideCount: 6, totalChars, totalMarkdownChars, totalTables, totalImages, totalCharts, slidesWithNotes, slides: [{ slide: 1 (1-based), title, chars, markdownChars, tables, images, charts, hasNotes, hasText }, ...] }
-getMarkdown(1, 2) -> "# Slide 1: Overview\n...\n# Slide 2: Results\n..."
+getMarkdown(1, 2) -> "## Slide 1 — Overview\n\n- ...\n\n## Slide 2 — Results\n..."
 getText(1, 2) -> "Overview\n..."
-getSlideMarkdown(1) -> "# Overview\n..."
+getSlideMarkdown(1) -> "## Slide 1 — Overview\n\n- ..."
 getNotes(1) -> { count: 1, notes: [{ slide: 1 (1-based), title: "Overview", notes: "Presenter notes" }], note: "..." }
 search("revenue") -> { query: "revenue", hitCount: 1, slides: [1 (1-based)], truncated: false, searchedNotes: true, hits: [{ slide: 1 (1-based), match: "Revenue", index: 0, snippet: "...Revenue..." }] }
 getOutline() -> [{ slide: 1 (1-based), title: "Overview" }]
@@ -153,7 +153,7 @@ getTables(1) -> [{ index: 0, slide: 1 (1-based), rowCount: 2, columnCount: 2, ro
 getCharts(1) -> { count: 1, charts: [{ slide: 1 (1-based), ... }], note: "..." }
 getImages() -> { count: 1, images: [{ index: 0, slide: 1 (1-based), width: 640, height: 480, format: "png" }], note: "..." }
 getMetadata() -> { title: "Quarterly review", author: "Ada", company: "Example", created: "...", modified: "..." }
-saveMarkdown(1, 2) -> "# Slide 1: Overview\n..."
+saveMarkdown(1, 2) -> "## Slide 1 — Overview\n..."
 saveText(1, 2) -> "Overview\n..."
 saveImage(0) -> { fileName: "image-1.png", mimeType: "image/png", base64: "..." }
 saveImages() -> [{ fileName: "image-1.png", mimeType: "image/png", base64: "..." }, ...]

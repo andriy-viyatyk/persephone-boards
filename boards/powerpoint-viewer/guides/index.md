@@ -7,12 +7,19 @@ editorId: "board"
 
 # PowerPoint Viewer
 
-PowerPoint Viewer is a Persephone **board** that opens `.pptx` decks. It renders every slide
-offline and stacks them in a scrollable view, with a slide counter and prev/next buttons in the
-toolbar (the arrow and PageUp/PageDown keys step through them too).
+PowerPoint Viewer is a Persephone **board** that opens `.pptx` decks, offline.
+
+- **The slides** are below each other at the right. The arrow keys, Page Up, Page Down, Home and End
+  go from one to the next, and so do the arrows in the toolbar.
+- **The list at the left** has a small picture of every slide. A slide that is hidden in the slide
+  show is paler, and its number is struck out. Drag the line beside the list to make it wider.
+- **Speaker notes** are below the slide. The last button of the toolbar hides them. A deck without
+  notes has no such panel.
+- **Zoom:** a whole slide, the whole width, or a size in percent. Ctrl and the mouse wheel work too.
+- **Find** with Ctrl+F. It searches the slides, not the notes.
 
 It is **read-only**. Nothing you do in the board changes the deck. To edit one, switch to another
-editor from the page toolbar.
+editor from the page toolbar. **Reload** in the page toolbar reads the file again and keeps the slide.
 
 It opens a `.pptx` from anywhere Persephone can reach one: a file on disk, a deck inside a `.zip`,
 or an `http(s)` URL.
@@ -44,13 +51,16 @@ A few things follow from that:
   and highlights it for a moment.
 - **It can look at your diagrams.** A diagram, screenshot or SmartArt graphic is a picture, and
   words cannot describe what is inside it — so the assistant pulls the picture out and looks at it
-  directly. That matters more here than in other formats, because this renderer draws complex
-  shapes only approximately.
+  directly.
 - **It can save pieces for you.** The deck as Markdown or plain text, or any of its pictures,
   written wherever you ask.
 
-One honest limit: bullet styling is not reported. The assistant sees each line's **indent level**
-correctly, but it does not distinguish a bulleted list from a numbered one.
+## What looks different from PowerPoint
+
+Texts, tables, pictures, shapes and charts are drawn from the deck. Without PowerPoint some things
+are simpler: there are no animations, shadows or 3D effects, a font that isn't installed is replaced,
+and a line may break at another word. A picture or diagram that can't be drawn is a grey box that
+says so.
 
 ## For agents
 

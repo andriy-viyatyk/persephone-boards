@@ -1,172 +1,48 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <title data-i18n="document.title">PowerPoint Viewer</title>
-    <link rel="stylesheet" href="./board-base.css" />
-    <style>
-        html, body { height: 100%; margin: 0; }
-        body {
-            display: flex;
-            flex-direction: column;
-            background: var(--p-bg, #1e1e1e);
-            color: var(--p-text, #ddd);
-            overflow: hidden;
-            font-family: system-ui, sans-serif;
-        }
-        #bar {
-            flex: 0 0 auto;
-            display: flex;
-            align-items: center;
-            gap: var(--p-gap-md, 8px);
-            padding: var(--p-space-sm, 6px) var(--p-space-md, 8px);
-            /* Chrome = the app's titleBar/sideBar color (--p-bg-dark, Persephone 4.0.16+);
-               falls back to the old --p-panel look on older versions. */
-            background: var(--p-bg-dark, var(--p-panel, #252526));
-            border-bottom: 1px solid var(--p-border, #3c3c3c);
-            font-size: var(--p-font-base, 13px);
-        }
-        #name {
-            flex: 1 1 auto;
-            min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            color: var(--p-text-muted, #9aa0a6);
-        }
-        /* Slide navigator — counter + prev/next, shown only once a deck is loaded. */
-        #nav {
-            flex: 0 0 auto;
-            display: none;
-            align-items: center;
-            gap: var(--p-gap-sm, 4px);
-        }
-        #nav.show { display: flex; }
-        #counter {
-            min-width: 64px;
-            text-align: center;
-            color: var(--p-text-muted, #9aa0a6);
-            font-variant-numeric: tabular-nums;
-            user-select: none;
-        }
-        .tool-btn {
-            flex: 0 0 auto;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            padding: var(--p-space-xs, 4px);
-            border: 1px solid var(--p-border, #3c3c3c);
-            border-radius: var(--p-radius-sm, 3px);
-            background: transparent;
-            color: var(--p-text-muted, #9aa0a6);
-        }
-        .tool-btn svg { display: block; width: 16px; height: 16px; }
-        /* Hover: neutral translucent — NOT --p-overlay (a modal scrim, 60% black). */
-        .tool-btn:hover:not(:disabled) {
-            background: rgba(128, 128, 128, 0.15);
-            color: var(--p-text, #ddd);
-        }
-        .tool-btn:active:not(:disabled) { filter: brightness(0.9); }
-        .tool-btn:disabled { opacity: 0.4; cursor: default; }
-        /* Slide host — fills the remaining space and scrolls vertically through the deck. */
-        #wrap { flex: 1 1 auto; position: relative; overflow: hidden; }
-        #scroll { position: absolute; inset: 0; overflow: auto; }
-        #slides { padding: 20px 16px; }
-        /* pptx-preview builds `.pptx-preview-wrapper` (a fixed-size, internally-scrolling
-           viewport) containing one `.pptx-preview-slide-wrapper-N` per slide. Override the
-           wrapper to flow naturally so ALL slides stack in OUR scroll container instead of
-           inside its 1-slide-tall window, and let the themed desk show through. `app.js` then
-           scales the whole stack to fit the board width via `zoom`. */
-        #slides .pptx-preview-wrapper {
-            width: 960px !important;
-            height: auto !important;
-            overflow: visible !important;
-            background: transparent !important;
-            margin: 0 auto !important;
-        }
-        /* Each slide reads as a paper card on the themed desk. */
-        #slides .pptx-preview-slide-wrapper {
-            margin: 0 auto 20px !important;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--p-border, #3c3c3c);
-        }
-        /* Transient highlight drawn by the agent surface's showText() — it wraps the matched
-           range so the user can see the phrase the assistant is talking about, then unwraps
-           itself. Fixed colors, not --p-* tokens: this sits ON the slide, which stays authentic
-           white paper in every theme, so a dark-theme token would be invisible here. */
-        #slides .ai-flash {
-            background: #ffe066;
-            color: #000;
-            box-shadow: 0 0 0 2px #ffe066;
-            border-radius: 2px;
-            animation: ai-flash-pulse 0.6s ease-in-out 3;
-        }
-        @keyframes ai-flash-pulse {
-            0%, 100% { background: #ffe066; box-shadow: 0 0 0 2px #ffe066; }
-            50% { background: #ffb703; box-shadow: 0 0 0 4px #ffb703; }
-        }
-        /* State overlay — empty / error / loading messages. */
-        #state {
-            position: absolute;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: var(--p-space-xl, 16px);
-            color: var(--p-text-muted, #9aa0a6);
-            background: var(--p-bg, #1e1e1e);
-            pointer-events: none;
-            white-space: pre-line;
-        }
-        #state.show { display: flex; }
-        #state.error { color: var(--p-error, #f48771); }
-    </style>
+  <meta charset="utf-8">
+  <title data-i18n="document.title">PowerPoint Viewer</title>
+  <link rel="stylesheet" href="./lib/ui-kit/core.css">
+  <link rel="stylesheet" href="./lib/ui-kit/advanced.css">
+  <link rel="stylesheet" href="./style.css">
+  <!-- It has 1.3 MB, so the page is seen first. app.js, a module, runs after it. -->
+  <script defer src="./lib/pptx-preview.umd.js"></script>
 </head>
-<body>
-    <div id="bar">
-        <span id="name" data-i18n="document.title">PowerPoint Viewer</span>
-        <div id="nav">
-            <button id="prev" class="tool-btn" title="Previous slide" data-i18n-title="slides.previous.title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-            </button>
-            <span id="counter">–</span>
-            <button id="next" class="tool-btn" title="Next slide" data-i18n-title="slides.next.title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-            </button>
+<body class="pk-page">
+  <div id="viewer" class="pp-columns" hidden>
+    <section id="list" class="pk-panel"></section>
+    <div class="pp-main">
+      <section class="pk-panel pp-deck">
+        <div class="pk-toolbar pp-bar">
+          <h1 class="pk-panel-title" id="name"></h1>
+          <span class="pk-tag" id="hidden" data-i18n="slide.hiddenTag" data-i18n-title="slide.hidden" hidden></span>
+          <button class="pk-icon-button" id="find" data-i18n-title="toolbar.find.title"><svg data-icon="search"></svg></button>
+          <span class="pk-separator"></span>
+          <button class="pk-icon-button" id="previous" data-i18n-title="slides.previous.title"><svg data-icon="chevron-left"></svg></button>
+          <span id="counter" class="pk-toolbar-text"></span>
+          <button class="pk-icon-button" id="next" data-i18n-title="slides.next.title"><svg data-icon="chevron-right"></svg></button>
+          <span class="pk-separator"></span>
+          <button class="pk-button" id="zoom" data-i18n-title="zoom.title"><span id="zoom-text"></span><svg data-icon="chevron-down"></svg></button>
+          <button class="pk-icon-button" id="notes-button" data-i18n-title="notes.title"><svg class="pk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 13.5h17M7 16.6h7"/></svg></button>
         </div>
-        <button id="reload" class="tool-btn" title="Reload the file from disk" data-i18n-title="toolbar.reload.title" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="23 4 23 10 17 10"></polyline>
-                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-            </svg>
-        </button>
+        <div class="pp-view">
+          <div id="scroller" tabindex="0"><div id="slides"></div></div>
+        </div>
+      </section>
+      <section id="notes" class="pk-panel" hidden>
+        <h2 class="pp-notes-title" data-i18n="notes.title"></h2>
+        <div id="notes-text" tabindex="0"></div>
+      </section>
     </div>
-    <div id="wrap">
-        <div id="scroll"><div id="slides"></div></div>
-        <div id="state"></div>
-    </div>
+  </div>
 
-    <!-- Vendored renderer (offline; CSP forbids remote network). The UMD build is self-contained
-         (bundles JSZip + echarts + lodash), so it's the only library file needed. -->
-    <script src="./lib/dompurify/purify.min.js"></script>
-    <script src="./lib/pptx-preview.umd.js"></script>
-    <!-- JSZip is vendored SEPARATELY (pptx-preview bundles its own internally and exposes no
-         global): the agent surface re-opens the .pptx to read speaker notes, chart data and
-         slide titles, none of which the renderer puts in the DOM. See lib/VERSION.txt. -->
-    <script src="./lib/jszip.min.js"></script>
-    <!-- The AiVision agent surface, before app.js: it only defines window.PPTXAI, and app.js
-         constructs the model from it while evaluating. -->
-    <script src="./pptx-aivision.js"></script>
-    <script src="./i18n.js"></script>
-    <script src="./app.js"></script>
+  <!-- In place of everything: nothing is open yet, or it can't be read. -->
+  <section id="message" class="pk-panel pp-message" role="status">
+    <span class="pk-spinner" id="message-busy"></span>
+    <strong id="message-title"></strong>
+    <span id="message-text"></span>
+  </section>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

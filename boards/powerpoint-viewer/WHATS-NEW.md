@@ -3,6 +3,22 @@
 One line per change, newest first. Keep it short. Record pending changes under a heading for
 the **next version** you'll release (the version `board-manifest.json` will be bumped to).
 
+## 2.0.0
+
+- New look, the same as in Persephone 5.0.28, rebuilt with persephone-ui-kit.
+- A list with small pictures of all slides at the left. Slides that are hidden in the slide show are marked.
+- Speaker notes are shown below the slide.
+- Find in the slides with Ctrl+F.
+- Zoom: a whole slide, the whole width, or a size in percent, also with Ctrl and the mouse wheel.
+- Slides look much more like in PowerPoint: the fonts of the deck, sizes of body text, bullets and numbers, sub- and superscript, links, texts that are turned, filled placeholders, turned and round pictures, diagrams.
+- Charts have the colours, labels, titles and legends of the deck. New are scatter, bubble and radar charts, and bars with lines over them.
+- Fixed: shapes such as boxes, arrows and circles were missing.
+- Fixed: text without a colour of its own took the colour of Persephone's theme, and was hardly readable on white.
+- Fixed: slides were in the order in which they were made, and not in the order of the deck.
+- Fixed: one damaged slide no longer hides the ones after it.
+- A picture or diagram that can't be shown is a grey box that says so.
+- For AI assistants: numbered items keep their number, hidden slides are marked, joined cells of a table stay in their columns, charts say their kind, and a phrase is found where a part of it is bold.
+
 ## 1.2.1
 
 - Added model result examples and explicit 1-based slide references.

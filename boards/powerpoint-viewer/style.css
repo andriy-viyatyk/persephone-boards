@@ -1,0 +1,66 @@
+/* Layout, and what the kit has no component for: the slides, and their small pictures in the list. */
+
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.pp-columns { display: flex; flex: 1; gap: var(--pk-gap-panels); min-height: 0; }
+.pp-main { display: flex; flex: 1; flex-direction: column; gap: var(--pk-gap-panels); min-width: 0; }
+.pp-deck { flex: 1; min-height: 0; }
+/* Nearly always on: it must not be what one sees first. */
+#notes-button[aria-pressed="true"] { background: var(--pk-control-active); color: var(--pk-text-strong); }
+#list { width: 220px; }
+
+.pp-bar { flex-wrap: nowrap; }
+#name { flex: 1; min-width: 0; }
+.pp-bar > :not(#name) { flex: none; }
+#counter { min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---- The slides ---- */
+.pp-view { position: relative; display: flex; flex: 1; min-height: 0; }
+#scroller { position: relative; flex: 1; min-width: 0; overflow: auto; outline: 0; scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-gutter: stable; scrollbar-width: thin; }
+#scroller:focus-visible { box-shadow: inset 0 0 0 1px var(--pk-focus); }
+#slides { position: relative; display: flex; flex-direction: column; gap: 16px; width: max-content; min-width: 100%; box-sizing: border-box; padding: 16px; }
+.pp-slide { flex: none; width: 960px; margin: 0 auto; box-shadow: 0 0 0 1px var(--pk-border), 0 2px 8px var(--pk-shadow); }
+
+/* A slide is paper: its colours and fonts come from the deck and never from the theme. */
+.pptx-preview-slide-wrapper { margin: 0 !important; color: #000; font: 18px/1.2 var(--pp-font), sans-serif; }
+.pptx-preview-slide-wrapper table { border-spacing: 0; }
+[data-failed] { display: flex; align-items: center; justify-content: center; border: 1px dashed #999; box-sizing: border-box; background: #f4f4f4; color: #666; font-size: 12px; text-align: center; }
+[data-failed]::after { content: attr(data-failed); }
+[data-failed] > img { display: none; }
+/* What the assistant shows to the user. Fixed colours, because it lies on the paper too. */
+::highlight(pp-shown) { background: #ffd84d; color: #000; }
+
+/* ---- Their pictures in the list ---- */
+.pp-thumbnails { height: 100%; }
+.pp-thumbnails .pk-list-item { gap: 8px; }
+.pp-thumbnails .pk-list-item::before { flex: none; align-self: flex-start; width: 3ch; margin-top: 6px; content: attr(data-number); color: var(--pk-text-muted); font-size: var(--pk-font-size-small); text-align: right; }
+.pp-thumbnails:focus-within [aria-selected="true"]::before { color: inherit; }
+.pp-thumbnails .pk-list-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* only for a screen reader: it stands in the picture */
+.pp-picture { flex: none; width: var(--pp-picture-width); height: var(--pp-picture-height); overflow: hidden; border-radius: 3px; box-shadow: 0 0 0 1px var(--pk-border); }
+.pp-picture > * { zoom: var(--pp-picture-zoom); }
+[data-hidden-slide] > .pp-picture { opacity: 0.45; }
+[data-hidden-slide]::before { text-decoration: line-through; }
+
+/* ---- Notes ---- */
+#notes { height: 130px; }
+.pp-notes-title { flex: none; margin: 0; padding: 8px var(--pk-padding) 2px; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); font-weight: normal; }
+#notes-text { flex: 1; min-height: 0; padding: 0 var(--pk-padding) 10px; overflow: auto; outline: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; }
+#notes-text:focus-visible { box-shadow: inset 0 0 0 1px var(--pk-focus); }
+#notes-text[data-empty] { color: var(--pk-text-muted); }
+
+/* ---- In place of everything ---- */
+.pp-message { flex: 1; align-items: center; justify-content: center; gap: var(--pk-gap); min-height: 0; padding: var(--pk-padding); overflow: auto; color: var(--pk-text-muted); text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
+.pp-message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+.pp-message[data-tone="danger"] > strong { color: var(--pk-danger); }
+
+/* Below the toolbar: an error stays, and it would cover the buttons. */
+.pk-notifications { top: calc(var(--pk-height-bar) + 12px); }
+
+/* ---- Narrow: only the slides and the notes ---- */
+@media (width < 620px) {
+  #list, #list + .pk-splitter { display: none; }
+}
+@media (width < 480px) {
+  #find, .pp-bar > .pk-separator { display: none; } /* Ctrl+F is still there */
+}

@@ -32,6 +32,7 @@ catalog.json                git catalog: { id, path } per board folder (machine-
 how-to/                     board-building recipes (esp. Persephone integration cases); repo
                             docs only, never shipped in a board ZIP. See how-to/README.md
 scripts/publish-board.mjs   zip + release + manifest updater (CI and local fallback)
+scripts/connection-boards.mjs   compares, or with --copy copies, the page that ftp, kudu and ssh share
 .github/workflows/publish-boards.yml   runs the publish script on a push to main, a pushed
                             ‹id›-v‹version› tag, or a manual run; then starts the site deploy
 .github/workflows/build-whisper-runtime.yml   manually builds and releases the separately versioned Whisper runtime; manual only

@@ -1,72 +1,36 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SSH</title>
-    <link rel="stylesheet" href="./board-base.css">
-    <link rel="stylesheet" href="./lib/av-grid.css">
-    <link rel="stylesheet" href="./dialog.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="app.title">Connections</title>
+  <!-- The kit in its order, then the board's own. -->
+  <link rel="stylesheet" href="./lib/ui-kit/core.css">
+  <link rel="stylesheet" href="./lib/ui-kit/dates.css">
+  <link rel="stylesheet" href="./lib/ui-kit/advanced.css">
+  <link rel="stylesheet" href="./lib/ui-kit/av-grid.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-    <main class="shell">
-<header class="top-panel">
-<div class="top-row"><h1 data-i18n="app.title"></h1><span class="spacer"></span><button class="p-btn p-btn-quiet" id="retry-load" type="button" data-i18n="actions.retry" hidden></button><button class="p-btn p-btn-primary" id="add-button" type="button" data-i18n="actions.add"></button></div>
-<p class="intro" data-i18n="app.intro"></p>
-</header>
-<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-<div class="grid-area"><div id="grid" class="grid-host"></div><p id="empty-state" class="empty-state" hidden></p></div>
-</main>
+<body class="pk-page">
+  <section id="connections" class="pk-panel" hidden>
+    <div class="pk-toolbar cn-bar">
+      <label class="pk-input cn-search"><svg data-icon="search"></svg><input id="search" type="search" autocomplete="off" spellcheck="false" data-i18n-label="kit.search"></label>
+      <span id="columns" class="pk-push"></span>
+      <button id="add" class="pk-button" type="button" data-variant="primary"><svg data-icon="plus"></svg><span data-i18n="actions.add"></span></button>
+    </div>
+    <div id="grid" class="cn-fill"></div>
+    <p id="nothing" data-i18n="kit.nothingFound" hidden></p>
+  </section>
 
-    <dialog id="connection-dialog" aria-labelledby="dialog-title">
-        <form id="connection-form" method="dialog" novalidate>
-            <header class="dialog-header">
-                <h2 id="dialog-title"></h2>
-                <button class="icon-button" type="button" id="close-dialog" aria-label="Close">×</button>
-            </header>
-            <div class="form-grid">
-                <label class="field field-wide"><span data-i18n="fields.name"></span><input name="name" autocomplete="off" required></label>
-                <label class="field"><span data-i18n="fields.host"></span><input name="host" autocomplete="off" required></label>
-                <label class="field"><span data-i18n="fields.port"></span><input name="port" type="number" min="1" max="65535" step="1" value="22" required></label>
-                <label class="field"><span data-i18n="fields.user"></span><input name="user" autocomplete="username" required></label>
-                <label class="field"><span data-i18n="fields.auth"></span>
-                    <select name="authMethod">
-                        <option value="agent" data-i18n="auth.agent"></option>
-                        <option value="key" data-i18n="auth.key"></option>
-                        <option value="password" data-i18n="auth.password"></option>
-                    </select>
-                </label>
-                <label class="field field-wide auth-key"><span data-i18n="fields.keyPath"></span><input name="keyPath" autocomplete="off" spellcheck="false"></label>
-                <label class="field field-wide auth-key"><span data-i18n="fields.passphrase"></span><input name="passphrase" type="password" autocomplete="new-password"></label>
-                <label class="field field-wide auth-password"><span data-i18n="fields.password"></span><input name="password" type="password" autocomplete="current-password"></label>
-                <div class="field field-wide auth-key secret-clear"><label><input type="checkbox" name="clearPassphrase"><span data-i18n="fields.clearPassphrase"></span></label></div>
-                <div class="field field-wide auth-password secret-clear"><label><input type="checkbox" name="clearPassword"><span data-i18n="fields.clearPassword"></span></label></div>
-                <label class="field field-wide"><span data-i18n="fields.startFolder"></span><input name="startFolder" autocomplete="off" spellcheck="false" placeholder="/"></label>
-                <label class="switch-field field-wide"><input name="writable" type="checkbox"><span data-i18n="fields.writable"></span></label>
-            </div>
-            <p id="form-error" class="inline-error" role="alert" hidden></p>
-            <div id="test-result" class="test-result" aria-live="polite" hidden></div>
-            <footer class="dialog-actions">
-                <button class="p-btn p-btn-quiet" id="test-button" type="button" data-i18n="actions.test"></button>
-                <button class="p-btn p-btn-quiet" id="trust-button" type="button" data-i18n="actions.trust" hidden></button>
-                <span class="spacer"></span>
-                <button class="p-btn p-btn-quiet" id="cancel-button" type="button" data-i18n="actions.cancel"></button>
-                <button class="p-btn p-btn-primary" id="save-button" type="submit" data-i18n="actions.save"></button>
-            </footer>
-        </form>
-    </dialog>
+  <!-- In place of the connections: there are none yet, or they can't be read. -->
+  <section id="message" class="pk-panel cn-message" role="status">
+    <span id="message-busy" class="pk-spinner"></span>
+    <strong id="message-title"></strong>
+    <span id="message-text"></span>
+    <button id="message-add" class="pk-button" type="button" data-variant="primary" data-size="large" hidden><svg data-icon="plus"></svg><span data-i18n="actions.add"></span></button>
+    <button id="message-retry" class="pk-button" type="button" hidden><svg data-icon="refresh"></svg><span data-i18n="actions.retry"></span></button>
+  </section>
 
-    <dialog id="confirm-dialog" aria-labelledby="confirm-title">
-        <form method="dialog">
-            <h2 id="confirm-title"></h2>
-            <p id="confirm-message"></p>
-            <footer class="dialog-actions">
-                <button class="p-btn p-btn-quiet" value="cancel" data-i18n="actions.cancel"></button>
-                <button class="p-btn p-btn-danger" id="confirm-accept" value="accept"></button>
-            </footer>
-        </form>
-    </dialog>
-    <script src="./lib/av-grid.umd.js"></script>
-    <script src="./app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

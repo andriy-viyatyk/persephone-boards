@@ -14,7 +14,7 @@ as an Explorer tree; files open in ordinary Persephone pages and save back to th
 - **Test connection** checks that the server is reachable and that authentication works. The first
   test of a new server shows its host key fingerprint and stops there. Compare it with the
   fingerprint the server's administrator gives you (or `ssh-keygen -lf` on the server), choose
-  **Trust key**, then test again. The board never connects to a server whose key you have not
+  **Trust key**, and the test goes on. **Save** keeps the key with the connection. The board never connects to a server whose key you have not
   trusted, and it refuses a server whose key has changed until you trust the new one.
 - **Allow changes in this connection** is off by default. While it is off the tree is read-only:
   you can browse, open and download, but every change is refused. Turn it on to create, rename,
@@ -26,7 +26,7 @@ Passwords and passphrases are stored as separate secret variables and never in t
 
 ## Remote terminals
 
-Right-click a trusted connection and choose **Open Terminal** to open a Terminal page on that server
+Choose **Open Terminal** in the row of a trusted connection, or in its menu, to open a Terminal page on that server
 (this needs the Terminal board, which uses this board as its `terminal@1` provider). Agents can open
 the same page through `terminal.session` with the connection's ID or name. Only the saved connection ID
 and display name leave this board; credentials stay in the SSH board's variable store. Unknown and changed host

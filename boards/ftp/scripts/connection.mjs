@@ -24,7 +24,8 @@ export async function createAuthenticatedClient(record, password, timeoutMs = 12
             if (record.protocol === "ftps-explicit") await client.useTLS(tlsOptions(record.host, record.certificate));
         }
         // TLS peer validation finishes before login; explicitly pass empty passwords as-is.
-        try { await client.login(record.user, password); }
+        // Without a user it is an anonymous login, whose name and password basic-ftp knows.
+        try { await (record.user ? client.login(record.user, password) : client.login()); }
         catch (error) {
             // Keep a non-secret marker for watch retry policy; public errors remain normalized.
             if (error && typeof error === "object" && /\b(?:530|532)\b/u.test(String(error?.message || ""))) error.internalCategory = "authentication";

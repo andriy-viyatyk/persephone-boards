@@ -4,12 +4,8 @@ This board keeps saved SSH connection profiles, credentials in Persephone's boar
 
 ## Key files
 
-- `board-manifest.json` declares identity `Persephone/SSH`, bridge 1.68.0, language packs, the service, and its permissions.
-- `index.html`, `app.js`, `dialog.css`, and `lang/` implement the connections page: a full-width top
-  panel and an av-grid of connections (`lib/av-grid.*`, 2.14.0). Double-click opens the tree, or the
-  editor with a test when the host key is not trusted yet. The context menu has Open, Edit, Test
-  connection, the writing toggle, Copy and Delete. Column order and widths are saved in
-  `persephone.storage` under `grid-layout`.
+- `board-manifest.json` declares identity `Persephone/SSH`, bridge 1.72.0, language packs, the service, and its permissions.
+- The page: see [The page](#the-page).
 - `scripts/service.mjs` registers the `ssh/connection` content and tree providers, handles `op: "test"` and `op: "home"`, and imports only `../lib/ssh2.bundle.cjs` at runtime. `scripts/sessions.mjs` selects one session-bound SFTP or exec backend after authentication; `sftp-ops.mjs` and `exec-ops.mjs` implement its file operations.
 - `scripts/terminal.mjs` provides the `terminal@1` methods and remote PTY channel, holding an
   existing pooled SSH lease for each shell. `scripts/terminal-integration/bash.sh` is vendored
@@ -19,6 +15,32 @@ This board keeps saved SSH connection profiles, credentials in Persephone's boar
 - `scripts/build-ssh2.mjs` bundles the pinned `ssh2` build inputs and audits external runtime imports.
 - `scripts/terminal-resume.mjs` is shared terminal-resume logic (headless screen mirror, session registry and limits, attach validation, `sessions` and `onOwnerReleased` registration). It is an **identical copy** of `boards/kudu/scripts/terminal-resume.mjs`: edit both and check with `cmp`. The mirror (`@xterm/headless`, `@xterm/addon-serialize`, `@xterm/addon-unicode11`) is bundled into `lib/xterm-mirror.bundle.cjs`; rebuild with `npm run build:mirror` (`scripts/build-xterm-mirror.mjs`, `scripts/xterm-mirror-entry.cjs`).
 - `lib/` contains the generated self-contained runtime, version information, and third-party licenses.
+
+## The page
+
+The boards `ftp`, `kudu` and `ssh` have **the same page**. Only `src/kind.js`, `lang/` and the service in `scripts/` differ. Each board has its own copy, because a
+board is installed alone. Change `index.html`, `app.js`, `style.css`, the other files in `src/` or `lib/ui-kit/` in one board, then run
+`node scripts/connection-boards.mjs --copy <that board>` in the root of the repository; without `--copy` it says whether the copies are the same. Look at all three boards then.
+
+| File | Role |
+|---|---|
+| `src/kind.js` | What a connection is here: records and names of the passwords, columns, fields with their checks, what the test gets, what can be trusted, texts of errors. |
+| `src/list.js` | The grid (kit's `AVGrid`), buttons and menu of a connection, keys, layout, opening trees and terminals, deleting. |
+| `src/editor.js` | The dialog: fields made from `kind.fields()`, check, test, trust. |
+| `src/store.js` | Reads and writes the variables. |
+| `src/errors.js`, `src/elements.js`, `src/i18n.js` | Texts for codes of errors; small things; texts. Keys `kit.…` in `lang/` replace texts of the kit. |
+| `lib/ui-kit/` | A copy of the kit: core, dates, advanced, av-grid. Never change a file in it; `VERSION.txt` has the address of its documentation. |
+
+- **Every change reads the records again** (`change` in `src/store.js`): the board may be open in a second window, and the list is stored as one value.
+- **Order when saving:** the new password, the record, then the password that isn't needed any more. When deleting, the passwords first: a record whose password can't be deleted stays, and
+  a notification offers to try again.
+- **Nothing is stored before Save**, also no trust. The trust belongs to one address: with another one it is gone.
+- **The test** is the button of the dialog, also when it starts by itself, so that the button shows it. An answer to an older state of the form is dropped (`revision`).
+  A second question comes only when something trusted is replaced, because the test that follows sends the password.
+- The check of the fields isn't in the promise of a button: while a button waits, the dialog takes the focus from the field.
+- A saved password is never shown in the form; it is read to test the connection, and to know whether there is one.
+- `grid-layout` in `persephone.storage`: columns and sorting. Widths only when the user has changed them, because the others go with the language (`widthFor`). Until 1.x it was `{ order, widths }`; `loadLayout` reads both.
+- Keys of the grid: Enter opens, F2 edits, Delete deletes, Ctrl+F searches. The buttons in a row can't be reached with Tab; the menu has the same.
 
 ## Data and security
 
@@ -68,4 +90,4 @@ Exec paths must be absolute and cannot contain NUL, CR, or LF. Listing skips nam
 
 From this directory, run `node scripts/build-ssh2.mjs` after the pinned dev dependencies are installed. The generated bundle is required for the board to load and is committed as an ordinary board asset. Before release, verify it from a clean checkout with no `node_modules`, exercise the pure-JavaScript SSH client against `persephone-vm` only, and check `ui.log` for errors or leaked secrets. Run the Board through Persephone's MCP with `boards.openBoard`, the page editor reload/snapshot/screenshot methods, and inspect `boards/ssh/ui.log`.
 
-This board requires bridge 1.67.0 for `persephone.var.delete`, service variables, tree refresh, and the Linux agent socket environment. The UI feature-checks tree refresh and reports when the host API is unavailable. Claude should verify watches against `persephone-vm` after the bridge and US-2260 changes land; do not use another SSH host for board acceptance.
+`persephone.var.delete`, service variables, tree refresh and the Linux agent socket environment need bridge 1.67.0, which `minBridgeVersion` covers. Claude should verify watches against `persephone-vm` after the bridge and US-2260 changes land; do not use another SSH host for board acceptance.

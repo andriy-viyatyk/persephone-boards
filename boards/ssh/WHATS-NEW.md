@@ -1,3 +1,14 @@
+## 2.0.0
+
+- New look, the same as in Persephone 5.0.28, rebuilt with persephone-ui-kit.
+- Each connection has its actions in its row: Explorer, terminal, edit, and a menu with the rest. Enter opens it, F2 edits it, Delete deletes it.
+- Search in all connections, columns can be hidden, and the sorting is remembered as well as order and widths.
+- The form says at each field what is wrong with it.
+- A server key is trusted in the form, and the test goes on by itself. For a key that has changed, both fingerprints are shown. Nothing is stored before you save.
+- Opening a connection whose server key isn't trusted, or has changed, leads to the test at once.
+- After a change in the form, open trees are refreshed too.
+- A connection that was added in another window meanwhile isn't lost when this one saves.
+
 ## 1.1.0
 
 - Added a trusted remote terminal provider for saved SSH connections.

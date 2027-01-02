@@ -6,4 +6,4 @@ The basic-ftp DOS and Unix listing parsers are based on Apache Commons Net code 
 
 The installed basic-ftp 6.2.6 package README references an upstream `NOTICE.txt`, but that file is absent from the installed package. Obtain and inspect the upstream notice before release and include its applicable contents; the local attribution is not represented as a copy of the missing file.
 
-The board page uses av-grid 2.14.0 (MIT) for the connections grid; its license is in `lib/LICENSE-av-grid`.
+The board page uses persephone-ui-kit, MIT: a copy of its core, dates, advanced and av-grid packages in `lib/ui-kit/`, with `LICENSE.txt` and `VERSION.txt` there.

@@ -2,8 +2,8 @@
 
 Browse and edit files on FTP and FTPS servers from Persephone's Explorer.
 
-The board page keeps a list of saved connections. **Open** on a connection shows the remote folder
-as an Explorer tree; files open in ordinary Persephone pages and save back to the server.
+The board page keeps a list of saved connections. **Open Explorer** in the row of a connection, or a
+double-click, shows the remote folder as an Explorer tree; files open in ordinary Persephone pages and save back to the server.
 
 ## Connections
 

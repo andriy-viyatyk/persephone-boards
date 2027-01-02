@@ -1,0 +1,51 @@
+/* Layout, and what the kit has no component for: the buttons in a row, and what a test has found. */
+
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.cn-fill { flex: 1; min-height: 0; }
+.cn-muted { color: var(--pk-text-muted); }
+
+/* ---- The connections ---- */
+#connections { position: relative; flex: 1; min-height: 0; }
+.cn-bar { flex-wrap: nowrap; }
+.cn-bar > .cn-search { flex: 0 1 320px; min-width: 80px; }
+.cn-bar > .pk-button { flex: none; }
+#columns { display: contents; }
+#columns > * { margin-left: auto; }
+#nothing { position: absolute; inset: 40% 0 auto; margin: 0; color: var(--pk-text-muted); text-align: center; pointer-events: none; }
+.pk-grid-data-cell.cn-name { color: var(--pk-text-strong); }
+.pk-grid-data-cell.cn-muted { color: var(--pk-text-muted); }
+.cn-actions { display: flex; align-items: center; gap: 1px; margin: 0 -3px; }
+
+/* ---- Nothing yet, or an error ---- */
+.cn-message { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--pk-gap); padding: 24px; color: var(--pk-text-muted); text-align: center; }
+.cn-message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); font-weight: 600; }
+.cn-message > span:not(.pk-spinner) { max-width: 520px; }
+.cn-message > .pk-button { margin-top: 10px; }
+
+/* ---- The form ---- */
+.cn-form { display: grid; grid-template-columns: 1fr 110px; gap: 12px; }
+.cn-form > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.cn-form > [data-width="most"] { grid-column: 1; }
+.cn-form > [data-width="rest"] { grid-column: 2; }
+.cn-form > .pk-choices { flex-wrap: wrap; }
+.cn-form .pk-field-error { overflow-wrap: anywhere; }
+.cn-secret { display: grid; gap: 8px; }
+.cn-result:empty { display: none; }
+
+.cn-note { --cn-tone: var(--pk-text-muted); scroll-margin-bottom: 14px; display: flex; gap: 8px; margin: 0; padding: 8px 10px; border-left: 3px solid var(--cn-tone); border-radius: var(--pk-radius-control); background: var(--pk-control); user-select: text; }
+.cn-note[data-tone="success"] { --cn-tone: var(--pk-success); }
+.cn-note[data-tone="warning"] { --cn-tone: var(--pk-warning); }
+.cn-note[data-tone="danger"] { --cn-tone: var(--pk-danger); }
+.cn-note > :first-child { flex: none; margin-top: 1px; color: var(--cn-tone); }
+.cn-note > :last-child { display: grid; flex: 1; gap: 6px; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.cn-note .pk-button { justify-self: start; margin-top: 2px; }
+.cn-rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 2px 0; }
+.cn-rows dt { color: var(--pk-text-muted); overflow-wrap: normal; }
+.cn-rows dd { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: var(--pk-font-size-small); line-height: 1.6; }
+
+@media (width < 480px) {
+  .cn-rows { grid-template-columns: 1fr; gap: 0; }
+  .cn-rows dd { margin-bottom: 6px; }
+}

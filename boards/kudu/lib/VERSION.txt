@@ -1,9 +1,3 @@
-av-grid 2.14.0 (MIT; see LICENSE-av-grid)
-    Files: av-grid.umd.js (classic UMD, renamed from the package's av-grid.umd.cjs) and av-grid.css
-    Source: npm package av-grid@2.14.0 (dist/av-grid.umd.cjs and dist/av-grid.css)
-            https://github.com/andriy-viyatyk/av-grid
-    Role:   the connections grid (sorting, filtering, column resize/reorder, context menu).
-
 xterm headless screen mirror, bundled into xterm-mirror.bundle.cjs by scripts/build-xterm-mirror.mjs
     @xterm/headless 6.0.0 (MIT; see LICENSE-xterm-headless)
     @xterm/addon-serialize 0.14.0 (MIT; see LICENSE-addon-serialize)

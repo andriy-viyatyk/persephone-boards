@@ -8,10 +8,7 @@ read-only by default.
 ## Files
 
 - `board-manifest.json` declares the `kudu/connection` provider and tree, plus the module service.
-- `index.html`, `app.js`, `dialog.css`, `board-base.css`, and `lang/` implement the connection page:
-  a full-width top panel and an av-grid of connections (`lib/`, av-grid 2.14.0). Double-click opens
-  the tree; the context menu has Open Explorer, Open Terminal, Edit, Copy and Delete. Column order and widths are saved in
-  `persephone.storage` under `grid-layout`.
+- The page: see [The page](#the-page).
 - `scripts/connections.mjs` validates drafts and records, normalizes SCM URLs, and stores passwords
   separately as `KUDU_<UUID_WITH_UNDERSCORES>_PASSWORD` using `persephone.var`.
 - `scripts/paths.mjs` validates home-relative paths and `kudu://<connection-id>/<segments>` links,
@@ -29,6 +26,32 @@ read-only by default.
   subscriber leaves.
 - `scripts/service.mjs` registers the content and tree providers, streams reads and staged writes,
   and handles mkdir, delete, connection tests, and shutdown cleanup.
+
+## The page
+
+The boards `ftp`, `kudu` and `ssh` have **the same page**. Only `src/kind.js`, `lang/` and the service in `scripts/` differ. Each board has its own copy, because a
+board is installed alone. Change `index.html`, `app.js`, `style.css`, the other files in `src/` or `lib/ui-kit/` in one board, then run
+`node scripts/connection-boards.mjs --copy <that board>` in the root of the repository; without `--copy` it says whether the copies are the same. Look at all three boards then.
+
+| File | Role |
+|---|---|
+| `src/kind.js` | What a connection is here: records and names of the passwords, columns, fields with their checks, what the test gets, what can be trusted, texts of errors. |
+| `src/list.js` | The grid (kit's `AVGrid`), buttons and menu of a connection, keys, layout, opening trees and terminals, deleting. |
+| `src/editor.js` | The dialog: fields made from `kind.fields()`, check, test, trust. |
+| `src/store.js` | Reads and writes the variables. |
+| `src/errors.js`, `src/elements.js`, `src/i18n.js` | Texts for codes of errors; small things; texts. Keys `kit.…` in `lang/` replace texts of the kit. |
+| `lib/ui-kit/` | A copy of the kit: core, dates, advanced, av-grid. Never change a file in it; `VERSION.txt` has the address of its documentation. |
+
+- **Every change reads the records again** (`change` in `src/store.js`): the board may be open in a second window, and the list is stored as one value.
+- **Order when saving:** the new password, the record, then the password that isn't needed any more. When deleting, the passwords first: a record whose password can't be deleted stays, and
+  a notification offers to try again.
+- **Nothing is stored before Save**, also no trust. The trust belongs to one address: with another one it is gone.
+- **The test** is the button of the dialog, also when it starts by itself, so that the button shows it. An answer to an older state of the form is dropped (`revision`).
+  A second question comes only when something trusted is replaced, because the test that follows sends the password.
+- The check of the fields isn't in the promise of a button: while a button waits, the dialog takes the focus from the field.
+- A saved password is never shown in the form; it is read to test the connection, and to know whether there is one.
+- `grid-layout` in `persephone.storage`: columns and sorting. Widths only when the user has changed them, because the others go with the language (`widthFor`). Until 1.x it was `{ order, widths }`; `loadLayout` reads both.
+- Keys of the grid: Enter opens, F2 edits, Delete deletes, Ctrl+F searches. The buttons in a row can't be reached with Tab; the menu has the same.
 
 ## Security notes
 

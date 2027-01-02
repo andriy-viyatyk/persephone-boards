@@ -2,7 +2,7 @@
 
 Browse and edit files in an Azure App Service's home folder from Persephone's Explorer using Kudu's file API.
 
-The board page stores connections. **Open Explorer** in a connection's context menu (or a double-click) shows the selected start folder as an Explorer tree; remote files open in Persephone pages and can be saved back to the app.
+The board page stores connections. **Open Explorer** in the row of a connection (or a double-click) shows the selected start folder as an Explorer tree; remote files open in Persephone pages and can be saved back to the app.
 
 ## Connections
 
@@ -10,13 +10,13 @@ The board page stores connections. **Open Explorer** in a connection's context m
 - **Azure CLI** is the default. Run `az login` first in your terminal. You may enter an optional tenant. The board sends the token only over HTTPS to Azure App Service SCM hosts, such as `*.scm.azurewebsites.net`. It does not send the token to other hosts.
 - **Publishing credentials** use the publishing user and password. Azure policy often disables these credentials. HTTP is allowed only with publishing credentials and is labeled **UNENCRYPTED** because credentials and file data travel without encryption; prefer HTTPS.
 - **Start folder** is relative to the app's home folder. The default is `site/wwwroot`; an empty value starts at the home folder.
-- **Writable** is off by default, so an opened tree is read-only. Turn it on to create folders, delete items, upload, and save files. The board checks the current setting when each write is attempted.
+- **Allow writing** is off by default, so an opened tree is read-only. Turn it on to create folders, delete items, upload, and save files. The board checks the current setting when each write is attempted.
 - **Test connection** checks the current form, including an unsaved connection.
 - **Delete** removes a saved connection and its saved password.
 
 ## Terminal access
 
-Use **Open Terminal** in a saved connection's context menu to open a fresh Terminal page. The provider
+Use **Open Terminal** in the row of a saved connection, or in its menu, to open a fresh Terminal page. The provider
 supports Linux App Service WebSSH over HTTP long-polling; connections without the Linux WebSSH route
 show a Linux-only message. The login banner and first prompt appear before shell integration is
 reported. Polling has noticeably higher keystroke latency than a local terminal. The remote session

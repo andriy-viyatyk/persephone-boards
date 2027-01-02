@@ -1,0 +1,88 @@
+/* Layout, and what the kit has no component for: names with their values, and how random the bytes are. */
+
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.pe-fill { flex: 1; min-height: 0; }
+.pe-columns { display: flex; flex: 1; gap: var(--pk-gap-panels); min-height: 0; }
+.pe-muted { color: var(--pk-text-muted); }
+.pe-code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+
+/* ---- The program and its parts ---- */
+#side { width: 250px; }
+.pe-identity { display: flex; gap: 10px; padding: 12px var(--pk-padding) 10px; }
+.pe-identity > img { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.pe-identity > div { min-width: 0; }
+.pe-identity h1, .pe-identity p { margin: 0; overflow-wrap: anywhere; }
+.pe-identity h1 { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); line-height: 1.3; }
+#product { color: var(--pk-text-muted); }
+#kinds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+
+/* ---- The selected part ---- */
+#part { flex: 1; min-width: 0; }
+.pe-bar { flex-wrap: nowrap; padding-left: var(--pk-padding); }
+#part-select { display: none; }
+#part-title { flex: none; }
+#part-summary { overflow: hidden; color: var(--pk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+#part-tools { display: flex; flex: none; align-items: center; gap: 4px; }
+.pe-bar .pe-search { width: 240px; }
+#part-content { display: flex; flex-direction: column; }
+#part-content > * { flex: 1; min-height: 0; }
+
+.pe-sheet, .pe-manifest { padding: 4px var(--pk-padding) 16px; overflow: auto; outline: 0; scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; }
+.pe-sheet:focus-visible, .pe-manifest:focus-visible { box-shadow: inset 0 0 0 1px var(--pk-focus); }
+.pe-flow { max-width: 1300px; columns: 380px 2; column-gap: 36px; } /* one column when there is no room for two */
+.pe-section { break-inside: avoid; padding: 10px 0 12px; }
+.pe-section h3 { margin: 0 0 4px; color: var(--pk-text-strong); font-size: var(--pk-font-size); }
+.pe-rows { margin: 0; }
+.pe-row { display: grid; grid-template-columns: minmax(100px, 150px) minmax(0, 1fr); gap: 14px; padding: 5px 0; border-top: 1px solid var(--pk-divider); line-height: 20px; }
+.pe-row > dd:only-child { grid-column: 1 / -1; }
+.pe-row > dt { min-width: 0; color: var(--pk-text-muted); overflow-wrap: break-word; }
+.pe-row > dd { min-width: 0; margin: 0; }
+.pe-value { position: relative; }
+.pe-value > span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pe-copy { position: absolute; top: 0; right: 0; height: 20px; background: var(--pk-surface); opacity: 0; } /* over the end of the text, which has the whole width */
+.pe-copy:focus-visible, .pe-value:hover > .pe-copy { opacity: 1; }
+@media (hover: none) { .pe-copy { opacity: 1; } }
+
+.pe-state { display: flex; align-items: center; gap: 6px; color: var(--pk-text-muted); }
+.pe-state[data-on] { color: inherit; }
+.pe-state[data-on] > svg { color: var(--pk-success); }
+.pe-note { display: flex; gap: 8px; margin: 10px 0; color: var(--pk-text-muted); break-inside: avoid; }
+.pe-note[data-warning] { color: var(--pk-text); }
+.pe-note > svg { flex: none; margin-top: 2px; color: var(--pk-warning); }
+.pe-section > .pe-note { margin: 0 0 8px; }
+.pe-row .pe-note { margin: 0; }
+
+.pe-entropy { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 260px; }
+.pe-entropy > span { flex: none; font-variant-numeric: tabular-nums; }
+.pe-entropy > .pk-progress { flex: 1; min-width: 0; }
+.pe-entropy[data-high] > span { color: var(--pk-warning); }
+
+.pe-table { width: 100%; border-collapse: collapse; line-height: 20px; }
+.pe-table th, .pe-table td { padding: 3px 12px 3px 0; border-top: 1px solid var(--pk-divider); text-align: left; }
+.pe-table th { border-top: 0; color: var(--pk-text-muted); font-weight: normal; }
+.pe-manifest { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---- Tables and the tree ---- */
+.pe-filled { position: relative; display: flex; flex-direction: column; }
+.pe-filled > .pe-grid { flex: 1; min-height: 0; }
+.pe-nothing { position: absolute; inset: 40% 0 auto; margin: 0; color: var(--pk-text-muted); text-align: center; pointer-events: none; }
+.pk-grid-data-cell.pe-strong { color: var(--pk-text-strong); }
+.pe-trailing { color: var(--pk-text-muted); }
+
+/* ---- In place of everything ---- */
+.pe-message { flex: 1; align-items: center; justify-content: center; gap: var(--pk-gap); min-height: 0; padding: var(--pk-padding); overflow: auto; color: var(--pk-text-muted); text-align: center; overflow-wrap: anywhere; }
+.pe-message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+.pe-message[data-tone="danger"] > strong { color: var(--pk-danger); }
+
+/* ---- Narrow: the program above, its parts in a select ---- */
+@media (width < 640px) {
+  .pe-columns { flex-direction: column; }
+  #side { flex: none !important; width: auto; } /* !important: the splitter has written its size there */
+  #parts, .pe-columns > .pk-splitter, #part-title, #part-summary { display: none; }
+  #part-select { display: block; flex: 1 1 150px; min-width: 100px; }
+  #part-select > * { width: 100%; }
+  #part-tools { flex: 0 1 auto; min-width: 0; }
+  .pe-bar .pe-search { flex: 0 1 220px; width: auto; min-width: 80px; }
+}

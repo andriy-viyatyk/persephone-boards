@@ -2,7 +2,7 @@
 //
 // Vendored because Web Crypto (crypto.subtle) does NOT provide MD5, and we need it for the PE
 // **imphash** (import-table hash — MD5 of the normalized import list) and for the file's MD5
-// fingerprint. SHA-1 / SHA-256 come from crypto.subtle (see app.js); only MD5 is hand-rolled.
+// fingerprint. SHA-1 / SHA-256 come from crypto.subtle (see src/hashes.js); only MD5 is hand-rolled.
 //
 // Public-domain algorithm (RFC 1321 reference). Exposes window.md5hex(bytes) -> lowercase hex.
 
@@ -46,24 +46,12 @@
         return s;
     }
 
-    function md5hex(bytes) {
-        const len = bytes.length;
-        // Padded length: message + 0x80 + zero-pad + 8-byte bit-length, rounded up to 64.
-        const nBlocks = ((len + 8) >> 6) + 1;
-        const padded = new Uint8Array(nBlocks * 64);
-        padded.set(bytes);
-        padded[len] = 0x80;
-        const pv = new DataView(padded.buffer);
-        // 64-bit little-endian bit length (split so files > 512 MB still get an exact high word).
-        pv.setUint32(padded.length - 8, (len * 8) >>> 0, true);
-        pv.setUint32(padded.length - 4, Math.floor(len / 536870912) >>> 0, true);
-
-        let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+    /** Adds the blocks from `start` to `end` of a DataView to the state, four numbers. */
+    function addBlocks(state, view, start, end) {
         const M = new Int32Array(16);
-
-        for (let blk = 0; blk < nBlocks; blk++) {
-            const base = blk * 64;
-            for (let i = 0; i < 16; i++) M[i] = pv.getUint32(base + i * 4, true) | 0;
+        let [a0, b0, c0, d0] = state;
+        for (let base = start; base < end; base += 64) {
+            for (let i = 0; i < 16; i++) M[i] = view.getUint32(base + i * 4, true);
 
             let A = a0, B = b0, C = c0, D = d0;
             for (let i = 0; i < 64; i++) {
@@ -82,9 +70,42 @@
             c0 = (c0 + C) | 0;
             d0 = (d0 + D) | 0;
         }
+        return [a0, b0, c0, d0];
+    }
 
-        return toHexLE(a0) + toHexLE(b0) + toHexLE(c0) + toHexLE(d0);
+    const START = [0x67452301, 0xefcdab89 | 0, 0x98badcfe | 0, 0x10325476];
+
+    /** The last bytes with their padding: 0x80, zeros, and the length in bits as a 64-bit number. */
+    function finish(state, bytes) {
+        const tail = bytes.length % 64;
+        const padded = new Uint8Array(tail < 56 ? 64 : 128);
+        padded.set(bytes.subarray(bytes.length - tail));
+        padded[tail] = 0x80;
+        const view = new DataView(padded.buffer);
+        view.setUint32(padded.length - 8, (bytes.length * 8) >>> 0, true);
+        view.setUint32(padded.length - 4, Math.floor(bytes.length / 536870912), true);
+        return addBlocks(state, view, 0, padded.length).map(toHexLE).join("");
+    }
+
+    const viewOf = (bytes) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const wholeBlocks = (bytes) => bytes.length - (bytes.length % 64);
+
+    function md5hex(bytes) {
+        return finish(addBlocks(START, viewOf(bytes), 0, wholeBlocks(bytes)), bytes);
+    }
+
+    /** The same for a large file: between two steps it waits for `pause()`, which may throw to end it. */
+    async function md5hexInSteps(bytes, pause, step = 4 * 1024 * 1024) {
+        const view = viewOf(bytes);
+        const end = wholeBlocks(bytes);
+        let state = START;
+        for (let at = 0; at < end; at += step) {
+            state = addBlocks(state, view, at, Math.min(end, at + step));
+            await pause();
+        }
+        return finish(state, bytes);
     }
 
     global.md5hex = md5hex;
+    global.md5hexInSteps = md5hexInSteps;
 })(window);

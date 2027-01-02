@@ -1,5 +1,21 @@
 # What's New — PE Viewer
 
+## 2.0.0
+
+- New look, the same as in Persephone 5.0.28, rebuilt with persephone-ui-kit: the program and its parts at the left, the selected part at the right. In a narrow window the parts are in a list above.
+- Search in imports and exports. In the imports it finds libraries and functions, and all libraries can be opened at once.
+- Imports also show the libraries that are loaded only when they are needed. Before, they were missing.
+- Functions that are imported by number from OLEAUT32, WS2_32 and WSOCK32 are shown with their names.
+- Exports also show functions without a name, and where a function is forwarded to. Before, a library such as mfc140u.dll, which has 14,000 functions without a name, seemed to have no exports.
+- All hashes are in the overview. MD5 is calculated for files of any size, and the page can be used meanwhile.
+- Every value can be copied. Exports and sections can be sorted and copied like a table.
+- The names of fields are in your language too. Names that belong to the PE format stay in English.
+- Reload keeps the selected part. The width of the list is remembered.
+- Fixed: “Compiled” never showed a date. Where the file has none, because the build is reproducible, it says so.
+- Fixed: Imphash was wrong when a program imports functions by number, or from a library that doesn't end with .dll, .ocx or .sys.
+- Fixed: SafeSEH was shown as on for nearly every program. It is there only for 32-bit programs now, and says what the file really has.
+- Fixed: letters with accents were missing in the names of certificates.
+
 ## 1.1.0
 
 - Interface languages: Ukrainian, Polish, Lithuanian, Latvian, Estonian, Belarusian, Romanian, Slovak, Hungarian, German, French, Spanish, Italian, Portuguese (Brazil), Chinese (Simplified), Japanese, Korean.

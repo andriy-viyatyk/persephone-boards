@@ -3,8 +3,8 @@
 // Takes the raw file bytes (Uint8Array) and returns a structured object describing the binary:
 // COFF/optional headers, data directories, sections (+ entropy), imports/exports, version-info
 // resources, embedded icon, application manifest, debug/PDB info, digital-signature presence,
-// the Rich header, packer hints, and the imphash. No network, no dependencies except md5.js
-// (loaded first) for the imphash. Everything is best-effort and wrapped defensively — a
+// the Rich header, packer hints, and the imphash. No network, no dependencies except md5.js and
+// ordinals.js (loaded first) for the imphash. Everything is best-effort and wrapped defensively — a
 // malformed sub-structure degrades that one field rather than failing the whole parse.
 //
 // Format references: PE/COFF spec (Microsoft), and the usual field-offset tables. Exposes
@@ -126,6 +126,9 @@
         ".y0da": "yoda's Crypter", ".Upack": "Upack", "kkrunchy": "kkrunchy",
     };
 
+    // Bits per byte. Above it a part is compressed or encrypted.
+    const HIGH_ENTROPY = 7.2;
+
     // ── Byte reader ──────────────────────────────────────────────────────────────────────────
 
     function makeReader(bytes) {
@@ -195,7 +198,7 @@
         const coffOff = e_lfanew + 4;
         const machine = r.u16(coffOff);
         const numberOfSections = r.u16(coffOff + 2);
-        const timeDateStamp = r.u32(coffOff + 8);
+        const timeDateStamp = r.u32(coffOff + 4);
         const sizeOfOptionalHeader = r.u16(coffOff + 16);
         const characteristics = r.u16(coffOff + 18);
 
@@ -290,12 +293,16 @@
 
         // ── Imports ────────────────────────────────────────────────────────────────────────
         const imports = safe(() => parseImports(r, dir(1), rvaToOffset, isPlus), []);
+        const delayed = safe(() => parseDelayedImports(r, dir(13), rvaToOffset, isPlus, optional.imageBase), []);
         // ── Exports ────────────────────────────────────────────────────────────────────────
         const exports = safe(() => parseExports(r, dir(0), rvaToOffset), null);
         // ── Resources: version info, icon, manifest ──────────────────────────────────────────
         const res = safe(() => parseResources(bytes, r, dir(2), rvaToOffset), {});
         // ── Debug directory (CodeView / PDB path) ────────────────────────────────────────────
         const debug = safe(() => parseDebug(r, dir(6), rvaToOffset), []);
+        const isReproducible = debug.some((entry) => entry.type === 16);
+        // ── SafeSEH: only 32-bit x86 has it ──
+        const safeSeh = machine === 0x14c ? safe(() => hasSafeSeh(r, dir(10), rvaToOffset), false) : null;
         // ── .NET / CLR ────────────────────────────────────────────────────────────────────
         const dotnet = safe(() => parseClr(r, dir(14), rvaToOffset), null);
         // ── Authenticode signature ──────────────────────────────────────────────────────────
@@ -310,10 +317,10 @@
             if (hit && packerHints.indexOf(hit) < 0) packerHints.push(hit);
         }
         const highEntropyExec = sections.some(
-            (s) => s.entropy > 7.2 && s.flags.indexOf("EXECUTE") >= 0,
+            (s) => s.entropy > HIGH_ENTROPY && s.flags.indexOf("EXECUTE") >= 0,
         );
 
-        // ── imphash (pefile-compatible-ish) ─────────────────────────────────────────────────
+        // ── imphash: only from the normal imports, as everywhere ─────────────────────────────────────────────────
         const imphash = safe(() => computeImphash(imports), null);
 
         return {
@@ -325,7 +332,9 @@
                 machineName: MACHINE[machine] || ("0x" + machine.toString(16)),
                 numberOfSections,
                 timeDateStamp,
-                compileTime: timeDateStamp ? new Date(timeDateStamp * 1000) : null,
+                // In a reproducible build this is a hash of the content and no time.
+                compileTime: timeDateStamp && !isReproducible ? new Date(timeDateStamp * 1000) : null,
+                isReproducible,
                 sizeOfOptionalHeader,
                 characteristics,
                 characteristicsFlags: flagList(characteristics, COFF_FLAGS),
@@ -341,7 +350,7 @@
             },
             dataDirectories,
             sections,
-            imports,
+            imports: [...imports, ...delayed],
             exports,
             resources: res,
             versionInfo: res.versionInfo || null,
@@ -358,7 +367,8 @@
                 dep: (optional.dllCharacteristics & 0x0100) !== 0,
                 cfg: (optional.dllCharacteristics & 0x4000) !== 0,
                 forceIntegrity: (optional.dllCharacteristics & 0x0080) !== 0,
-                noSeh: (optional.dllCharacteristics & 0x0400) !== 0,
+                // true, false, or null when this kind of file can't have it. NO_SEH: there are no handlers that could be misused.
+                safeSeh: safeSeh === null ? null : safeSeh || (optional.dllCharacteristics & 0x0400) !== 0,
                 isDll: (characteristics & 0x2000) !== 0,
             },
             entropy: entropyOf(bytes, 0, bytes.length),
@@ -395,36 +405,48 @@
 
             const nameOff = rvaToOffset(nameRva);
             const dll = nameOff >= 0 ? r.asciiZ(nameOff) : "(unknown)";
-            const functions = [];
-
-            let toff = rvaToOffset((originalFirstThunk || firstThunk) >>> 0);
-            const step = isPlus ? 8 : 4;
-            for (let g2 = 0; toff >= 0 && g2 < 8192; g2++, toff += step) {
-                let isOrdinal, lowRva, ordinal;
-                if (isPlus) {
-                    const v = r.u64(toff);
-                    if (v === 0n) break;
-                    isOrdinal = (v & 0x8000000000000000n) !== 0n;
-                    ordinal = Number(v & 0xffffn);
-                    lowRva = Number(v & 0x7fffffffn);
-                } else {
-                    const v = r.u32(toff);
-                    if (v === 0) break;
-                    isOrdinal = (v & 0x80000000) !== 0;
-                    ordinal = v & 0xffff;
-                    lowRva = v & 0x7fffffff;
-                }
-                if (isOrdinal) {
-                    functions.push({ ordinal });
-                } else {
-                    const ho = rvaToOffset(lowRva);
-                    if (ho >= 0) functions.push({ hint: r.u16(ho), name: r.asciiZ(ho + 2) });
-                    else functions.push({ name: "(unresolved)" });
-                }
-            }
+            const functions = readThunks(r, originalFirstThunk || firstThunk, rvaToOffset, isPlus, dll, 0);
             out.push({ dll, functions });
         }
         return out;
+    }
+
+    // Libraries that are loaded when one of their functions is called for the first time.
+    function parseDelayedImports(r, d, rvaToOffset, isPlus, imageBase) {
+        const out = [];
+        if (!d.rva) return out;
+        let off = rvaToOffset(d.rva);
+        if (off < 0) return out;
+        for (let guard = 0; guard < 4096; guard++, off += 32) {
+            const nameField = r.u32(off + 4);
+            const thunkField = r.u32(off + 16);
+            if (!nameField || !thunkField) break;
+            // Linkers of the last century wrote addresses in memory here, and not relative ones.
+            const base = r.u32(off) & 1 ? 0 : Number(imageBase);
+            const nameOff = rvaToOffset(nameField - base);
+            const dll = nameOff >= 0 ? r.asciiZ(nameOff) : "(unknown)";
+            out.push({ dll, functions: readThunks(r, thunkField - base, rvaToOffset, isPlus, dll, base), isDelayed: true });
+        }
+        return out;
+    }
+
+    // The functions of one library: [{ name, hint }] or, by number, [{ ordinal, name? }] with the name when it is known.
+    function readThunks(r, rva, rvaToOffset, isPlus, dll, base) {
+        const functions = [];
+        let toff = rvaToOffset(rva);
+        const step = isPlus ? 8 : 4;
+        for (let guard = 0; toff >= 0 && guard < 65536; guard++, toff += step) {
+            const v = isPlus ? r.u64(toff) : BigInt(r.u32(toff));
+            if (v === 0n) break;
+            if (v & (isPlus ? 0x8000000000000000n : 0x80000000n)) {
+                const ordinal = Number(v & 0xffffn);
+                functions.push({ ordinal, name: global.ordinalNames?.(dll, ordinal) });
+                continue;
+            }
+            const ho = rvaToOffset(Number(v & 0x7fffffffn) - base);
+            functions.push(ho >= 0 ? { hint: r.u16(ho), name: r.asciiZ(ho + 2) } : { name: "(unresolved)" });
+        }
+        return functions;
     }
 
     // ── Exports ─────────────────────────────────────────────────────────────────────────────
@@ -442,15 +464,23 @@
         const addrNames = rvaToOffset(r.u32(off + 32));
         const addrOrds = rvaToOffset(r.u32(off + 36));
 
-        const functions = [];
+        // Names and functions are two tables: a function may have several names, or none and is then used by its number.
+        const names = new Map();
         if (addrNames >= 0 && addrOrds >= 0) {
             for (let i = 0; i < Math.min(numberOfNames, 65536); i++) {
                 const nOff = rvaToOffset(r.u32(addrNames + i * 4));
-                const name = nOff >= 0 ? r.asciiZ(nOff) : "";
-                const idx = r.u16(addrOrds + i * 2);
-                const fnRva = addrFuncs >= 0 ? r.u32(addrFuncs + idx * 4) : 0;
-                functions.push({ name, ordinal: idx + ordinalBase, rva: fnRva });
+                const index = r.u16(addrOrds + i * 2);
+                if (nOff >= 0) names.set(index, [...(names.get(index) ?? []), r.asciiZ(nOff)]);
             }
+        }
+        const functions = [];
+        for (let index = 0; addrFuncs >= 0 && index < Math.min(numberOfFunctions, 65536); index++) {
+            const rva = r.u32(addrFuncs + index * 4);
+            if (!rva && !names.has(index)) continue; // a number that isn't used
+            // An address within the table of exports is no function but the text "library.function", to which it goes on.
+            const isForwarded = rva >= d.rva && rva < d.rva + d.size;
+            const forwarder = isForwarded ? r.asciiZ(rvaToOffset(rva)) : undefined;
+            for (const name of names.get(index) ?? [""]) functions.push({ name, ordinal: index + ordinalBase, rva, forwarder });
         }
         return {
             dllName: nameOff >= 0 ? r.asciiZ(nameOff) : "",
@@ -484,6 +514,14 @@
             out.push(entry);
         }
         return out;
+    }
+
+    // ── SafeSEH ─────────────────────────────────────────────────────────────────────────────
+
+    // The load configuration of a 32-bit file has a table of the exception handlers that are allowed.
+    function hasSafeSeh(r, d, rvaToOffset) {
+        const off = d.rva ? rvaToOffset(d.rva) : -1;
+        return off >= 0 && r.u32(off) >= 72 && r.u32(off + 64) !== 0 && r.u32(off + 68) !== 0;
     }
 
     // ── CLR / .NET ──────────────────────────────────────────────────────────────────────────
@@ -543,11 +581,13 @@
                 if (tag === 0x1e) {
                     // BMPString (UTF-16BE)
                     for (let k = 0; k + 1 < l; k += 2) s += String.fromCharCode((bytes[p + k] << 8) | bytes[p + k + 1]);
+                } else if (tag === 0x0c) {
+                    s = new TextDecoder().decode(bytes.subarray(p, p + l)); // UTF8String
                 } else {
-                    // PrintableString / UTF8String / IA5String
+                    // PrintableString / IA5String
                     for (let k = 0; k < l; k++) s += String.fromCharCode(bytes[p + k]);
                 }
-                s = s.replace(/[^\x20-\x7e]/g, "").trim();
+                s = s.replace(/[\x00-\x1f\x7f]/g, "").trim();
                 if (s && names.indexOf(s) < 0) names.push(s);
                 if (names.length >= 12) break;
             }
@@ -652,7 +692,7 @@
         const manifestLeaves = leavesForType(24);
         if (manifestLeaves.length && manifestLeaves[0].fileOffset >= 0) {
             const mb = bytes.subarray(manifestLeaves[0].fileOffset, manifestLeaves[0].fileOffset + manifestLeaves[0].size);
-            try { result.manifest = new TextDecoder("utf-8").decode(mb).replace(/ +$/, ""); } catch (e) { /* ignore */ }
+            try { result.manifest = new TextDecoder("utf-8").decode(mb).replace(/[\0\s]+$/, ""); } catch (e) { /* ignore */ }
         }
         // RT_GROUP_ICON (14) + RT_ICON (3) → build a displayable .ico.
         result.iconDataUrl = buildIcon(bytes, r, leavesForType);
@@ -831,7 +871,7 @@
         if (!imports || !imports.length || typeof global.md5hex !== "function") return null;
         const parts = [];
         for (const imp of imports) {
-            let dll = (imp.dll || "").toLowerCase().replace(/\.(dll|ocx|sys|drv|cpl)$/i, "");
+            const dll = imp.dll.toLowerCase().replace(/\.(dll|ocx|sys)$/, ""); // only these three, "winspool.drv" stays
             for (const f of imp.functions) {
                 const fn = f.name ? f.name.toLowerCase() : ("ord" + f.ordinal);
                 parts.push(dll + "." + fn);
@@ -844,5 +884,5 @@
         return global.md5hex(buf);
     }
 
-    global.PEParser = { parse };
+    global.PEParser = { parse, HIGH_ENTROPY };
 })(window);

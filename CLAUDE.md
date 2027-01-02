@@ -167,6 +167,9 @@ is the normal path; this is only a fallback.
   paths, no customer content — because it is served publicly from this repo. Unlike
   `WHATS-NEW.md`, `screenshot.png` is **excluded** from the release ZIP: it is catalog
   decoration the board never reads, and the app loads it from the raw URL.
+- **Record what persephone-ui-kit was missing.** When a board with the kit needs a workaround, such as a class that extends
+  a component, `!important`, or a helper that another board has too, write it into `dev/feedback.md` of the repository
+  `persephone-ui-kit`, or add the board to the entry that is there. The user reviews them together.
 - Board content is what lands in the ZIP — keep dev-only junk out (the excludes above cover the
   usual cases).
 - Vendored third-party components carry their own license files inside the board folder

@@ -1,358 +1,607 @@
-(() => {
-  const P = window.persephone, t = window.audioPlayerT, $ = (selector) => document.querySelector(selector);
-  const audio = $("#audio"), visualizer = window.AudioVisualizer;
-  let queue, light = false;
-  let prefs = { volume: .8, muted: false, shuffle: false, repeat: "off", visualizer: "bars", equalizer: { enabled: false, bandsDb: Array(10).fill(0), preset: "flat" }, crossfadeSeconds: 0, gapless: true, catalogPath: "", catalogPanel: false };
-  let shownStatus = { text: t("empty.instructions"), error: false };
-  let fullFooter = [
-    { id: "status", type: "text", text: shownStatus.text, tone: "muted" },
-    { id: "count", type: "text", text: "", tone: "muted", hidden: true, align: "end" },
-    { id: "undo", type: "button", text: t("catalog.undo"), hidden: true, align: "end" },
-  ];
-  let undoShown = false;
-  const fullToolbar = [
-    { id: "catalog", type: "button", placement: "start", label: t("catalog.none"), title: t("catalog.title") },
-    { id: "search", type: "input", placeholder: t("catalog.search"), value: "" },
-    { id: "import", type: "menu", label: t("import.menu"), items: [{ id: "folder", label: t("import.fromFolder") }, { id: "playlist", label: t("import.fromPlaylist") }] },
-  ];
-  let player, catalogView, aiVisionModel, audioSettings, importCancelled = false, disposed = false, coverUrl = "", tagReadId = 0, statusTimer = 0, navigationStarted = false, navigateFallbackLogged = false;
-  const catalog = window.AudioCatalogStore.create((state) => {
-    if (catalogView) catalogView.render();
-    if (!light && !!state.undoAvailable !== undoShown) { undoShown = !!state.undoAvailable; P.statusBar.update("undo", { hidden: !undoShown }); }
-    if (state.error) setStatus("catalog.openError", { error: state.error.message }, true);
-    else if (state.external) setStatus("catalog.externalChange");
-    aiVisionModel?.refresh();
-  }, { isLight: () => light });
-  const playCounts = window.AudioPlayCounts.create(catalog);
-  const dialogs = window.AudioCatalogDialogs.create(P, catalog, (key, error) => setStatus(key, { error: error?.message || "" }, !!error));
-  window.getPrefs = async () => prefs;
-  window.updatePrefs = (patch) => { Object.assign(prefs, patch); return persistPrefs(); };
-  const prettyTime = (value) => { if (!Number.isFinite(value)) return "0:00"; const s = Math.floor(value); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-  const currentHref = () => player?.current?.href || queue.current?.href || "";
-  // The queue stays in memory only; the transport shows where Previous and Next lead.
-  function renderQueue() {
-    const data = queue.queue, titleOf = (item) => item?.title || item?.href?.split(/[\/]/).pop() || "";
-    const previous = data && data.index > 0 ? data.items[data.index - 1] : null;
-    const next = data ? data.items[queue.peekNextIndex()] : null;
-    $("#previous").disabled = !previous; $("#next").disabled = !next; catalogView?.renderPlaying();
-    $("#previous").title = previous ? t("control.previousTitle", { title: titleOf(previous) }) : t("control.previous");
-    $("#next").title = next ? t("control.nextTitle", { title: titleOf(next) }) : t("control.next");
-  }
-  // Shuffle and repeat are icon toggles; the tooltip names the current state.
-  function renderPlayModes() {
-    const shuffle = $("#shuffle"), repeat = $("#repeat"), shuffleLabel = t(prefs.shuffle ? "control.shuffleOn" : "control.shuffle"), repeatLabel = t(`repeat.${prefs.repeat}`);
-    shuffle.classList.toggle("active", !!prefs.shuffle); shuffle.setAttribute("aria-pressed", String(!!prefs.shuffle)); shuffle.title = shuffleLabel; shuffle.setAttribute("aria-label", shuffleLabel);
-    repeat.classList.toggle("active", prefs.repeat !== "off"); repeat.dataset.repeat = prefs.repeat; repeat.title = repeatLabel; repeat.setAttribute("aria-label", repeatLabel);
-  }
-  // Play and Mute are icon buttons; the icon and tooltip follow the state.
-  function renderPlayButton(playing) {
-    const button = $("#play"), label = t(playing ? "control.pause" : "control.play");
-    button.dataset.state = playing ? "playing" : "paused"; button.title = label; button.setAttribute("aria-label", label);
-  }
-  function renderMuteButton() {
-    const button = $("#mute"), label = t(prefs.muted ? "control.unmute" : "control.mute");
-    button.dataset.muted = String(!!prefs.muted); button.title = label; button.setAttribute("aria-label", label);
-    // The page tab shows the same mute state, like the built-in Video Player.
-    P.page.setMuted?.(!!prefs.muted);
-  }
-  // The seek and volume sliders draw their played part like the Video Player's: a filled track up to the thumb.
-  function paintRanges() {
-    for (const input of document.querySelectorAll(".transport input[type=range]")) {
-      const min = Number(input.min) || 0, max = Number(input.max) || 0, value = Number(input.value) || 0;
-      input.style.setProperty("--fill", `${max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0}%`);
-    }
-  }
-  function setStatus(key, params = {}, error = false) {
-    clearTimeout(statusTimer); statusTimer = 0;
+// Audio Player: the page, and what it does with the player, the queue and the catalog.
+//
+// The page is in src/, as modules with the components of persephone-ui-kit:
+//   catalog-view.js  tree, track list and the playing track       track-dialog.js     add or edit a track
+//   catalog-tree.js  the ways to browse the catalog               catalog-dialog.js   numbers of the catalog, Open and New
+//   track-list.js    the list over the visualizer                 playlist-import.js  M3U and PLS
+//   drop.js          a track dropped on an entry of the tree      effects-popover.js  equalizer and transitions
+//   transport.js     the controls at the bottom                   rating.js, elements.js, i18n.js
+// The scripts beside this file are the player itself, without a page of their own. index.html loads them before this one.
+//
+// CLAUDE.md says why things are as they are.
+
+import { fillIcons, notify, showProgress, Splitter, startClearButtons, startTooltips } from "./lib/ui-kit/core.js";
+import { t, translatePage } from "./src/i18n.js";
+
+translatePage();
+fillIcons();
+startTooltips();
+startClearButtons();
+
+// After that, because they make components of the kit, which take their texts at once.
+const { openCatalogDialog } = await import("./src/catalog-dialog.js");
+const { createCatalogView } = await import("./src/catalog-view.js");
+const { createEffects } = await import("./src/effects-popover.js");
+const { byId, fileName, hrefKey } = await import("./src/elements.js");
+const { createPlaylistImport } = await import("./src/playlist-import.js");
+const transport = await import("./src/transport.js");
+
+const P = window.persephone;
+const visualizer = window.AudioVisualizer;
+const PANEL_WIDTH = 280;
+const RECENT_FOLDERS = 3;
+
+const isCatalog = (href) => /\.music\.link\.json(?:$|[?#])/i.test(String(href || ""));
+const isPlaylist = (href) => /\.(?:m3u|pls)(?:$|[?#])/i.test(String(href || ""));
+const isWma = (href) => /\.wma(?:$|[?#])/i.test(String(href || ""));
+
+// A page that was opened for one audio file has no catalog to browse and leaves most preferences alone: a light page.
+const sourceUrl = await P.getSourceUrl().catch(() => undefined);
+const isLight = Boolean(sourceUrl) && !isCatalog(sourceUrl) && !isPlaylist(sourceUrl);
+document.documentElement.classList.toggle("light-mode", isLight);
+document.body.dataset.mode = isLight ? "light" : "full";
+
+// ---- preferences ----
+
+/** Names of an earlier version, which are taken out of what is stored. */
+const RETIRED = ["musicFolders", "lastMode", "catalogSection"];
+let prefs = {
+    volume: 0.8,
+    muted: false,
+    shuffle: false,
+    repeat: "off",
+    visualizer: "bars",
+    equalizer: { enabled: false, bandsDb: Array(10).fill(0), preset: "flat" },
+    crossfadeSeconds: 0,
+    gapless: true,
+    catalogPath: "",
+    catalogPanel: false,
+};
+try {
+    prefs = { ...prefs, ...((await P.storage.get("audio-player")) || {}) };
+} catch {
+    // then those above
+}
+for (const name of RETIRED) delete prefs[name];
+prefs.volume = Math.max(0, Math.min(1, Number(prefs.volume)));
+prefs.muted = Boolean(prefs.muted);
+if (!["off", "track", "all"].includes(prefs.repeat)) prefs.repeat = "off";
+
+let prefsWrite = Promise.resolve();
+
+function savePrefs() {
+    const write = async () => {
+        try {
+            const kept = (await P.storage.get("audio-player").catch(() => undefined)) || {};
+            for (const name of RETIRED) delete kept[name];
+            // The catalog store writes catalogPath itself, and this copy of it may be old. A light page owns only the look and the
+            // sound; its copy of the rest is from its start and mustn't overwrite what the full player has written since.
+            const { catalogPath, ...own } = prefs;
+            await P.storage.set("audio-player", { ...kept, ...(isLight ? { visualizer: prefs.visualizer, equalizer: prefs.equalizer } : own) });
+        } catch {
+            // they are still right in this page
+        }
+    };
+    prefsWrite = prefsWrite.then(write, write);
+    return prefsWrite;
+}
+
+function updatePrefs(changes) {
+    Object.assign(prefs, changes);
+    return savePrefs();
+}
+window.updatePrefs = updatePrefs; // for the visualizer
+
+/** What a light page changes of volume and play modes is its own. */
+const savePlayPrefs = () => (isLight ? undefined : savePrefs());
+
+// ---- Persephone's toolbar and status bar ----
+
+let status = { text: t("empty.instructions"), isError: false };
+let statusTimer = 0;
+
+function setStatus(key, params = {}, isError = false) {
+    clearTimeout(statusTimer);
     // An empty text item would collapse the footer, so "no status" is a single space.
     const text = key ? t(key, params) : " ";
-    error = !!error; if (text !== shownStatus.text || error !== shownStatus.error) { shownStatus = { text, error }; P.statusBar.update("status", { text, tone: error ? "error" : "muted" }); }
-    if (key === "effects.preloadFailed") statusTimer = setTimeout(() => { if (shownStatus.text === text) setStatus(""); }, 4000);
-  }
-  // One screen: the catalog panel at the left picks a list, and the list opens over the visualizer.
-  // Neither changes playback; the playing queue changes when playback starts from a list.
-  function setCatalogPanel(open) {
-    if (light) open = false;
-    prefs.catalogPanel = !!open; if (!light) void persistPrefs();
-    $("#catalog-nav").hidden = !open; $("#catalog-toggle").classList.toggle("active", !!open); $("#catalog-toggle").setAttribute("aria-pressed", String(!!open));
-  }
-  function showCatalogList(show, { allowNoCatalog = false } = {}) {
-    if (light) return;
-    if (show && !catalog.document && !allowNoCatalog) { setStatus("catalog.noCatalog"); return; }
-    if (show && $("#catalog-overlay").hidden) { audioSettings?.close(); catalogView?.render(); }
-    $("#catalog-overlay").hidden = !show; P.statusBar.update("count", { hidden: !show });
-  }
-  function updateMediaSession(item) {
-    if (!("mediaSession" in navigator)) return;
-    const info = visualizer.trackInfo || {};
-    navigator.mediaSession.metadata = new MediaMetadata({ title: info.title || item?.title || item?.href?.split(/[\\/]/).pop() || "", artist: info.artist || item?.artist || "", album: item?.album || "" });
-    navigator.mediaSession.setActionHandler("play", () => { if (!navigationStarted) player.resume().catch(() => {}); }); navigator.mediaSession.setActionHandler("pause", () => { if (!navigationStarted) player.pause(); });
-    navigator.mediaSession.setActionHandler("previoustrack", () => { if (!navigationStarted) changeTrack(queue.previous()); }); navigator.mediaSession.setActionHandler("nexttrack", () => { if (!navigationStarted) changeTrack(queue.next()); });
-    navigator.mediaSession.setActionHandler("seekto", (event) => { if (!navigationStarted) player.seek(event.seekTime || 0); });
-  }
-  function playTrackInPage(item, stream = false) {
-    if (!item) return;
-    player?.cancelTransition();
-    renderQueue(); setStatus(""); void player.play(item, stream);
-  }
-  function changeTrack(item, stream = false, { inPlace = false } = {}) {
-    if (!item || navigationStarted) return;
-    if (light && !inPlace) {
-      const navigate = P.source?.navigate;
-      if (typeof navigate === "function") {
-        navigationStarted = true;
-        let result;
-        try { result = navigate.call(P.source, item.href); }
-        catch (error) { return fallbackNavigation(item, error); }
-        if (result && typeof result.then === "function") {
-          result.catch((error) => fallbackNavigation(item, error));
-          return;
-        }
-        return fallbackNavigation(item, new Error("source.navigate did not return a promise"));
-      }
-      return fallbackNavigation(item, new Error("source.navigate is unavailable"));
+    if (text !== status.text || isError !== status.isError) {
+        status = { text, isError };
+        P.statusBar.update("status", { text, tone: isError ? "error" : "muted" });
     }
-    playTrackInPage(item, stream);
-  }
-  function fallbackNavigation(item, error) {
-    navigationStarted = false;
-    if (!navigateFallbackLogged) { navigateFallbackLogged = true; console.warn("Audio source navigation failed; continuing playback in this page", error); }
-    playTrackInPage(item);
-  }
-  function playModelItem(item) {
-    const found = item?.id ? catalog.document?.links.find((link) => link.id === item.id) : catalog.document?.links.find((link) => window.AudioCatalog.normalizedHref(link.href) === window.AudioCatalog.normalizedHref(item?.href));
-    if (found) {
-      queue.setCatalog(catalog.document.links, { kind: "all", sourcePath: "all", label: t("catalog.all") });
-      queue.setMode("catalog");
-      const index = queue.queue.items.findIndex((entry) => entry.id === found.id);
-      const selected = queue.select(index); changeTrack(selected); renderQueue();
-    } else {
-      const selected = queue.enqueue(null, item.href); changeTrack(selected);
+    if (key === "effects.preloadFailed") statusTimer = setTimeout(() => status.text === text && setStatus(""), 4000);
+}
+
+const statusItem = { id: "status", type: "text", text: status.text, tone: "muted" };
+if (isLight) {
+    P.statusBar.set([statusItem]);
+    P.toolbar.set([]);
+} else {
+    P.statusBar.set([
+        statusItem,
+        { id: "count", type: "text", text: "", tone: "muted", hidden: true, align: "end" },
+        { id: "undo", type: "button", text: t("catalog.undo"), hidden: true, align: "end" },
+    ]);
+    P.toolbar.set([
+        { id: "catalog", type: "button", placement: "start", label: t("catalog.none"), title: t("catalog.title") },
+        { id: "search", type: "input", placeholder: t("catalog.search"), value: "" },
+        { id: "import", type: "menu", label: t("import.menu"), items: [{ id: "folder", label: t("import.fromFolder") }, { id: "playlist", label: t("import.fromPlaylist") }] },
+    ]);
+}
+
+// ---- player, queue, catalog ----
+
+let player;
+let catalogView;
+let model; // for agents
+let effects;
+let isUndoShown = false;
+/** A light page goes to another page for another track. Until that is there, nothing here does anything. */
+let isLeaving = false;
+let hasLoggedFallback = false;
+let isDisposed = false;
+
+const catalog = window.AudioCatalogStore.create((state) => {
+    catalogView?.render();
+    if (!isLight && Boolean(state.undoAvailable) !== isUndoShown) {
+        isUndoShown = Boolean(state.undoAvailable);
+        P.statusBar.update("undo", { hidden: !isUndoShown });
     }
-  }
-  function handlePlayerEvent(type, detail) {
-    if (light && navigationStarted) return;
-    if (type === "track") {
-      if (Number.isInteger(detail.queueIndex)) queue.select(detail.queueIndex);
-      visualizer.resetBeat(); visualizer.setTrack(detail); updateMediaSession(detail); setStatus(""); if (!light) void queue.save(); renderQueue();
-      const found = catalog.document?.links.find((link) => window.AudioCatalog.normalizedHref(link.href) === window.AudioCatalog.normalizedHref(detail.href));
-      catalogView?.render(); setStatus(found ? "catalog.member" : "catalog.notMember");
-      if (found) playCounts.record(detail.activationId, found);
-      void loadTags(detail, found);
-    }
-    if (type === "metadata") { visualizer.setTrack(detail); updateMediaSession(detail); renderQueue(); }
-    if (type === "playing") { renderPlayButton(true); void visualizer.start(); if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing"; }
-    if (type === "pause") { renderPlayButton(false); if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused"; }
-    if (type === "timeupdate") { const active=detail?.audio||player.audio; $("#elapsed").textContent = prettyTime(active.currentTime); if (!$("#seek").matches(":active")) $("#seek").value = active.currentTime || 0; }
-    if (type === "durationchange" || type === "loadedmetadata") { const active=detail?.audio||player.audio; $("#duration").textContent = prettyTime(active.duration); $("#seek").max = Number.isFinite(active.duration) ? active.duration : 0; }
-    if (type === "ended") {
-      if (prefs.repeat === "track") changeTrack(queue.current, false, { inPlace: true });
-      else { const next = queue.next(); if (next) changeTrack(next); else if (prefs.repeat === "all" && queue.queue?.items.length) changeTrack(queue.select(0)); }
-    }
-    if (type === "preloadFailure") setStatus("effects.preloadFailed");
-    if (type === "volumechange") { $("#volume").value = prefs.volume; renderMuteButton(); }
-    if (type === "timeupdate" || type === "durationchange" || type === "loadedmetadata" || type === "volumechange") paintRanges();
-    if (type === "failure") { const wma = /\.wma(?:$|[?#])/i.test(detail?.item?.href || ""); setStatus(wma ? "error.unsupported" : "error.load", { error: detail?.error?.message || "" }, true); }
-    if (type === "error") { const activeError = detail?.audio?.error || detail?.error; const unsupported = activeError?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED; setStatus(unsupported ? "error.unsupported" : "error.decode", {}, true); }
-  }
-  async function loadTags(item, existing) {
-    const readId = ++tagReadId;
-    if (coverUrl) URL.revokeObjectURL(coverUrl); coverUrl = "";
-    const art = $("#track-cover"); if (art) { art.hidden = true; art.removeAttribute("src"); }
-    if (!item?.href || /\.wma(?:$|[?#])/i.test(item.href) || !window.MusicMetadata?.parseFromTokenizer) return;
-    try {
-      const tags = await window.AudioMetadata.read(item.href);
-      if (readId !== tagReadId || player.current?.href !== item.href) { if (tags.picture) URL.revokeObjectURL(tags.picture); return; }
-      coverUrl = tags.picture || "";
-      Object.assign(item, window.AudioMetadata.fillEmpty(item, tags));
-      if (art) { art.hidden = !coverUrl; art.src = coverUrl || ""; }
-      if (existing) {
-        const latest = catalog.document?.links.find((link) => link.id === existing.id); if (!latest) return;
-        const patch = {}; for (const field of ["title", "artist", "album", "year", "duration"]) if ((latest[field] === "" || latest[field] == null) && tags[field] != null && tags[field] !== "") patch[field] = tags[field];
-        if (Object.keys(patch).length) await catalog.editWithoutGrant(latest.id, patch);
-      }
-    } catch (error) { if (error?.message !== "metadata.parserUnavailable") console.warn("Audio tag read failed", error); }
-  }
-  // catalogPath is written by the catalog store, so merge onto the stored
-  // value instead of writing this startup copy over them.
-  let prefsWrite = Promise.resolve();
-  function persistPrefs() {
-    const write = async () => {
-      try {
-        const stored = await P.storage.get("audio-player").catch(() => undefined) || {};
-        const { catalogPath, ...owned } = prefs, { musicFolders, lastMode, ...kept } = stored;
-        // A light page owns only the visualizer and equalizer choices; its copy of the
-        // other preferences is a startup snapshot that must not overwrite the full player's.
-        const written = light ? { visualizer: prefs.visualizer, equalizer: prefs.equalizer } : owned;
-        await P.storage.set("audio-player", { ...kept, ...written });
-      } catch {}
+    if (state.error) setStatus("catalog.openError", { error: state.error.message }, true);
+    else if (state.external) setStatus("catalog.externalChange");
+    model?.refresh();
+}, { isLight: () => isLight });
+const playCounts = window.AudioPlayCounts.create(catalog);
+const fileDialogs = window.AudioCatalogDialogs.create(P, catalog, (key, error) => setStatus(key, { error: error?.message || "" }, Boolean(error)));
+const queue = window.AudioSourceQueue.create(P.source.initialSourceContext, sourceUrl || "", () => isLight);
+
+const catalogTrackOf = (href) => catalog.document?.links.find((link) => hrefKey(link.href) === hrefKey(href));
+
+function showQueue() {
+    const list = queue.queue;
+    transport.showNeighbours(list && list.index > 0 ? list.items[list.index - 1] : null, list ? list.items[queue.peekNextIndex()] : null);
+    catalogView?.renderPlaying();
+}
+
+/** `isStream`: what the page was opened with, which Persephone streams itself. */
+function playInPage(item, isStream = false) {
+    player.cancelTransition();
+    showQueue();
+    setStatus("");
+    void player.play(item, isStream);
+}
+
+function changeTrack(item, isStream = false, { inPlace = false } = {}) {
+    if (!item || isLeaving) return;
+    if (!isLight || inPlace) return playInPage(item, isStream);
+    const stay = (error) => {
+        isLeaving = false;
+        if (!hasLoggedFallback) console.warn("Audio source navigation failed; continuing playback in this page", error);
+        hasLoggedFallback = true;
+        playInPage(item);
     };
-    prefsWrite = prefsWrite.then(write, write); return prefsWrite;
-  }
-  const isCatalogSource = (href) => /\.music\.link\.json(?:$|[?#])/i.test(String(href || ""));
-  const isPlaylistSource = (href) => /\.(?:m3u|pls)(?:$|[?#])/i.test(String(href || ""));
-  async function openDeliveredCatalog(sourcePath) {
+    if (typeof P.source?.navigate !== "function") return stay(new Error("source.navigate is unavailable"));
+    isLeaving = true;
     try {
-      await catalog.openDelivered(sourcePath); catalogView.render(); queue.setCatalog(catalog.document?.links || [], { kind: "all", sourcePath, label: sourcePath.split(/[\\/]/).pop() });
-      setCatalogPanel(true); showCatalogList(true);
-    } catch (error) { setStatus("catalog.openError", { error: error.message }, true); }
-  }
-  async function openCatalog() {
-    if (!(await dialogs.openCatalog())) return false;
-    catalogView.setFilter({ kind: "all", value: "all" }); queue.setCatalog(catalog.document?.links || [], { kind: "all", sourcePath: "all", label: t("catalog.all") }); setCatalogPanel(true); showCatalogList(true); return true;
-  }
-  async function newCatalog() {
-    if (!(await dialogs.newCatalog())) return false;
-    catalogView.setFilter({ kind: "all", value: "all" }); queue.setCatalog([], { kind: "all", sourcePath: "all", label: t("catalog.all") }); setCatalogPanel(true); showCatalogList(true); return true;
-  }
-  function catalogStats(links) {
-    const distinct = (values) => new Set(values.filter(Boolean).map((value) => String(value).trim().toLowerCase()).filter(Boolean)).size;
-    const duration = links.reduce((sum, link) => sum + (Number.isFinite(link.duration) && link.duration > 0 ? link.duration : 0), 0);
-    const stats = [
-      ["catalog.stat.tracks", links.length],
-      ["catalog.stat.artists", distinct(links.map((link) => link.artist))],
-      ["catalog.stat.albums", distinct(links.map((link) => link.album))],
-      ["catalog.stat.tags", distinct(links.flatMap((link) => Array.isArray(link.tags) ? link.tags : []))],
-      ["catalog.stat.categories", distinct(links.map((link) => link.category))],
-      ["catalog.stat.plays", links.reduce((sum, link) => sum + (Number.isInteger(link.playCount) && link.playCount > 0 ? link.playCount : 0), 0)],
-    ].map(([key, value]) => [key, value.toLocaleString()]);
-    if (duration > 0) {
-      const minutes = Math.round(duration / 60), parts = { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
-      let text; try { text = new Intl.DurationFormat(P.locale?.code, { style: "short" }).format(parts); } catch { text = `${parts.hours}:${String(parts.minutes).padStart(2, "0")}`; }
-      stats.push(["catalog.stat.duration", text]);
+        const going = P.source.navigate(item.href);
+        if (typeof going?.then === "function") going.catch(stay);
+        else stay(new Error("source.navigate did not return a promise"));
+    } catch (error) {
+        stay(error);
     }
-    return stats;
-  }
-  // The toolbar's catalog button opens this dialog: the open catalog's numbers plus Open and New.
-  // Folder import shows it too (`needed`) when there is no catalog to add tracks to.
-  function catalogDialog({ needed = false } = {}) {
-    const dialog = $("#catalog-dialog"), doc = catalog.document;
-    $("#catalog-dialog-title").textContent = needed ? t("folders.import") : doc ? catalog.path.split(/[\\/]/).pop() : t("catalog.none");
-    $("#catalog-dialog-path").textContent = !needed && doc ? catalog.path : ""; $("#catalog-dialog-path").hidden = needed || !doc;
-    $("#catalog-dialog-needed").hidden = !needed && !!doc;
-    const stats = $("#catalog-stats"); stats.replaceChildren(); stats.hidden = needed || !doc;
-    if (doc) for (const [key, value] of catalogStats(doc.links || [])) { const term = document.createElement("dt"), detail = document.createElement("dd"); term.textContent = t(key); detail.textContent = value; stats.append(term, detail); }
-    // Remembered "Add from folder" paths, each with a rescan button that imports any new files.
-    const folders = !needed && doc ? recentFolders() : [];
-    $("#catalog-folders").hidden = !folders.length;
-    $("#catalog-folders-list").replaceChildren(...folders.map((path) => {
-      const item = document.createElement("li"), label = document.createElement("span"), rescan = document.createElement("button");
-      label.className = "catalog-folder-path"; label.textContent = path; label.title = path;
-      rescan.type = "button"; rescan.className = "catalog-folder-rescan"; rescan.title = t("folders.rescan"); rescan.setAttribute("aria-label", `${t("folders.rescan")}: ${path}`); rescan.dataset.name = "catalog-folder-rescan";
-      rescan.innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.6 6.2A4.7 4.7 0 0 0 3.2 3.9L2.2 5"/><path d="M2 2.4V5h2.6"/><path d="M2.4 7.8a4.7 4.7 0 0 0 8.4 2.3l1-1.1"/><path d="M12 11.6V9H9.4"/></svg>';
-      rescan.addEventListener("click", () => { rescanFolder = path; dialog.close(); });
-      item.append(label, rescan); return item;
-    }));
-    let rescanFolder = null;
-    // Without a catalog, creating one is the likely next step, so New is the primary action.
-    $("#catalog-dialog-new").classList.toggle("primary", !doc);
-    return new Promise((resolve) => {
-      const finish = async (action) => {
-        dialog.removeEventListener("close", onClose); if (dialog.open) dialog.close();
-        resolve(action ? await action() : false);
-      };
-      const onClose = () => void finish(rescanFolder ? () => importFolder(rescanFolder) : null);
-      $("#catalog-dialog-open").onclick = () => void finish(openCatalog);
-      $("#catalog-dialog-new").onclick = () => void finish(newCatalog);
-      $("#catalog-dialog-close").onclick = () => void finish(null);
-      dialog.addEventListener("close", onClose); dialog.showModal();
-    });
-  }
-  // The last three "Add from folder" paths, newest first, kept with the device preferences.
-  function recentFolders() { return Array.isArray(prefs.recentFolders) ? prefs.recentFolders.filter((path) => typeof path === "string" && path).slice(0, 3) : []; }
-  function rememberFolder(path) {
-    const key = (value) => value.replace(/[\\/]+$/, "").toLowerCase();
-    prefs.recentFolders = [path, ...recentFolders().filter((item) => key(item) !== key(path))].slice(0, 3);
-    if (!light) void persistPrefs();
-  }
-  async function importFolder(root) {
-    if (!catalog.document && !(await catalogDialog({ needed: true }))) return;
-    if (!root) { const paths = await P.openFolderDialog({ title: t("folders.choose") }); root = paths?.[0]; }
-    if (!root) return;
-    rememberFolder(root);
-    importCancelled = false; $("#import-dialog").showModal(); $("#import-cancel").disabled = false;
+}
+
+function handlePlayer(type, detail) {
+    if (isLight && isLeaving) return;
+    const audio = detail?.audio || player?.audio;
+    switch (type) {
+        case "track": {
+            if (Number.isInteger(detail.queueIndex)) queue.select(detail.queueIndex);
+            visualizer.resetBeat();
+            visualizer.setTrack(detail);
+            updateMediaSession(detail);
+            // A track that was loaded ahead has said how long it is before it was this one's turn.
+            transport.showDuration(audio.duration);
+            transport.showPosition(audio.currentTime);
+            if (!isLight) void queue.save();
+            showQueue();
+            const known = catalogTrackOf(detail.href);
+            catalogView?.render();
+            setStatus(known ? "catalog.member" : "catalog.notMember");
+            if (known) playCounts.record(detail.activationId, known);
+            void loadTags(detail, known);
+            break;
+        }
+        case "metadata":
+            visualizer.setTrack(detail);
+            updateMediaSession(detail);
+            showQueue();
+            break;
+        case "playing":
+            transport.showPlaying(true);
+            void visualizer.start();
+            if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing";
+            break;
+        case "pause":
+            transport.showPlaying(false);
+            if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
+            break;
+        case "timeupdate":
+            transport.showPosition(audio.currentTime);
+            break;
+        case "durationchange":
+        case "loadedmetadata":
+            transport.showDuration(audio.duration);
+            break;
+        case "ended":
+            playAfterEnd();
+            break;
+        case "preloadFailure":
+            setStatus("effects.preloadFailed");
+            break;
+        case "failure":
+            setStatus(isWma(detail?.item?.href) ? "error.unsupported" : "error.load", { error: detail?.error?.message || "" }, true);
+            break;
+        case "error": {
+            const error = detail?.audio?.error || detail?.error;
+            setStatus(error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED ? "error.unsupported" : "error.decode", {}, true);
+        }
+    }
+}
+
+function playAfterEnd() {
+    if (prefs.repeat === "track") return changeTrack(queue.current, false, { inPlace: true });
+    const next = queue.next();
+    if (next) changeTrack(next);
+    else if (prefs.repeat === "all" && queue.queue?.items.length) changeTrack(queue.select(0));
+}
+
+function updateMediaSession(item) {
+    const session = navigator.mediaSession;
+    if (!session) return;
+    const info = visualizer.trackInfo || {};
+    session.metadata = new MediaMetadata({ title: info.title || item?.title || fileName(item?.href), artist: info.artist || item?.artist || "", album: item?.album || "" });
+    const handle = (action, run) => session.setActionHandler(action, (event) => !isLeaving && run(event));
+    handle("play", () => player.resume().catch(() => {}));
+    handle("pause", () => player.pause());
+    handle("previoustrack", () => changeTrack(queue.previous()));
+    handle("nexttrack", () => changeTrack(queue.next()));
+    handle("seekto", (event) => player.seek(event.seekTime || 0));
+}
+
+let tagReading = 0;
+let coverUrl = "";
+
+/** Cover and tags of the playing file. What the catalog doesn't know of it yet is written there. */
+async function loadTags(item, known) {
+    const mine = ++tagReading;
+    const cover = byId("track-cover");
+    if (coverUrl) URL.revokeObjectURL(coverUrl);
+    coverUrl = "";
+    cover.hidden = true;
+    cover.removeAttribute("src");
+    if (!item?.href || isWma(item.href) || !window.MusicMetadata?.parseFromTokenizer) return;
     try {
-      const result = await window.AudioFolderImport.importFolder(P, catalog, root, (state) => {
-        const key = state.phase === "scan" ? "folders.progressScan" : "folders.progressImport";
-        $("#import-progress").textContent = t(key, state);
-      }, () => importCancelled);
-      $("#import-progress").textContent = t(result.cancelled ? "folders.importCancelled" : "folders.importDone", result);
-      if (result.parserUnavailable && !result.cancelled) setStatus("metadata.parserUnavailable");
-      catalogView.render(); setTimeout(() => { if ($("#import-dialog").open) $("#import-dialog").close(); }, 1200);
-    } catch (error) { $("#import-progress").textContent = error.message; setTimeout(() => $("#import-dialog").close(), 1200); }
-  }
-  async function start() {
-    const sourceUrl = await P.getSourceUrl().catch(() => undefined);
-    light = !!sourceUrl && !isCatalogSource(sourceUrl) && !isPlaylistSource(sourceUrl);
-    document.documentElement.classList.toggle("light-mode", light);
-    document.body.dataset.mode = light ? "light" : "full";
-    queue = window.AudioSourceQueue.create(P.source.initialSourceContext, sourceUrl || "", () => light);
-    P.statusBar.set(light ? [fullFooter[0]] : fullFooter);
-    P.toolbar.set(light ? [] : fullToolbar);
-    try { prefs = { ...prefs, ...(await P.storage.get("audio-player") || {}) }; } catch {}
-    delete prefs.musicFolders; delete prefs.lastMode; // retired Music folders list and Source/Catalog tab; persistPrefs also drops the stored copies
-    visualizer.attach([audio,$("#audio-next")]); player = window.AudioPlayer.create(audio, handlePlayerEvent, visualizer); window.AudioPlayerInstance = player;
-    catalogView = window.AudioCatalogView.create(catalog, queue, (item) => { if (queue.mode !== "catalog") queue.setMode("catalog"); changeTrack(item); }, (key, params) => setStatus(key, params), () => showCatalogList(true), () => renderQueue(), { isLight: () => light });
-    const playlistImport = window.AudioPlaylistImport.create(P, catalog, (key, params) => setStatus(key, params), (items) => {
-      showCatalogList(true, { allowNoCatalog: true });
-      const meta = { kind: "playlist", sourcePath: `import:${Date.now()}`, label: t("playlist.import.queue") };
-      queue.setCatalog(items, meta); queue.setMode("catalog"); renderQueue();
-      const item = queue.select(0); if (!item) return;
-      changeTrack(item);
+        const tags = await window.AudioMetadata.read(item.href);
+        if (mine !== tagReading || player.current?.href !== item.href) {
+            if (tags.picture) URL.revokeObjectURL(tags.picture);
+            return;
+        }
+        coverUrl = tags.picture || "";
+        cover.hidden = !coverUrl;
+        if (coverUrl) cover.src = coverUrl;
+        Object.assign(item, window.AudioMetadata.fillEmpty(item, tags));
+        const latest = known && catalog.document?.links.find((link) => link.id === known.id);
+        if (!latest) return;
+        const isEmpty = (value) => value === "" || value == null;
+        const patch = Object.fromEntries(["title", "artist", "album", "year", "duration"].filter((name) => isEmpty(latest[name]) && !isEmpty(tags[name])).map((name) => [name, tags[name]]));
+        if (Object.keys(patch).length) await catalog.editWithoutGrant(latest.id, patch);
+    } catch (error) {
+        if (error?.message !== "metadata.parserUnavailable") console.warn("Audio tag read failed", error);
+    }
+}
+
+/** An agent plays a track, of the catalog or any other. */
+function playForAgent(item) {
+    const known = item?.id ? catalog.document?.links.find((link) => link.id === item.id) : catalogTrackOf(item?.href);
+    if (!known) return changeTrack(queue.enqueue(null, item.href));
+    queue.setCatalog(catalog.document.links, { kind: "all", sourcePath: "all", label: t("catalog.all") });
+    queue.setMode("catalog");
+    changeTrack(queue.select(queue.queue.items.findIndex((entry) => entry.id === known.id)));
+    showQueue();
+}
+
+// ---- the catalog: panel at the left, list over the visualizer ----
+
+const panel = byId("catalog-nav");
+const overlay = byId("catalog-overlay");
+
+function showPanel(isOpen) {
+    if (isLight) return;
+    panel.hidden = !isOpen;
+    byId("catalog-toggle").classList.toggle("active", isOpen);
+    byId("catalog-toggle").setAttribute("aria-pressed", String(isOpen));
+    void updatePrefs({ catalogPanel: isOpen });
+}
+
+/** Neither the panel nor the list changes what plays. */
+function showList(isShown, { withoutCatalog = false } = {}) {
+    if (isLight) return;
+    if (isShown && !catalog.document && !withoutCatalog) return setStatus("catalog.noCatalog");
+    if (isShown && overlay.hidden) {
+        effects?.close();
+        overlay.hidden = false;
+        catalogView?.render();
+    }
+    overlay.hidden = !isShown;
+    P.statusBar.update("count", { hidden: !isShown });
+}
+
+function showNewCatalog(label = t("catalog.all"), sourcePath = "all") {
+    queue.setCatalog(catalog.document?.links || [], { kind: "all", sourcePath, label });
+    catalogView.showAll();
+    showPanel(true);
+    showList(true);
+}
+
+async function openDelivered(path) {
+    try {
+        const wasOpen = queue.queues.catalog && [catalog.path, await P.pageState.get("catalog-path").catch(() => "")].some((open) => hrefKey(open) === hrefKey(path));
+        void P.pageState.set("catalog-path", path);
+        await catalog.openDelivered(path);
+        if (!wasOpen) return showNewCatalog(fileName(path), path);
+        // The same one again, also when the page is loaded anew: the list that plays stays as it is.
+        catalogView.render();
+        showPanel(true);
+        showList(true);
+    } catch (error) {
+        setStatus("catalog.openError", { error: error.message }, true);
+    }
+}
+
+/** Returns whether a catalog was opened. `isNeeded`: an import has none to add its tracks to. */
+async function chooseCatalog(isNeeded = false) {
+    const choice = await openCatalogDialog({ catalog, recentFolders: recentFolders(), isNeeded });
+    if (choice?.action === "rescan") await importFolder(choice.folder);
+    if (choice?.action !== "open" && choice?.action !== "new") return false;
+    if (!(await (choice.action === "open" ? fileDialogs.openCatalog() : fileDialogs.newCatalog()))) return false;
+    showNewCatalog();
+    return true;
+}
+
+/** The last paths of “Add from folder”, newest first. */
+const recentFolders = () => (Array.isArray(prefs.recentFolders) ? prefs.recentFolders : []).filter((path) => typeof path === "string" && path).slice(0, RECENT_FOLDERS);
+
+function rememberFolder(path) {
+    const key = (folder) => folder.replace(/[\\/]+$/, "").toLowerCase();
+    void updatePrefs({ recentFolders: [path, ...recentFolders().filter((folder) => key(folder) !== key(path))].slice(0, RECENT_FOLDERS) });
+}
+
+let isImporting = false;
+
+/** Only the panel is covered meanwhile, so the music can still be stopped. */
+async function importFolder(folder) {
+    if (isImporting || (!catalog.document && !(await chooseCatalog(true)))) return;
+    const root = folder ?? (await P.openFolderDialog({ title: t("folders.choose") }))?.[0];
+    if (!root || isImporting) return;
+    rememberFolder(root);
+    showPanel(true);
+    isImporting = true;
+    try {
+        const result = await showProgress((progress) => window.AudioFolderImport.importFolder(P, catalog, root, (state) => {
+            progress.text = t(state.phase === "scan" ? "folders.progressScan" : "folders.progressImport", state);
+            if (state.total) progress.value = state.count / state.total;
+        }, () => progress.signal.aborted), { text: t("folders.import"), over: panel, canCancel: true });
+        notify(t(result.cancelled ? "folders.importCancelled" : "folders.importDone", result), { tone: result.cancelled ? undefined : "success" });
+        if (result.parserUnavailable && !result.cancelled) setStatus("metadata.parserUnavailable");
+        catalogView.render();
+    } catch (error) {
+        notify(error?.message || String(error), { tone: "danger" });
+    } finally {
+        isImporting = false;
+    }
+}
+
+// ---- start ----
+
+visualizer.attach([byId("audio"), byId("audio-next")]);
+player = window.AudioPlayer.create(byId("audio"), handlePlayer, visualizer);
+window.AudioPlayerInstance = player;
+
+catalogView = createCatalogView({
+    store: catalog,
+    queue,
+    prefs: () => prefs,
+    updatePrefs,
+    isLight,
+    playTrack: changeTrack,
+    onStatus: setStatus,
+    onShowList: () => showList(true),
+    onQueueChange: showQueue,
+});
+const playlistImport = createPlaylistImport({
+    store: catalog,
+    onStatus: setStatus,
+    onPlay: (items) => {
+        showList(true, { withoutCatalog: true });
+        queue.setCatalog(items, { kind: "playlist", sourcePath: `import:${Date.now()}`, label: t("playlist.import.queue") });
+        queue.setMode("catalog");
+        showQueue();
+        changeTrack(queue.select(0));
+    },
+});
+
+visualizer.setEffect(prefs.visualizer || "bars");
+function applyEffects(value) {
+    Object.assign(prefs, value);
+    visualizer.applyEqualizer(prefs.equalizer);
+    // A light page has one track, and nothing that could follow it.
+    player.setTransitionSettings({ crossfadeSeconds: isLight ? 0 : prefs.crossfadeSeconds, gapless: isLight ? false : prefs.gapless });
+}
+effects = createEffects({
+    button: byId("effects-toggle"),
+    initial: prefs,
+    transitionsEnabled: !isLight,
+    onChange: (value) => {
+        applyEffects(value);
+        void savePrefs();
+    },
+});
+applyEffects(effects.value);
+
+if (!isLight) {
+    panel.after(new Splitter({
+        label: t("catalog.panelWidth"),
+        size: prefs.catalogPanelWidth ?? PANEL_WIDTH,
+        defaultSize: PANEL_WIDTH,
+        min: 200,
+        minOther: 300,
+        onChange: (catalogPanelWidth) => void updatePrefs({ catalogPanelWidth }),
+    }).mount());
+    model = window.AudioPlayerAiVision.create({
+        audio: player,
+        player,
+        queue,
+        catalog,
+        play: playForAgent,
+        playQueueItem: changeTrack,
+        // The agent's setMode picks the playing queue and shows (catalog) or closes (source) the list.
+        setMode: (mode) => {
+            showList(mode === "catalog");
+            if (mode === "catalog" && !catalog.document) return;
+            queue.setMode(mode);
+            player.refreshNext();
+            showQueue();
+        },
+        refreshView: () => {
+            catalogView.render();
+            showQueue();
+        },
+        refreshQueue: () => {
+            showQueue();
+            catalogView.render();
+        },
     });
-    catalogView.setImporter(playlistImport);
-    if (!light) P.toolbar.onAction(({ id, value }) => { if (id === "catalog") { void catalogDialog(); return; } if (id === "search") { catalogView.setSearch(value); return; } if (id !== "import") return; if (value === "folder") void importFolder(); else if (value === "playlist") void playlistImport.pick(); });
-    visualizer.setEffect(prefs.visualizer || "bars");
-    audioSettings=window.AudioPlayerSettings.create(prefs,(value)=>{prefs={...prefs,...value};visualizer.applyEqualizer(value.equalizer);player.setTransitionSettings({crossfadeSeconds:light?0:prefs.crossfadeSeconds,gapless:light?false:prefs.gapless});void persistPrefs();},{ transitionsEnabled: !light });
-    document.querySelectorAll(".effects-toggle").forEach((button) => button.addEventListener("click", () => audioSettings.toggle(button)));
-    prefs={...prefs,...audioSettings.value}; visualizer.applyEqualizer(prefs.equalizer); player.setTransitionSettings({crossfadeSeconds:light?0:prefs.crossfadeSeconds,gapless:light?false:prefs.gapless});
-    if (!light) aiVisionModel = window.AudioPlayerAiVision.create({
-      audio: player, player, queue, catalog,
-      play: playModelItem,
-      playQueueItem: changeTrack,
-      // The agent's setMode picks the playing queue and shows (catalog) or closes (source) the catalog list.
-      setMode: (mode) => { showCatalogList(mode === "catalog"); if (mode !== "catalog" || catalog.document) { queue.setMode(mode); player?.refreshNext(); renderQueue(); } },
-      refreshView: () => { catalogView?.render(); renderQueue(); },
-      refreshQueue: () => { renderQueue(); catalogView?.render(); },
+    model.expose();
+}
+
+player.setVolume(prefs.volume);
+player.setMuted(prefs.muted);
+transport.showVolume(prefs.volume);
+transport.showPlayModes(prefs);
+showMuted();
+player.setNextProvider(() => {
+    const list = queue.queue;
+    if (isLight || !list?.items?.length || prefs.repeat === "track") return null;
+    let index = queue.peekNextIndex();
+    if (index < 0 && !prefs.shuffle && prefs.repeat === "all") index = 0;
+    return list.items[index] ? { item: list.items[index], index } : null;
+});
+queue.setShuffle(Boolean(prefs.shuffle));
+
+if (!isLight) {
+    await queue.restore();
+    catalogView.restoreQueue(queue.queues.catalog);
+    catalogView.restorePlaying(prefs.playingList);
+}
+await catalog.restore();
+await openSource();
+
+/** What the page was opened with: a catalog, a playlist, or an audio file with the others beside it. */
+async function openSource() {
+    const context = P.source.initialSourceContext;
+    const href = sourceUrl || context?.items?.[context.index]?.href || context?.items?.[0]?.href;
+    if (isCatalog(href)) return openDelivered(href);
+    if (isPlaylist(href)) return playlistImport.openPath(href);
+    if (!context && !href) return;
+    queue.set(context, href);
+    if (queue.current) changeTrack(queue.current, Boolean(sourceUrl), { inPlace: true });
+}
+
+function showMuted() {
+    transport.showMuted(prefs.muted);
+    P.page.setMuted?.(prefs.muted); // the page tab shows the same
+}
+
+// ---- what the user does ----
+
+const onClick = (id, run) => byId(id).addEventListener("click", () => !isLeaving && run());
+
+onClick("play", () => {
+    // With nothing loaded yet, Play starts the track where the queue is, or its first one.
+    if (player.current) player.toggle();
+    else changeTrack(queue.current ?? queue.next());
+});
+onClick("next", () => changeTrack(queue.next()));
+onClick("previous", () => changeTrack(queue.previous()));
+onClick("shuffle", () => {
+    prefs.shuffle = !prefs.shuffle;
+    queue.setShuffle(prefs.shuffle);
+    player.refreshNext();
+    showQueue();
+    transport.showPlayModes(prefs);
+    void savePlayPrefs();
+});
+onClick("repeat", () => {
+    prefs.repeat = { off: "track", track: "all", all: "off" }[prefs.repeat];
+    transport.showPlayModes(prefs);
+    player.refreshNext();
+    void savePlayPrefs();
+});
+onClick("mute", () => {
+    prefs.muted = !prefs.muted;
+    player.setMuted(prefs.muted);
+    showMuted();
+    void savePlayPrefs();
+});
+P.page.onMuteToggle?.(() => byId("mute").click()); // the button of the page tab
+byId("volume").addEventListener("input", (event) => {
+    if (isLeaving) return;
+    prefs.volume = Number(event.target.value);
+    player.setVolume(prefs.volume);
+    void savePlayPrefs();
+});
+byId("seek").addEventListener("input", (event) => {
+    if (isLeaving) return;
+    player.seek(Number(event.target.value));
+    byId("elapsed").textContent = transport.timeText(player.currentTime);
+});
+
+if (!isLight) {
+    P.toolbar.onAction(({ id, value }) => {
+        if (id === "catalog") void chooseCatalog();
+        else if (id === "search") catalogView.setSearch(value);
+        else if (id === "import" && value === "folder") void importFolder();
+        else if (id === "import" && value === "playlist") void playlistImport.pick();
     });
-    aiVisionModel?.expose();
-    prefs.volume=Math.max(0,Math.min(1,Number(prefs.volume))); prefs.muted=!!prefs.muted; player.setVolume(prefs.volume); player.setMuted(prefs.muted); $("#volume").value = prefs.volume; renderMuteButton();
-    player.setNextProvider(()=>{if(light)return null;const q=queue.queue;if(!q?.items?.length||prefs.repeat==="track")return null;let index=queue.peekNextIndex();if(index<0&&!prefs.shuffle&&prefs.repeat==="all")index=0;if(index<0||index>=q.items.length)return null;const item=q.items[index];return {item,index};});
-    queue.setShuffle(!!prefs.shuffle); if (!light) { await queue.restore(); catalogView.restoreQueue(queue.queues.catalog); catalogView.restorePlaying(prefs.playingList); } await catalog.restore();
-    const initialContext = P.source.initialSourceContext;
-    const initialHref = sourceUrl || initialContext?.items?.[initialContext.index]?.href || initialContext?.items?.[0]?.href;
-    if (initialHref && isCatalogSource(initialHref)) await openDeliveredCatalog(initialHref);
-    else if (initialHref && isPlaylistSource(initialHref)) await playlistImport.openPath(initialHref);
-    else if (P.source.initialSourceContext || initialHref) {
-      queue.set(P.source.initialSourceContext, initialHref);
-      renderQueue(); if (queue.current) changeTrack(queue.current, !!sourceUrl, { inPlace: true });
-    } else renderQueue();
-    if (!light) P.source.onOpen(({ sourceUrl: href, context }) => {
-      if (disposed || !href) return;
-      if (isCatalogSource(href)) { void openDeliveredCatalog(href); return; }
-      if (isPlaylistSource(href)) { void playlistImport.openPath(href); return; }
-      const item = queue.enqueue(context, href); showCatalogList(false); renderQueue(); if (item) changeTrack(item);
+    P.statusBar.onAction(async ({ id }) => {
+        if (id !== "undo") return;
+        const result = await catalog.undoLastBulkEdit();
+        setStatus(result.changed ? "catalog.undoDone" : result.conflict ? "catalog.undoConflict" : "catalog.undoUnavailable");
     });
-    // Without a catalog the panel would be empty, so the toggle offers to open or create one instead.
-    $("#catalog-toggle").addEventListener("click", () => { if (!catalog.document) void catalogDialog(); else setCatalogPanel($("#catalog-nav").hidden); });
-    $("#catalog-overlay-close").addEventListener("click", () => showCatalogList(false));
-    $("#import-cancel").addEventListener("click", () => { importCancelled = true; $("#import-cancel").disabled = true; });
-    // With nothing loaded yet (a restored list), Play starts the queue's current track.
-    $("#play").addEventListener("click", () => { if (navigationStarted) return; if (!player.current && queue.current) changeTrack(queue.current); else player.toggle(); }); $("#next").addEventListener("click", () => { if (!navigationStarted) changeTrack(queue.next()); }); $("#previous").addEventListener("click", () => { if (!navigationStarted) changeTrack(queue.previous()); });
-    if (!light) P.statusBar.onAction(async ({ id }) => { if (id !== "undo") return; const result = await catalog.undoLastBulkEdit(); if (result.changed) setStatus("catalog.undoDone"); else setStatus(result.conflict ? "catalog.undoConflict" : "catalog.undoUnavailable"); });
-    $("#shuffle").addEventListener("click", async () => { if (navigationStarted) return; prefs.shuffle = !prefs.shuffle; queue.setShuffle(prefs.shuffle); player.refreshNext(); renderQueue(); renderPlayModes(); if (!light) await persistPrefs(); });
-    $("#repeat").addEventListener("click", async () => { if (navigationStarted) return; prefs.repeat = prefs.repeat === "off" ? "track" : prefs.repeat === "track" ? "all" : "off"; renderPlayModes(); if (!light) await persistPrefs(); player.refreshNext(); });
-    // A click on the page tab's mute button works like the board's own Mute button.
-    P.page.onMuteToggle?.(() => $("#mute").click());
-    // A double click on the visualizer itself opens the playing list, like the panel's Now playing entry.
-    if (!light) $("#visualizer").addEventListener("dblclick", (event) => { if (event.target.closest("button, input, select, a, dialog, .transport, #catalog-overlay, .effect-picker")) return; catalogView.showPlaying(); });
-    $("#mute").addEventListener("click", () => { if (navigationStarted) return; prefs.muted=!prefs.muted; player.setMuted(prefs.muted); renderMuteButton(); if (!light) void persistPrefs(); }); $("#volume").addEventListener("input", (event) => { if (navigationStarted) return; prefs.volume=Number(event.target.value); player.setVolume(prefs.volume); if (!light) void persistPrefs(); });
-    for (const input of document.querySelectorAll(".transport input[type=range]")) input.addEventListener("input", paintRanges);
-    paintRanges();
-    $("#seek").addEventListener("input", (event) => { if (navigationStarted) return; player.seek(Number(event.target.value)); $("#elapsed").textContent = prettyTime(player.currentTime); });
-    if (!["off", "track", "all"].includes(prefs.repeat)) prefs.repeat = "off"; renderPlayModes();
-    setCatalogPanel(!!prefs.catalogPanel && !!catalog.document); renderQueue(); window.addEventListener("pagehide", teardown, { once: true });
-  }
-  function teardown() { if (disposed) return; disposed = true; if (coverUrl) URL.revokeObjectURL(coverUrl); catalog.dispose(); player?.destroy(); visualizer.dispose(); }
-  void start();
-})();
+    P.source.onOpen(({ sourceUrl: href, context }) => {
+        if (isDisposed || !href) return;
+        if (isCatalog(href)) return void openDelivered(href);
+        if (isPlaylist(href)) return void playlistImport.openPath(href);
+        const item = queue.enqueue(context, href);
+        showList(false);
+        showQueue();
+        changeTrack(item);
+    });
+    // Without a catalog the panel would be empty, so the button offers to open or create one.
+    byId("catalog-toggle").addEventListener("click", () => (catalog.document ? showPanel(panel.hidden) : void chooseCatalog()));
+    byId("catalog-overlay-close").addEventListener("click", () => showList(false));
+    // A double click on the visualizer itself opens the list that plays, as the entry at the bottom of the panel does.
+    byId("visualizer").addEventListener("dblclick", (event) => {
+        if (!event.target.closest("button, input, .catalog-overlay, .effect-picker")) catalogView.showPlaying();
+    });
+    showPanel(Boolean(prefs.catalogPanel && catalog.document));
+}
+showQueue();
+
+window.addEventListener("pagehide", () => {
+    isDisposed = true;
+    if (coverUrl) URL.revokeObjectURL(coverUrl);
+    catalog.dispose();
+    player.destroy();
+    visualizer.dispose();
+}, { once: true });

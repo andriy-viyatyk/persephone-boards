@@ -1,5 +1,18 @@
 # What's New — Audio Player
 
+## 2.0.0
+
+- New look, the same as in Persephone 5.0.28: the catalog panel, all dialogs, the audio effects and the menus are rebuilt with persephone-ui-kit. The player controls, the visualizer buttons and the see-through track list stay as they were.
+- The catalog panel is one tree. Several sections can be open at once, categories open level by level, and the panel filter shows matches in every section. Its width can be dragged, and what is open is remembered.
+- The track list stays fast with thousands of tracks and works with the keyboard: arrows, letters, Enter.
+- The menu of a track also edits and rates it.
+- While tracks are added from a folder only the catalog panel is covered, so the music can still be stopped. The import shows how far it is.
+- Category and tag fields find names by any part of them.
+- Opening the catalog that is already open, or reloading its page, no longer changes the list that is playing.
+- Play starts the first track of a list when none was played yet.
+- Removed: the "Instruments" visualizer, the 3D ocean. Who had it chosen gets Bars.
+- Fixed: after a change without a gap, the length of the previous track was still shown.
+
 ## 1.0.8
 
 - The catalog panel has a new Folder section at the top: a tree of the folders your tracks are in, starting from the folder they all share (or one root per drive or top folder when they are spread out). Folders with subfolders have an expand toggle; the roots start open and the folders below them closed. Click a folder to list its tracks and those in the folders below it; the panel filter keeps the parent folders of a match visible.

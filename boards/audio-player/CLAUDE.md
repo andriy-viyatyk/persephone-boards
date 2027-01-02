@@ -7,16 +7,38 @@
 ## Key files
 
 - `board-manifest.json` — stream-host singleton association, audio masks, bridge and permissions.
-- `index.html`, `styles.css`, `board-base.css` — player shell and themed chrome; base CSS stays first.
-- `app.js`, `player.js`, `source-queue.js` — source events, two fixed media decks, playback and independent source/catalog queues.
-- `catalog.js`, `catalog-store.js`, `catalog-dialogs.js`, `catalog-view.js`, `catalog-search.js` — Link Editor data, merge-safe persistence, and browsing; `catalog-search.js` also builds the panel's folder tree.
-- `catalog-drop.js` — dragging list tracks onto panel entries: folder (move the file: copy, repoint the catalog entry, trash the original; never overwrites, releases the player's hold and resumes a playing track from the new path, takes the copy back if the catalog cannot be saved), category, artist (replace) and tag (add).
-- `field-inputs.js` — category and tag fields with a suggestion dropdown, modelled on Persephone's PathInput and TagsInput.
+- `index.html`, `style.css`, `app.js` — the page; `app.js` has preferences, toolbar, queue events and what the buttons do.
+- `src/` — the page as modules, made with persephone-ui-kit (below).
+- `lib/ui-kit/` — a copy of the kit's core and advanced components. Never change a file in it; `VERSION.txt` has the address of its documentation.
+- `player.js`, `source-queue.js` — two fixed media decks, playback and independent source/catalog queues.
+- `catalog.js`, `catalog-store.js`, `catalog-dialogs.js`, `catalog-search.js` — Link Editor data, merge-safe persistence, file dialogs, and searching; `catalog-search.js` also finds the folder tree.
 - `ai-vision.js` — main-frame-only `pages[pageId].editor.app` model for track indexing, bounded gap queries, bulk update/undo, category paths, folder scans, and playback/queue actions.
 - `folder-import.js`, `metadata.js`, `lib/board-range-tokenizer.js` — recursive folder import and bounded Range-based tag parsing.
 - `scripts/build-metadata-bundle.mjs`, `package.json`, `lib/VERSION.txt` — pinned, dev-only browser parser build; the board loads only its generated `lib/music-metadata.js` output.
-- `visualizer.js`, `beat-detector.js`, `hpss.js`, `equalizer.js`, `crossfade.js`, `gapless.js`, `player-settings.js`, `effects/` — shared Web Audio graph, beat detection, instrument group analysis, EQ and transition controls, canvas lifecycle, and visualizer effects. The Instruments effect (`effects/instruments.js`) draws over `effects/ocean-gl.js`, a WebGL 2 3D ocean (afl_ext's MIT shader, full notice in the file header) with our own cloud deck and 12 note lights.
-- `i18n.js`, `lang/` — board-pack translation adapter and 18 aligned language packs.
+- `visualizer.js`, `beat-detector.js`, `equalizer.js`, `crossfade.js`, `gapless.js`, `effects/` — shared Web Audio graph, beat detection, EQ and transition controls, canvas lifecycle, and visualizer effects.
+- `lang/` — 18 aligned language packs. Keys `kit.…` replace texts of the kit (`src/i18n.js`).
+
+## The page
+
+The scripts beside `app.js` are the player without a page: classic scripts that put one object each on `window` and are loaded
+first. Everything that is seen, except the canvas, belongs to the modules in `src/`:
+
+| File | Role |
+|---|---|
+| `catalog-view.js` | What is shown of the catalog: chosen list, playing list, controls of the playing track, what the menu of a track does. |
+| `catalog-tree.js` | The tree at the left. Its items come from the catalog each time it is drawn; an item with an `entry` is a list of tracks, the others only open. |
+| `track-list.js` | The list over the visualizer, and `TwoLineList`, which the playlist preview uses too. |
+| `drop.js` | A track dropped on the tree: category and artist are replaced, a tag is added, and a folder gets the file itself: copied, the catalog pointed at the copy, the original put in the Recycle Bin. It never overwrites, and takes the copy back when the catalog can't be saved. |
+| `track-dialog.js`, `catalog-dialog.js`, `playlist-import.js`, `effects-popover.js` | The dialogs, and the popover behind the last button of the transport. |
+| `transport.js`, `rating.js`, `elements.js`, `i18n.js` | The controls at the bottom, the stars, small helpers, texts. |
+
+- **The user wants these as they are:** the transport at the bottom, the buttons for the effects, and the see-through list over the
+  picture. They are the board's own, in `style.css`, and don't become buttons or panels of the kit. Only the rows of the list are
+  the kit's (`List`), for long catalogs, the keyboard and dragging.
+- The stage has the ground of the page (`--pk-page`) and not that of a panel: the effects and the chips were made for it.
+- A click on an entry of the tree shows its list, also when the entry is selected already, because the list may be closed. That is
+  why `CatalogTree` overrides `pick`.
+- The kit moves every `title` into its own tooltip while the mouse is on the element, so tests look for `data-name` or `aria-label`.
 
 ## Source and queue behavior
 
@@ -34,11 +56,10 @@
   store for every mutation so each write rereads and merges the latest file. External edits are
   refreshed while visible and on focus.
 - One screen, no Source/Catalog tabs: `#catalog-toggle` (top-left of the visualizer, hover-revealed)
-  shows the `#catalog-nav` panel (`prefs.catalogPanel`); a panel entry or any toolbar search change
+  shows the `#catalog-nav` panel (`prefs.catalogPanel`, its width `prefs.catalogPanelWidth`, the open branches `prefs.catalogExpanded`); a panel entry or any toolbar search change
   opens `#catalog-overlay`, the track list over 96% of the visualizer, closed by its × button. The
   view never changes the playing queue; starting playback from a list does.
-  The panel's own `#catalog-nav-filter` box narrows the panel entries by label (hiding "Not set"
-  rows and empty sections); it is separate from the toolbar track search and never changes the list.
+  The panel's own `#catalog-nav-filter` box is the search of the tree; it is separate from the toolbar track search and never changes the list.
   `#catalog-playing` at the bottom of the panel names the playing catalog queue (`queue.queues.catalog`
   in catalog mode) and reopens it on click, as does a double click on the bare visualizer. Rendering a list only refreshes that queue when it is the
   same list (`kind` + `sourcePath`); a row click is what makes the viewed list the playing queue.
@@ -46,13 +67,14 @@
   rebuilt from the catalog by a new page that has no page-state queue (`restorePlaying`).
 - Page chrome lives in Persephone, not the board: the toolbar holds the catalog button
   (`placement: "start"`, labelled with the catalog file name or "No catalog"; it opens
-  `#catalog-dialog` with catalog stats and Open/New), the search input and the Import menu; the
+  `src/catalog-dialog.js` with catalog stats and Open/New), the search input and the Import menu; the
   footer holds the track count and the bulk-edit Undo. Folder import without a catalog opens the
   same dialog with `needed`.
 - The bridge has no file compare-and-swap, so two simultaneous writers can still race between the
   final read and write. The next refresh reports an observed external change and reloads that file.
 - `state.audioPlayer` is collection content only. Preferences are in `persephone.storage`; the
-  source and catalog queue snapshots/cursors are separate entries in `persephone.pageState`.
+  source and catalog queue snapshots/cursors are separate entries in `persephone.pageState`, which also keeps the
+  path of a catalog that the page was opened with (`catalog-path`): the same one again leaves the playing list alone.
 - Folder imports use paged recursive `listFolder()` and skip files whose normalized path is already
   in the catalog, so importing the same folder again adds only new files. The pinned metadata
   parser bundle is built with `npm install && npm run build:metadata`; if it is absent, playback
@@ -75,7 +97,7 @@
 ## Visualizer
 
 Keep the original effect palettes and canvas geometry. Theme changes affect board chrome and the
-original effects' light/dark palette selection, not their colors. `none` clears the canvas and shows
+original effects' light/dark palette selection, not their colors. A saved choice that no button has (Instruments, a 3D ocean, was removed in 2.0.0) becomes Bars. `none` clears the canvas and shows
 track metadata. The visualizer owns the page's single AudioContext and fixed graph: each deck source
 → deck gain → ten EQ filters → master gain → analyser → destination. The analyser follows the
 combined post-EQ/master signal. Each media element gets one source node for its lifetime. EQ defaults
@@ -98,7 +120,7 @@ crossfade/gapless settings have no effect. Those controls are disabled in the ef
 their stored values remain unchanged and continue to apply in full mode.
 
 The canonical bridge reference is `persephone://guides/boards`; agent-facing author guidance is
-`C:/projects/persephone/assets/guides/agents/boards.md`.
+`C:/projects/persephone/assets/guides/agents/boards/build-a-board.md`.
 
 ## Playlists and import
 

@@ -1,0 +1,200 @@
+/* Layout, and what the kit has no component for: the visualizer with the controls and the list above it, and ratings. */
+
+:root { --ap-glow: 0 0 10px color-mix(in srgb, var(--pk-accent) 30%, transparent), 0 0 3px color-mix(in srgb, var(--pk-accent) 25%, transparent); }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+button { font: inherit; }
+
+.ap-columns { display: flex; flex: 1; gap: var(--pk-gap-panels); min-height: 0; }
+.ap-fill { flex: 1; min-height: 0; }
+
+/* ---- The catalog, at the left ---- */
+#catalog-nav { position: relative; width: 280px; }
+.pk-toolbar > .ap-filter { flex: 1; }
+.ap-not-set > .pk-list-label { color: var(--pk-text-muted); font-style: italic; }
+.pk-list:focus-within [aria-selected="true"].ap-not-set > .pk-list-label { color: inherit; }
+/* The list that plays */
+.ap-playing { display: flex; flex: none; align-items: center; gap: 10px; padding: 6px var(--pk-padding); border: 0; border-top: 1px solid var(--pk-divider); outline: 0; background: color-mix(in srgb, var(--pk-accent) 14%, transparent); color: var(--pk-text); text-align: left; cursor: pointer; }
+.ap-playing:hover:enabled { background: color-mix(in srgb, var(--pk-accent) 22%, transparent); }
+.ap-playing:disabled { cursor: default; }
+.ap-playing:focus-visible { box-shadow: inset 0 0 0 1px var(--pk-focus); }
+.ap-playing > svg { flex: none; width: 14px; height: 14px; color: var(--pk-accent-edge); }
+.ap-playing-text { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.35; }
+.ap-playing small { color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+#catalog-playing-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#catalog-playing-count { color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+
+/* ---- Lists with a second line ---- */
+.ap-two-lines { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 0 8px; }
+.ap-two-lines > .pk-list-label { grid-column: 1; }
+.ap-two-lines::after { grid-column: 1; overflow: hidden; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); text-overflow: ellipsis; white-space: nowrap; content: attr(data-line); }
+.ap-two-lines > .pk-list-trailing { grid-row: 1 / span 2; grid-column: 2; max-width: none; }
+
+/* ---- Dialogs ---- */
+.ap-form { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 12px var(--pk-padding); }
+.ap-wide { grid-column: 1 / -1; }
+.ap-form > .pk-field-error:empty, .ap-playlist > .pk-field-error:empty { display: none; }
+.ap-catalog, .ap-playlist { display: flex; flex-direction: column; gap: 12px; }
+.ap-path { color: var(--pk-text-muted); }
+.ap-stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; margin: 0; }
+.ap-stats > dt { color: var(--pk-text-muted); }
+.ap-stats > dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.ap-folders { display: flex; flex-direction: column; }
+.ap-folder { display: flex; align-items: center; gap: var(--pk-gap); }
+.ap-folder > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-playlist > .pk-list { margin: 0 -4px; }
+
+/* ---- Audio effects ---- */
+.ap-effects { display: flex; flex-direction: column; gap: 14px; width: min(440px, calc(100vw - 40px)); }
+.ap-effects-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ap-effects-row > .pk-slider { flex: 1; min-width: 0; }
+.ap-effects-row > output { min-width: 5ch; text-align: right; }
+.ap-bands { display: flex; justify-content: space-between; }
+.ap-bands.ap-off { opacity: 0.5; }
+.ap-band { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 4px; min-width: 0; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+.ap-band > output { color: var(--pk-text); font-variant-numeric: tabular-nums; }
+.ap-band > .pk-slider { height: 110px; }
+
+/* ---- Rating ---- */
+.rating-stars { display: flex; align-items: center; gap: 2px; }
+.rating-stars button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 3px; color: var(--pk-text-muted); background: transparent; cursor: pointer; }
+.rating-stars svg { width: 18px; height: 18px; fill: currentColor; }
+.rating-stars .rating-none { margin-right: 4px; }
+.rating-stars .rating-none svg { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.rating-stars button.on { color: var(--pk-focus); }
+.rating-stars .rating-none.on { color: var(--pk-text); }
+/* Hover previews the rating: the hovered star and the stars before it light up. */
+.rating-stars:hover .rating-star { color: var(--pk-text-muted); }
+.rating-stars .rating-star:hover, .rating-stars .rating-star:has(~ .rating-star:hover) { color: var(--pk-focus); }
+.rating-stars .rating-none:hover { color: var(--pk-text-strong); }
+/* Compact stars for the title chip and list rows; the leading circle clears the rating. */
+.rating-compact { gap: 0; }
+.rating-compact .rating-none { margin-right: 2px; }
+.rating-compact button { width: 16px; height: 16px; }
+.rating-compact svg { width: 13px; height: 13px; }
+.rating-stars button:focus-visible { outline: 1px solid var(--pk-focus); }
+
+/* ---- The visualizer, and everything above it ---- */
+.stage { position: relative; flex: 1; background: var(--pk-page); }
+.visualizer { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Now-playing name, revealed on hover like the effect picker and styled like its chips. */
+.track-chip { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 240px); min-width: 0; height: 32px; padding: 0 4px 0 14px; border: 1px solid transparent; border-radius: 3px; background: var(--pk-page); line-height: 30px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s, border-color .15s; }
+.visualizer:hover .track-chip { opacity: .5; pointer-events: auto; }
+.visualizer:hover .track-chip:hover { opacity: 1; }
+.track-chip-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--pk-text-strong); font-weight: 600; }
+.track-chip-artist { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--pk-text-muted); }
+.track-chip-artist:empty { display: none; }
+.track-chip .chip-catalog-button { flex: 0 0 auto; margin-left: 2px; border-color: transparent; background: transparent; }
+.track-chip:hover .chip-catalog-button { border-color: var(--pk-border); }
+.track-chip:hover .chip-catalog-button:hover { border-color: var(--pk-focus); }
+.track-chip:has(.chip-catalog-button[hidden]) { padding-right: 14px; }
+.chip-catalog-button[data-state="add"] .icon-edit, .chip-catalog-button[data-state="edit"] .icon-add { display: none; }
+/* Rating under the now-playing name: hover-revealed with the chip; a click on a star rates the track. */
+.track-chip-rating { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); padding: 2px 6px; border-radius: 3px; background: var(--pk-page); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.visualizer:hover .track-chip-rating { opacity: .5; pointer-events: auto; }
+.visualizer:hover .track-chip-rating:hover { opacity: 1; }
+/* The playing track's tags down the left edge, under the catalog toggle; the column spans the full height so hovering
+   anywhere along the edge reveals it. Hidden until this column itself is hovered, then
+   every chip half visible and the hovered one fully; the track's own tags are on. */
+.track-tags { scrollbar-color: var(--pk-scrollbar) transparent; scrollbar-width: thin; position: absolute; top: 48px; bottom: 16px; left: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 180px; overflow-y: auto; padding: 0 2px; }
+.track-tag { flex: 0 0 auto; max-width: 100%; height: 22px; padding: 0 8px; overflow: hidden; border: 1px solid var(--pk-border); border-radius: 11px; color: var(--pk-text-muted); background: var(--pk-page); font: inherit; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.track-tag.on { border-color: var(--pk-focus); color: var(--pk-text-strong); background: color-mix(in srgb, var(--pk-accent) 35%, var(--pk-page)); }
+.track-tags:hover .track-tag, .track-tags:has(:focus-visible) .track-tag { opacity: .5; }
+.track-tags .track-tag:hover, .track-tags .track-tag:focus-visible { opacity: 1; }
+.track-tag:focus-visible { outline: 1px solid var(--pk-focus); }
+.metadata { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
+.metadata h1 { margin: 0; color: var(--pk-text-strong); font-size: clamp(20px, 3vw, 34px); text-align: center; }
+.metadata p { margin: 0; color: var(--pk-text-muted); font-size: 16px; }
+#track-cover { width: min(220px, 30vw); max-height: 35vh; object-fit: contain; border-radius: 6px; box-shadow: var(--pk-shadow); }
+/* Same chip icon buttons as the built-in video player's visualizer switcher. */
+.effect-picker { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.visualizer:hover .effect-picker, .effect-picker:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+/* Catalog panel toggle, top left: half visible while the view is hovered, fully when it is. */
+.catalog-toggle { position: absolute; top: 8px; left: 8px; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.visualizer:hover .catalog-toggle { opacity: .5; pointer-events: auto; }
+.visualizer:hover .catalog-toggle:hover, .catalog-toggle:focus-visible { opacity: 1; pointer-events: auto; }
+/* The list picked in the catalog panel floats over the visualizer, leaving the top buttons and the transport uncovered. */
+.catalog-overlay { position: absolute; inset: 48px 2% 68px; z-index: 2; display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--pk-border); border-radius: 6px; background: color-mix(in srgb, var(--pk-page) 82%, transparent); backdrop-filter: blur(3px); box-shadow: var(--ap-glow); overflow: hidden; }
+.catalog-overlay-header { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--pk-border); }
+/* Close is a bare icon, like the transport buttons: no border or background; the icon lightens on hover. */
+#catalog-overlay-close, #catalog-overlay-locate { border-color: transparent; background: transparent; color: var(--pk-text-muted); }
+#catalog-overlay-close:hover, #catalog-overlay-locate:hover { border-color: transparent; color: var(--pk-text-strong); }
+#catalog-overlay-close:focus-visible, #catalog-overlay-locate:focus-visible { border-color: var(--pk-focus); }
+.catalog-overlay-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The rows are those of the kit's list. Nothing covers the picture behind them but the row that plays. */
+#catalog-list { padding: 0 6px 6px; }
+#catalog-list .pk-list-item { padding: 0 4px 0 8px; border: 1px solid transparent; background: none; }
+#catalog-list .pk-list-row { padding-block: 1px; }
+#catalog-list .pk-list-item:hover { border-color: var(--pk-focus); }
+#catalog-list .pk-list-item[data-playing] { border-color: var(--pk-border); background: color-mix(in srgb, var(--pk-accent) 24%, transparent); }
+#catalog-list .pk-list-item[data-playing] > .pk-list-label { color: var(--pk-text-strong); }
+#catalog-list .ap-two-lines::after { padding-left: 16px; }
+/* At the right the pencil, and below it the rating; both step back until the mouse is on the row. */
+.catalog-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; height: 42px; }
+.row-rating { opacity: 0.5; transition: opacity 0.15s; }
+.pk-list-item:is(:hover, [data-menu], [data-active]) .row-rating { opacity: 1; }
+.catalog-edit { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: 0; background: none; color: var(--pk-text-muted); cursor: pointer; opacity: 0; }
+.pk-list-item:is(:hover, [data-menu]) .catalog-edit { opacity: 1; }
+.catalog-edit:hover { color: var(--pk-text-strong); }
+
+.effect-button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 2px; border: 1px solid var(--pk-border); border-radius: 3px; color: var(--pk-text-muted); background: var(--pk-page); cursor: pointer; outline: none; }
+.effect-button svg { width: 16px; height: 16px; }
+.effect-button:hover { border-color: var(--pk-focus); color: var(--pk-warning); }
+.effect-button.active { border-color: var(--pk-focus); background: var(--p-panel); color: var(--pk-warning); }
+.effect-button:focus-visible { border-color: var(--pk-focus); }
+/* Transport floats, centred, over the bottom of the visualizer like the built-in Video Player's
+   controls: no panel or button backgrounds, and only the seek slider shows until it is hovered. */
+.transport { position: absolute; left: 50%; bottom: 8px; z-index: 4; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 8px; }
+.transport > :not(.seek) { opacity: 0; pointer-events: none; transition: opacity .15s; }
+.transport:hover > :not(.seek) { opacity: 1; pointer-events: auto; }
+.transport .seek { opacity: .4; transition: opacity .2s ease; }
+.transport:hover .seek { opacity: 1; }
+/* Icon buttons: no background or border; the icon lightens on hover. */
+.transport-button, .transport .effect-button { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 3px; color: var(--pk-text-muted); background: transparent; cursor: pointer; }
+.transport-button svg, .transport .effect-button svg { width: 18px; height: 18px; }
+.transport-button:hover:not(:disabled), .transport .effect-button:hover { color: var(--pk-text-strong); background: transparent; }
+/* Dim by colour, not opacity: opacity is what hides the controls until hover. */
+.transport-button:disabled { color: var(--p-border-light); cursor: default; }
+.transport .effect-button.active { color: var(--pk-warning); background: transparent; }
+.transport-button:focus-visible, .transport .effect-button:focus-visible { outline: 1px solid var(--pk-focus); }
+.play-button { width: 38px; height: 38px; color: var(--pk-text); }
+.play-button svg { width: 24px; height: 24px; }
+.play-button[data-state="paused"] .icon-pause, .play-button[data-state="playing"] .icon-play { display: none; }
+#mute[data-muted="false"] .icon-muted, #mute[data-muted="true"] .icon-volume { display: none; }
+/* Thin sliders with a filled played part; --fill is set by paintRanges() in app.js. */
+.transport input[type=range] { -webkit-appearance: none; appearance: none; height: 24px; margin: 0; background: transparent; cursor: pointer; outline: none; }
+.transport input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--pk-accent) var(--fill, 0%), var(--p-border-light) var(--fill, 0%)); }
+.transport input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--pk-accent); }
+#repeat { position: relative; }
+#repeat[data-repeat="track"]::after { content: "1"; position: absolute; right: -3px; bottom: -3px; min-width: 10px; height: 10px; padding: 0 1px; border-radius: 5px; color: var(--pk-page); background: var(--pk-warning); font: 700 8px/10px var(--pk-font); text-align: center; }
+.time { flex: 0 0 auto; min-width: 34px; color: var(--pk-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
+.seek, .volume { min-width: 30px; }
+/* Fixed seek width (shrinks when the page is narrow); the bar sizes to its controls. */
+.seek { flex: 0 1 167px; width: 167px; }
+.volume { flex: 0 0 auto; width: 80px; }
+
+@media (max-width: 700px) { .volume { width: 55px; } .transport { gap: 4px; padding-inline: 6px; } }/* While the track list is open the controls around it stay shown, as if the player were hovered:
+   the list leaves room above and below for them. */
+.stage:has(#catalog-overlay:not([hidden])) .track-chip, .stage:has(#catalog-overlay:not([hidden])) .track-chip-rating, .stage:has(#catalog-overlay:not([hidden])) .catalog-toggle { opacity: .5; pointer-events: auto; }
+.stage:has(#catalog-overlay:not([hidden])) .track-chip:hover, .stage:has(#catalog-overlay:not([hidden])) .track-chip-rating:hover, .stage:has(#catalog-overlay:not([hidden])) .catalog-toggle:hover { opacity: 1; }
+/* The track's tag list is left out entirely while the list is open. */
+.stage:has(#catalog-overlay:not([hidden])) .track-tags { display: none; }
+.stage:has(#catalog-overlay:not([hidden])) .effect-picker, .stage:has(#catalog-overlay:not([hidden])) .transport > :not(.seek), .stage:has(#catalog-overlay:not([hidden])) .transport .seek { opacity: 1; pointer-events: auto; }
+
+/* A light page, for one audio file, has nothing of the catalog. */
+.light-mode #catalog-toggle { display: none; }
+.light-mode .track-chip-title { max-width: min(60vw, 560px); }
+
+/* ---- Narrow: the catalog above, and the player below it ---- */
+@media (width < 620px) {
+  .ap-columns { flex-direction: column; }
+  #catalog-nav { flex: 0 0 38% !important; width: auto; } /* !important: the splitter has written its size there */
+  .ap-columns > .pk-splitter { display: none; }
+  .ap-form { grid-template-columns: 1fr; }
+}
+
+/* While its popover is open, the button that it stands at stays in view. */
+.stage:has(#effects-toggle[aria-expanded="true"]) .transport > * { opacity: 1; pointer-events: auto; }
+.transport #effects-toggle[aria-expanded="true"] { color: var(--pk-warning); }

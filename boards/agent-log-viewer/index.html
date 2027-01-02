@@ -1,87 +1,91 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="utf-8" />
+    <meta charset="utf-8">
     <title data-i18n="logs.documentTitle">Agent Log Viewer</title>
-    <link rel="stylesheet" href="./board-base.css" />
-    <link rel="stylesheet" href="./styles.css" />
+    <!-- The kit in its order, then the board's own. -->
+    <link rel="stylesheet" href="./lib/ui-kit/core.css">
+    <link rel="stylesheet" href="./lib/ui-kit/dates.css">
+    <link rel="stylesheet" href="./lib/ui-kit/advanced.css">
+    <link rel="stylesheet" href="./lib/ui-kit/av-grid.css">
+    <link rel="stylesheet" href="./lib/ui-kit/markdown-viewer.css">
+    <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-    <div id="bar" class="p-toolbar">
-        <button id="back" class="p-btn icon ghost" title="Back to the session list (Backspace)" data-i18n-title="logs.back.title" hidden>
-            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <span id="source" data-i18n="logs.source.none" title="">No source</span>
-        <span class="p-spacer"></span>
-        <button id="openFiles" data-i18n="logs.open.files" class="p-btn" title="Open one or more session log files" data-i18n-title="logs.open.files.title">Files…</button>
-        <button id="openFolder" data-i18n="logs.open.folder" class="p-btn" title="Open a folder of session logs" data-i18n-title="logs.open.folder.title">Folder…</button>
-        <button id="presetClaude" class="p-btn" title="All Claude Code sessions" data-i18n-title="logs.preset.claude.title" data-i18n="logs.agent.claude">Claude Code</button>
-        <button id="presetCodex" class="p-btn" title="All Codex sessions" data-i18n-title="logs.preset.codex.title" data-i18n="logs.agent.codex">Codex</button>
-        <select id="recent" class="p-select" title="Recent sources" data-i18n-title="logs.recent.title"><option value="" data-i18n="logs.recent">Recent…</option></select>
-        <button id="reload" class="p-btn icon ghost" title="Reload from disk" data-i18n-title="logs.reload.title" disabled>
-            <svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg>
-        </button>
-    </div>
-
-    <!-- Multi-session view: several files or a folder -->
-    <section id="listView" hidden>
-        <div id="listTools">
-            <input id="filter" data-i18n-placeholder="logs.filter.placeholder" class="p-input" type="search" placeholder="Filter by title or project…" />
-            <select id="agentFilter" class="p-select" title="Agent" data-i18n-title="logs.agent.title">
-                <option value="" data-i18n="logs.agent.all">All agents</option>
-                <option value="claude">Claude Code</option>
-                <option value="codex">Codex</option>
-            </select>
-            <select id="groupBy" class="p-select" title="Group rows" data-i18n-title="logs.group.title">
-                <option value="" data-i18n="logs.group.none">No grouping</option>
-                <option value="project" data-i18n="logs.group.project">By project</option>
-                <option value="day" data-i18n="logs.group.day">By day</option>
-            </select>
-            <label class="chk" title="Include subagent sessions" data-i18n-title="logs.subagents.title"><input id="showSub" type="checkbox" /> <span data-i18n="logs.subagents">Subagents</span></label>
-            <span class="p-spacer"></span>
-            <input id="contentSearch" data-i18n-placeholder="logs.search.placeholder" class="p-input" type="search" placeholder="Search prompts and answers…" title="Scans the files (Enter)" data-i18n-title="logs.search.title" />
+<body class="pk-page">
+    <!-- What is open: a folder with sessions, or one session with its numbers. -->
+    <section id="bar" class="pk-panel" hidden>
+        <div class="pk-toolbar log-bar">
+            <button id="back" class="pk-icon-button" data-i18n-title="logs.back.title" hidden><svg data-icon="arrow-left"></svg></button>
+            <h1 id="title" class="pk-panel-title"></h1>
+            <button id="open" class="pk-button pk-push"><svg data-icon="folder-open"></svg><span data-i18n="logs.open"></span></button>
+            <button id="reload" class="pk-icon-button" data-i18n-title="logs.reload.title"><svg data-icon="refresh"></svg></button>
         </div>
-        <div id="summary">
-            <div id="totals"></div>
-            <svg id="chart" preserveAspectRatio="none"></svg>
-        </div>
-        <div id="tableWrap">
-            <table id="table"><thead></thead><tbody></tbody></table>
-        </div>
+        <div id="sessMeta" class="log-meta" hidden></div>
     </section>
 
-    <!-- Single-session view -->
-    <section id="sessionView" hidden>
-        <div id="sessHeader">
-            <div id="sessTitle"></div>
-            <div id="sessMeta"></div>
-            <div id="sessTools">
-                <label class="chk"><input type="checkbox" data-filter="user" checked /> <span data-i18n="logs.filter.prompts">Prompts</span></label>
-                <label class="chk"><input type="checkbox" data-filter="assistant" checked /> <span data-i18n="logs.filter.answers">Answers</span></label>
-                <label class="chk"><input type="checkbox" data-filter="thinking" checked /> <span data-i18n="logs.filter.thinking">Thinking</span></label>
-                <label class="chk"><input type="checkbox" data-filter="tool" checked /> <span data-i18n="logs.filter.tools">Tool calls</span></label>
-                <label class="chk"><input type="checkbox" data-filter="meta" /> <span data-i18n="logs.filter.system">System</span></label>
-                <label class="chk"><input type="checkbox" id="errorsOnly" /> <span data-i18n="logs.filter.errorsOnly">Errors only</span></label>
-                <span class="p-spacer"></span>
-                <button id="expandAll" data-i18n="logs.expandAll" class="p-btn" title="Expand all tool calls" data-i18n-title="logs.expandAll.title">Expand</button>
-                <button id="collapseAll" data-i18n="logs.collapseAll" class="p-btn" title="Collapse all" data-i18n-title="logs.collapseAll.title">Collapse</button>
-                <input id="find" data-i18n-placeholder="logs.find.placeholder" class="p-input" type="search" placeholder="Find in session…" title="Enter: search, then n / p" data-i18n-title="logs.find.title" />
-                <span id="findInfo"></span>
-                <button id="findPrev" class="p-btn icon ghost" title="Previous match (p)" data-i18n-title="logs.find.previous.title"><svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg></button>
-                <button id="findNext" class="p-btn icon ghost" title="Next match (n)" data-i18n-title="logs.find.next.title"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <!-- Several sessions: their numbers, the tokens of each day, and a grid. -->
+    <section id="summary" class="pk-panel" hidden>
+        <div class="log-summary">
+            <dl id="totals" class="log-totals"></dl>
+            <div class="log-chart">
+                <div class="log-chart-head"><span id="chartPeak"></span><span id="chartLegend" class="log-legend pk-push"></span></div>
+                <div id="chartPlot" class="log-chart-plot">
+                    <div id="chart" class="log-chart-bars"></div>
+                    <div class="log-chart-axis"><span id="chartFirst"></span><span id="chartLast"></span></div>
+                </div>
             </div>
         </div>
-        <div id="sessBody">
-            <nav id="outline"></nav>
-            <div id="transcript"></div>
+    </section>
+    <section id="listView" class="pk-panel log-fill" hidden>
+        <div class="pk-toolbar">
+            <label class="pk-input log-search">
+                <svg data-icon="search"></svg>
+                <input id="search" type="search" autocomplete="off" spellcheck="false">
+                <span id="searchBusy" class="pk-spinner" role="status" hidden></span>
+                <button id="searchTexts" class="pk-icon-button" type="button" aria-pressed="false" data-i18n-title="logs.search.toggle"><svg data-icon="log"></svg></button>
+            </label>
+            <span id="groupBy" class="log-contents"></span>
+            <button id="showSub" class="pk-tag" type="button" aria-pressed="false" data-i18n="logs.subagents" data-i18n-title="logs.subagents.title"></button>
+            <span id="scanText" class="pk-toolbar-text pk-push" role="status"></span>
+            <span id="columns" class="log-contents"></span>
         </div>
+        <progress id="scanBar" class="pk-progress" hidden></progress>
+        <div id="grid" class="log-fill"></div>
+        <div id="noSessions" class="log-nothing" data-i18n="logs.filter.nothing" hidden></div>
     </section>
 
-    <div id="state" class="show"></div>
+    <!-- One session: its turns, and the conversation. -->
+    <div id="sessionView" class="log-columns" hidden>
+        <section id="outline" class="pk-panel">
+            <header class="pk-panel-header"><h2 id="outlineTitle" class="pk-panel-title" data-i18n="logs.column.turns"></h2><span id="turnCount" class="pk-tag"></span></header>
+            <div id="outlineList" class="pk-panel-body" data-flush></div>
+        </section>
+        <section class="pk-panel log-conversation">
+            <div class="pk-toolbar">
+                <button id="showOutline" class="pk-icon-button" type="button" aria-pressed="false" data-i18n-title="logs.column.turns"><svg data-icon="nav-panel"></svg></button>
+                <button class="pk-tag" type="button" aria-pressed="true" data-filter="user" data-i18n="logs.filter.prompts"></button>
+                <button class="pk-tag" type="button" aria-pressed="true" data-filter="assistant" data-i18n="logs.filter.answers"></button>
+                <button class="pk-tag" type="button" aria-pressed="true" data-filter="thinking" data-i18n="logs.filter.thinking"></button>
+                <button class="pk-tag" type="button" aria-pressed="true" data-filter="tool" data-i18n="logs.filter.tools"></button>
+                <button class="pk-tag" type="button" aria-pressed="false" data-filter="meta" data-i18n="logs.filter.system"></button>
+                <span class="pk-separator"></span>
+                <button id="errorsOnly" class="pk-tag" type="button" aria-pressed="false" data-i18n="logs.filter.errorsOnly"></button>
+                <label class="pk-input log-find pk-push">
+                    <svg data-icon="search"></svg>
+                    <input id="find" type="search" autocomplete="off" spellcheck="false" data-i18n-label="logs.find.placeholder">
+                    <span id="findInfo" class="log-find-info" role="status"></span>
+                </label>
+                <button id="findPrev" class="pk-icon-button" type="button" data-i18n-title="logs.find.previous.title" disabled><svg data-icon="chevron-up"></svg></button>
+                <button id="findNext" class="pk-icon-button" type="button" data-i18n-title="logs.find.next.title" disabled><svg data-icon="chevron-down"></svg></button>
+                <button id="more" class="pk-icon-button" type="button"><svg data-icon="more-horiz"></svg></button>
+            </div>
+            <div id="transcript" class="pk-panel-body hide-meta" data-scrollbar="always" tabindex="-1"></div>
+        </section>
+    </div>
 
-    <script src="./lib/marked.umd.js"></script>
-    <script src="./lib/purify.min.js"></script>
-    <script src="./i18n.js"></script>
-    <script src="./app.js"></script>
+    <!-- In place of all that: nothing is open yet, or something went wrong. -->
+    <section id="message" class="pk-panel log-message" hidden></section>
+
+    <script type="module" src="./app.js"></script>
 </body>
 </html>

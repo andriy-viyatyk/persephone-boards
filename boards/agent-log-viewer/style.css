@@ -1,0 +1,143 @@
+/* Layout, and what the kit has no component for: numbers, chart, and the parts of a conversation. */
+
+:root {
+    --log-width: 1000px; /* of the conversation */
+    --log-claude: var(--pk-warning);
+    --log-codex: var(--pk-info);
+    --pk-markdown-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* as in Agent Chat */
+}
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+
+.log-fill { flex: 1; min-height: 0; }
+.log-contents { display: contents; }
+.log-muted { color: var(--pk-text-muted); }
+.log-danger { color: var(--pk-danger); }
+.pk-grid-data-cell.log-danger { color: var(--pk-danger); }
+[data-agent="claude"] { --pk-tone: var(--log-claude); }
+[data-agent="codex"] { --pk-tone: var(--log-codex); }
+
+/* ---- The bar ---- */
+.log-bar { flex-wrap: nowrap; }
+.log-bar > .pk-panel-title { flex: 0 1 auto; min-width: 0; }
+.log-bar > button { flex: none; }
+#back[hidden] + .pk-panel-title { margin-left: 5px; } /* in line with what is below */
+.log-meta { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 0 var(--pk-padding) 8px; font-size: var(--pk-font-size-small); }
+
+/* ---- Numbers and chart ---- */
+.log-summary { display: flex; flex-wrap: wrap; gap: 10px 32px; padding: 10px var(--pk-padding); }
+.log-totals { display: grid; flex: none; grid-auto-flow: column; grid-template-rows: auto auto; gap: 8px 24px; margin: 0; }
+.log-totals dt { color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+.log-totals dd { margin: 0; color: var(--pk-text-strong); font-size: var(--pk-font-size-large); font-variant-numeric: tabular-nums; }
+.log-chart { display: flex; flex: 1 1 280px; flex-direction: column; gap: 4px; min-width: 0; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+.log-chart-plot { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+.log-chart-head, .log-chart-axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.log-chart-axis { min-height: 1.3em; }
+.log-legend { display: flex; gap: 16px; }
+.log-chart-bars { display: flex; flex: 1; align-items: stretch; gap: 2px; min-height: 40px; border-bottom: 1px solid var(--pk-divider); }
+.log-chart-day { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; gap: 1px; }
+.log-chart-day > div { min-height: 1px; background: var(--pk-tone); }
+.log-chart-day > :first-child { border-radius: 2px 2px 0 0; }
+.log-chart-day:hover { background: var(--pk-control); }
+
+/* ---- The list of sessions ---- */
+.log-search { flex: 0 1 380px !important; min-width: 160px; }
+.log-group-by { width: 150px; }
+.log-title-cell .log-title { cursor: pointer; }
+.log-title-cell .log-title:hover { color: var(--pk-text-strong); text-decoration: underline; }
+.pk-grid-data-cell.log-group { background: var(--pk-control); color: var(--pk-text-strong); }
+
+#listView { position: relative; }
+#noSessions { position: absolute; inset: 30% 0 auto; pointer-events: none; }
+
+/* ---- One session ---- */
+.log-columns { display: flex; flex: 1; gap: var(--pk-gap-panels); min-height: 0; }
+#outline { width: 280px; }
+.log-conversation { flex: 1; min-width: 0; }
+.outline-number { min-width: 26px; margin-right: 6px; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); text-align: right; font-variant-numeric: tabular-nums; }
+.outline-number[data-hit] { color: var(--pk-warning); font-weight: 700; }
+[aria-selected="true"] .outline-number:not([data-hit]) { color: inherit; }
+.outline-signs { display: inline-flex; align-items: center; gap: 5px; }
+.log-find { flex: 0 1 260px !important; min-width: 150px; }
+.log-find-info { flex: none; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+#showOutline { display: none; }
+
+#transcript { flex: 1; min-height: 0; outline: none; overflow-anchor: none; line-height: 1.5; } /* session-view.js keeps the place itself */
+.turn { max-width: var(--log-width); margin: 0 auto 28px; }
+.turn-head {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin-bottom: 10px; padding-bottom: 4px;
+    border-bottom: 1px solid var(--pk-divider); color: var(--pk-text-muted); font-size: var(--pk-font-size-small);
+}
+.turn-number { color: var(--pk-text-strong); font-size: var(--pk-font-size); font-weight: 600; }
+.log-nothing { padding: 40px; color: var(--pk-text-muted); text-align: center; }
+
+.item { position: relative; margin: 4px 0; }
+.item.k-user, .item.k-assistant { margin: 12px 0; }
+.item.k-user { width: fit-content; max-width: 85%; margin-left: auto; }
+.bubble { padding: 8px 12px; border-radius: var(--pk-radius-panel); background: var(--pk-control); }
+/* On the upper right corner, half over the edge, like the buttons that the kit has on a block of code. */
+.raw-button { position: absolute; z-index: 1; top: -8px; right: 0; border: 1px solid var(--pk-border); background: var(--pk-surface-raised); opacity: 0; }
+.item:hover > .raw-button, .raw-button:focus-visible, .raw-button[aria-pressed="true"] { opacity: 1; }
+.cut-note { margin-top: 4px; color: var(--pk-warning); font-size: var(--pk-font-size-small); }
+
+/* A line that opens what is below it, as in Agent Chat. */
+.fold { min-width: 0; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+.fold > summary { display: flex; align-items: center; gap: var(--pk-gap); padding: 3px 40px 3px 0; list-style: none; cursor: pointer; }
+.fold > summary:hover { color: var(--pk-text); }
+.fold > summary > svg { flex: none; width: 14px; height: 14px; }
+.fold[open] > summary > svg { rotate: 90deg; }
+.fold > summary > .pk-dot, .fold-label, .fold-end { flex: none; }
+.fold.tool .fold-label { color: var(--pk-text); }
+.fold-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold-end { font-variant-numeric: tabular-nums; }
+.fold-body { padding: 2px 0 10px 20px; color: var(--pk-text); }
+.part-label { margin: 8px 0 4px; color: var(--pk-text-muted); }
+.subagent { margin-top: 10px; }
+
+.code, .diff {
+    max-height: 420px; margin: 0; overflow: auto; border-radius: var(--pk-radius-small); background: var(--pk-page);
+    font-family: ui-monospace, Consolas, monospace; font-size: var(--pk-font-size-small); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.code { padding: 8px 10px; }
+.raw { margin-top: 6px; color: var(--pk-text); }
+.diff { padding: 4px 0; }
+.diff > div { padding: 0 10px 0 26px; text-indent: -16px; }
+.diff > div::before { display: inline-block; width: 16px; text-indent: 0; content: ""; }
+.diff > .add { background: color-mix(in srgb, var(--pk-success) 18%, transparent); }
+.diff > .add::before { content: "+"; color: var(--pk-success); }
+.diff > .del { background: color-mix(in srgb, var(--pk-danger) 18%, transparent); }
+.diff > .del::before { content: "-"; color: var(--pk-danger); }
+.diff > .hunk, .diff > .diff-file { padding-left: 10px; color: var(--pk-text-muted); text-indent: 0; }
+.diff > .hunk::before, .diff > .diff-file::before { display: none; }
+
+.log-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--pk-text-muted); font-size: var(--pk-font-size-small); }
+.log-divider::before, .log-divider::after { flex: 1; border-top: 1px solid var(--pk-divider); content: ""; }
+
+/* Which parts are shown: classes on #transcript, from the buttons above it. */
+.hide-user .k-user, .hide-assistant .k-assistant, .hide-thinking .k-thinking, .hide-tool .k-tool, .hide-tool .k-toolResult, .hide-meta .k-meta,
+.errors-only .item:not(.has-error) { display: none; }
+
+::highlight(log-find) { background-color: color-mix(in srgb, var(--pk-warning) 40%, transparent); }
+::highlight(log-find-current) { background-color: var(--pk-warning); color: var(--pk-page); }
+
+/* ---- In place of the content ---- */
+.log-message { flex: 1; align-items: center; justify-content: center; gap: var(--pk-gap); min-height: 0; padding: var(--pk-padding); overflow: auto; color: var(--pk-text-muted); text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
+.log-message > strong { color: var(--pk-text-strong); font-size: var(--pk-font-size-large); }
+.log-message[data-tone="danger"] > strong { color: var(--pk-danger); }
+.log-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pk-gap); margin-top: 14px; }
+.log-recent { width: min(640px, 100%); margin-top: 28px; text-align: left; }
+.log-recent > h2 { margin: 0 0 6px 8px; font-size: var(--pk-font-size-small); font-weight: 400; }
+
+/* ---- Narrow: the turns or the conversation ---- */
+@media (width < 620px) {
+    #showOutline { display: inline-flex; }
+    .log-columns { flex-direction: column; }
+    #outline { display: none; flex: 0 0 45% !important; width: auto; }
+    .log-columns[data-narrow="outline"] > #outline { display: flex; }
+    .log-columns > .pk-splitter { display: none; }
+    .log-meta > [data-detail], .log-conversation > .pk-toolbar > .pk-separator { display: none; }
+    .log-find { flex: 1 1 110px !important; min-width: 110px; }
+    .log-totals { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(4, auto); }
+    .log-group-by { width: 130px; }
+    .item.k-user { max-width: 100%; }
+}

@@ -1,5 +1,18 @@
 # What's New
 
+## 2.0.0
+
+- New look: the board is made with Persephone's own components and follows all its themes, light ones too.
+- The session list is a grid: filters for every column, columns can be hidden, ordered and made wider, cells can be selected and copied.
+- Groups by project or day open and close, and show the sums of their sessions.
+- One search field: by title, project and path, or, with the button in it, in all prompts and answers.
+- Sessions of a folder appear while the rest of it is still read.
+- Recent sources are on the start page, and behind **Open** together with files, folders, Claude Code and Codex.
+- **Errors only** reads just the turns with errors, so that they stand below each other also in a long session.
+- Find opens folded parts that hold the text; code in answers is coloured and can be copied.
+- After a subagent's log, the way back leads to the place where you were.
+- Numbers and labels that were always English are translated.
+
 ## 1.1.1
 
 - Documented accepted Claude Code and Codex JSONL record formats.
